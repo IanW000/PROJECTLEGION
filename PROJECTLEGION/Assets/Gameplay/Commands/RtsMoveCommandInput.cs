@@ -10,6 +10,9 @@ namespace ProjectLegion.Gameplay
     public sealed class RtsMoveCommandInput : MonoBehaviour
     {
         [SerializeField] private MeshFilter _ground;
+        [SerializeField] private NavigationGridAuthoring _navigationGrid;
+        [SerializeField] private bool _navigationEnabled;
+        [SerializeField] private FormationNavigationHints _formationNavigation;
         [SerializeField, Min(RectangularFormation.MinimumSpacing)]
         private float _formationSpacing = RectangularFormation.DefaultSpacing;
         [SerializeField] private LocalAvoidanceSettings _localAvoidance = LocalAvoidanceSettings.Default;
@@ -22,6 +25,9 @@ namespace ProjectLegion.Gameplay
         private bool _pending;
         private bool _avoidanceSettingsDirty = true;
         private World _configuredWorld;
+        private bool _gridBuildAttempted;
+
+        internal void ConfigureFormationHints(FormationNavigationHints hints) => _formationNavigation = hints;
 
         internal void CancelPending() => _pending = false;
 
@@ -30,7 +36,8 @@ namespace ProjectLegion.Gameplay
             0 => _localAvoidance.EnableLocalAvoidance,
             1 => _overlapResolution.EnableOverlapResolution,
             2 => _stuckDetection.EnableStuckDetection,
-            _ => _arrivalManagement.EnableArrivalManagement
+            3 => _arrivalManagement.EnableArrivalManagement,
+            _ => _navigationEnabled
         };
 
         internal void SetFeature(int feature, bool enabled)
@@ -41,11 +48,19 @@ namespace ProjectLegion.Gameplay
                 case 1: _overlapResolution.EnableOverlapResolution = enabled; break;
                 case 2: _stuckDetection.EnableStuckDetection = enabled; break;
                 case 3: _arrivalManagement.EnableArrivalManagement = enabled; break;
+                case 4:
+                    _navigationEnabled = enabled;
+                    _gridBuildAttempted = false;
+                    break;
             }
             _avoidanceSettingsDirty = true;
         }
 
-        private void OnValidate() => _avoidanceSettingsDirty = true;
+        private void OnValidate()
+        {
+            _avoidanceSettingsDirty = true;
+            _gridBuildAttempted = false;
+        }
 
         private void Awake()
         {
@@ -54,12 +69,18 @@ namespace ProjectLegion.Gameplay
             _move.performed += OnMovePressed;
         }
 
-        private void OnEnable() => _move.Enable();
+        private void OnEnable()
+        {
+            _gridBuildAttempted = false;
+            _move.Enable();
+        }
 
         private void OnDisable()
         {
             _move.Disable();
             _pending = false;
+            if (_configuredWorld is { IsCreated: true })
+                _configuredWorld.GetExistingSystemManaged<UnitNavigationSystem>()?.Configure(false, null);
         }
 
         private void OnDestroy() => _move.Dispose();
@@ -83,6 +104,11 @@ namespace ProjectLegion.Gameplay
         private void LateUpdate()
         {
             var world = World.DefaultGameObjectInjectionWorld;
+            if (world is { IsCreated: true } && world.GetExistingSystemManaged<UnitNavigationSystem>() is { } navigation)
+            {
+                ConfigureNavigation(navigation);
+                world.GetExistingSystemManaged<UnitMoveCommandSystem>()?.ConfigureFormation(_formationNavigation);
+            }
             if (world is { IsCreated: true } && (_avoidanceSettingsDirty || world != _configuredWorld) &&
                 world.GetExistingSystemManaged<UnitMovementSystem>() is { } movement)
             {
@@ -98,7 +124,8 @@ namespace ProjectLegion.Gameplay
                 return;
 
             _pending = false;
-            if (!Application.isFocused || PrototypeInputGate.PointerBlocked(_pointer) || world is not { IsCreated: true })
+            if (!Application.isFocused || PrototypeInputGate.PointerBlocked(_pointer) || world is not { IsCreated: true } ||
+                (_navigationEnabled && world.GetExistingSystemManaged<UnitNavigationSystem>() is not { GridReady: true }))
                 return;
 
             Ray ray = _camera.ScreenPointToRay(_pointer);
@@ -106,7 +133,36 @@ namespace ProjectLegion.Gameplay
                 Vector3.Dot(ray.direction, _camera.transform.forward);
             if (TryGetGroundPoint(_ground, ray, maxDistance, out Vector3 destination))
                 world.GetExistingSystemManaged<UnitMoveCommandSystem>()?.IssueMove(
-                    new Unity.Mathematics.float2(destination.x, destination.z), _formationSpacing);
+                    new Unity.Mathematics.float3(destination.x, destination.y, destination.z), _formationSpacing);
+        }
+
+        private void ConfigureNavigation(UnitNavigationSystem navigation)
+        {
+            if (!_navigationEnabled)
+            {
+                _gridBuildAttempted = false;
+                navigation.Configure(false, null);
+                return;
+            }
+
+            if (_navigationGrid != null && _navigationGrid.Grid is { AcceptsQueries: true })
+                _gridBuildAttempted = false;
+            else if (!_gridBuildAttempted)
+            {
+                _gridBuildAttempted = true;
+                try
+                {
+                    if (_navigationGrid != null && _navigationGrid.isActiveAndEnabled)
+                        _navigationGrid.Build();
+                }
+                catch (System.ArgumentException error) { Debug.LogWarning(error.Message, this); }
+                catch (System.InvalidOperationException error) { Debug.LogWarning(error.Message, this); }
+                if (_navigationGrid == null || _navigationGrid.Grid is not { AcceptsQueries: true })
+                    Debug.LogWarning("Navigation grid unavailable. Check the grid reference and settings, then toggle Navigation off and on to retry.", this);
+            }
+
+            // Keep navigation commands blocked while the requested grid is unavailable.
+            navigation.Configure(true, _navigationGrid != null ? _navigationGrid.Grid : null);
         }
 
         internal static bool TryGetGroundPoint(MeshFilter ground, Ray ray, float maxDistance, out Vector3 point)

@@ -21,6 +21,7 @@ namespace ProjectLegion.Gameplay
                 AddComponent<UnitOverlapCorrection>(entity);
                 AddComponent<UnitMovementProgress>(entity);
                 AddComponent<UnitArrivalState>(entity);
+                AddComponent<UnitNavigationState>(entity);
                 SetComponentEnabled<UnitMoveTarget>(entity, false);
                 AddComponent(entity, new UnitId());
                 AddComponent(entity, new UnitStats { MovementSpeed = Mathf.Max(0f, authoring._movementSpeed) });

@@ -21,6 +21,7 @@ namespace ProjectLegion.Gameplay
         [SerializeField] internal bool Diagonals;
         [SerializeField] internal LayerMask Surfaces;
         [SerializeField] internal LayerMask Blockers;
+        [SerializeField] internal bool RequireWholeCellClearance;
 
         internal static NavigationGridSettings Default => new NavigationGridSettings
         {
@@ -77,6 +78,9 @@ namespace ProjectLegion.Gameplay
                 {
                     int2 cell = new int2(x, z);
                     var sample = builder.Get(cell * factor + factor / 2);
+                    if (settings.RequireWholeCellClearance && sample.Valid &&
+                        !builder.WholeCellClear(grid.Center(cell), sample.Height))
+                        sample.Flags &= 1;
                     grid.SetNode(cell, sample.Height, NavigationGrid.ValidateCost(sample.Cost), (byte)(sample.Flags & 3));
                 }
                 AddEdges(grid, builder, factor, false);
@@ -162,6 +166,15 @@ namespace ProjectLegion.Gameplay
             private NativeArray<Sample> _samples;
             private readonly RaycastHit[] _hits = new RaycastHit[HitCapacity];
             private readonly Collider[] _overlap = new Collider[1];
+
+            internal bool WholeCellClear(float2 center, float height)
+            {
+                float width = _settings.CellSize * .5f + _settings.AgentRadius + HeightEpsilon;
+                float halfHeight = _settings.AgentHeight * .5f;
+                return _physics.OverlapBox(new Vector3(center.x, height + halfHeight, center.y),
+                    new Vector3(width, halfHeight, width), _overlap, Quaternion.identity,
+                    _settings.Blockers.value, QueryTriggerInteraction.Ignore) == 0;
+            }
             private readonly int _width, _factor;
             private readonly float _pitch, _minNormalY;
             internal NavigationBuildMetrics Metrics;

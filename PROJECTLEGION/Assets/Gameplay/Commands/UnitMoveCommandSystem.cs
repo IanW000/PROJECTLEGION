@@ -1,3 +1,5 @@
+using System;
+using System.Diagnostics;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -8,14 +10,64 @@ using Unity.Transforms;
 
 namespace ProjectLegion.Gameplay
 {
+    [Serializable]
+    internal struct FormationNavigationHints
+    {
+        public bool Enabled;
+        public float CrossLineZ;
+        public float2 LeftExit, RightExit;
+        public float InteractiveBudgetMilliseconds;
+
+        internal bool Applies(float2 goal) => Enabled && InteractiveBudgetMilliseconds > 0 &&
+            math.isfinite(InteractiveBudgetMilliseconds) && math.isfinite(CrossLineZ) &&
+            math.all(math.isfinite(LeftExit) & math.isfinite(RightExit)) && LeftExit.x < RightExit.x &&
+            math.abs(goal.y - CrossLineZ) > 0.5f;
+    }
+
     [WorldSystemFilter(WorldSystemFilterFlags.LocalSimulation)]
     [UpdateBefore(typeof(UnitMovementSystem))]
     internal partial class UnitMoveCommandSystem : SystemBase
     {
+        private const int EstimateCapacity = 100;
+        private const int ConcurrentEstimates = 2;
+        private const float DiagnosticBudgetMaximum = 2000f;
         private EntityQuery _recipients;
+        private FormationNavigationHints _hints, _analysisHints;
+        private NativeReference<RectangularFormation> _preparedFormation;
+        private NativeArray<int> _mapping;
+        private readonly NavigationRequestToken[] _estimates = new NavigationRequestToken[EstimateCapacity];
+        private readonly int[] _sides = new int[EstimateCapacity];
+        private readonly int[] _members = new int[EstimateCapacity];
+        private readonly int[] _slots = new int[EstimateCapacity];
+        private bool _preparing, _captured, _estimateFailed;
+        private int _submitted, _completed;
+        private long _analysisGeneration, _received;
+        private ulong _analysisCommand;
+        private uint _analysisMode, _analysisReset;
+        internal int LastEstimateSubmitted { get; private set; }
+        internal int LastEstimateCompleted { get; private set; }
+        internal double LastEstimateSchedulerMilliseconds { get; private set; }
+        internal double LastEstimateCollectionMilliseconds { get; private set; }
+        internal double LastMappingMilliseconds { get; private set; }
+        internal double LastAnalysisMainThreadMilliseconds { get; private set; }
+        internal bool LastFormationRemapped { get; private set; }
+        internal bool LastFormationBudgetExpired { get; private set; }
+        internal int FormationBudgetTimeouts { get; private set; }
+        internal int FormationFallbacks { get; private set; }
+        internal bool PreparingFormation => _preparing;
+        internal float FormationAnalysisLine => _analysisHints.CrossLineZ;
+        internal bool IsFormationExit(float x) => math.min(math.abs(x - _analysisHints.LeftExit.x),
+            math.abs(x - _analysisHints.RightExit.x)) <= 4f;
+        internal void AddFormationSchedulerCost(long ticks) => LastEstimateSchedulerMilliseconds += ticks * 1000d / Stopwatch.Frequency;
+        internal void AddFormationCollectionCost(long start) => LastEstimateCollectionMilliseconds += Milliseconds(start);
+        internal float FormationAnalysisSplitX => (_analysisHints.LeftExit.x + _analysisHints.RightExit.x) * .5f;
+
+        internal void ConfigureFormation(FormationNavigationHints hints) => _hints = hints;
         private NativeList<FormationSlotAssignment.Unit> _units;
         private JobHandle _bufferDependency;
-        private float2 _destination;
+        private float3 _click;
+        private bool _hasHeightHint;
+        private ulong _command;
         private float _spacing;
         private bool _hasCommand;
 
@@ -25,32 +77,86 @@ namespace ProjectLegion.Gameplay
                 .WithAll<UnitTag, UnitSelected, UnitId, LocalTransform>()
                 .WithPresentRW<UnitMoveTarget>().Build(this);
             _units = new NativeList<FormationSlotAssignment.Unit>(1024, Allocator.Persistent);
+            _preparedFormation = new NativeReference<RectangularFormation>(Allocator.Persistent);
+            _mapping = new NativeArray<int>(EstimateCapacity, Allocator.Persistent);
         }
 
         protected override void OnDestroy()
         {
             _bufferDependency.Complete();
             _units.Dispose();
+            _preparedFormation.Dispose();
+            _mapping.Dispose();
         }
 
         internal void IssueMove(float2 destination, float spacing = RectangularFormation.DefaultSpacing)
         {
-            _destination = destination;
-            _spacing = spacing;
-            _hasCommand = true;
+            QueueMove(new float3(destination.x, 0f, destination.y), spacing, false);
         }
 
-        internal void CancelPending() => _hasCommand = false;
+        internal void IssueMove(float3 click, float spacing) => QueueMove(click, spacing, true);
+
+        private void QueueMove(float3 click, float spacing, bool hasHeightHint)
+        {
+            _click = click;
+            _hasHeightHint = hasHeightHint;
+            _command = checked(_command + 1);
+            _spacing = spacing;
+            _hasCommand = true;
+            _received = Stopwatch.GetTimestamp();
+        }
+
+        internal void CancelPending()
+        {
+            _hasCommand = false;
+            CancelAnalysis(World.GetExistingSystemManaged<UnitNavigationSystem>());
+        }
+
+        private uint ResetGeneration => World.GetExistingSystemManaged<UnitSpawnSystem>()?.Generation ?? 0;
+
+        internal bool AcceptsFormationResult(int index, NavigationRequestToken token) =>
+            _preparing && _analysisCommand == _command && index >= 0 && index < _submitted &&
+            _estimates[index].Equals(token) && ResetGeneration == _analysisReset &&
+            World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true, GridReady: true } nav &&
+            nav.ModeVersion == _analysisMode && nav.Generation == _analysisGeneration && EntityManager.Exists(_units[index].Entity);
+
+        internal void RecordFormationResult(int index, NavigationRequestToken token, int side)
+        {
+            if (!AcceptsFormationResult(index, token)) return;
+            _estimates[index] = default;
+            _sides[index] = side;
+            _estimateFailed |= side == 0;
+            _completed++;
+        }
+
+        private void CancelAnalysis(UnitNavigationSystem navigation)
+        {
+            if (!_preparing) return;
+            for (int i = 0; i < _submitted; i++)
+                if (_estimates[i].Id != 0) navigation?.CancelFormationEstimate(_estimates[i]);
+            _preparing = false;
+        }
+
+        private static double Milliseconds(long since) =>
+            (Stopwatch.GetTimestamp() - since) * 1000d / Stopwatch.Frequency;
 
         protected override void OnUpdate()
         {
+            if (!_hasCommand && !_preparing) return;
+            var navigation = World.GetExistingSystemManaged<UnitNavigationSystem>();
             if (!_hasCommand)
+            {
+                AdvanceAnalysis(navigation);
                 return;
+            }
 
+            CancelAnalysis(navigation);
             _hasCommand = false;
-            var targets = GetComponentLookup<UnitMoveTarget>();
-            var progress = GetComponentLookup<UnitMovementProgress>();
-            var arrival = GetComponentLookup<UnitArrivalState>();
+            LastFormationRemapped = LastFormationBudgetExpired = false;
+            LastEstimateSubmitted = LastEstimateCompleted = 0;
+            LastAnalysisMainThreadMilliseconds = LastEstimateCollectionMilliseconds = LastEstimateSchedulerMilliseconds = 0;
+            bool prepare = navigation is { NavigationEnabled: true, GridReady: true } &&
+                _hints.Applies(_click.xz) && _recipients.CalculateEntityCount() is > 1 and <= EstimateCapacity;
             var cleared = new ClearUnitsJob { Units = _units }
                 .Schedule(JobHandle.CombineDependencies(Dependency, _bufferDependency));
             // Serial chunk gathering allows the native list to grow on demand without a main-thread count or sync.
@@ -61,16 +167,138 @@ namespace ProjectLegion.Gameplay
                 Ids = GetComponentTypeHandle<UnitId>(true),
                 Transforms = GetComponentTypeHandle<LocalTransform>(true)
             }.Schedule(_recipients, cleared);
+            if (prepare)
+            {
+                _analysisCommand = _command;
+                _analysisMode = navigation.ModeVersion;
+                _analysisGeneration = navigation.Generation;
+                _analysisReset = ResetGeneration;
+                _analysisHints = _hints;
+                _submitted = _completed = 0;
+                _estimateFailed = _captured = false;
+                _preparing = true;
+            }
+            ScheduleAssignment(gathered, navigation?.ModeVersion ?? 0, prepare, false, false);
+            if (!prepare) LastMappingMilliseconds = Milliseconds(_received);
+        }
+
+        private void ScheduleAssignment(JobHandle input, uint mode, bool prepare, bool prepared, bool remap)
+        {
             _bufferDependency = new AssignSlotsJob
             {
                 Units = _units,
-                Targets = targets,
-                Progress = progress,
-                Arrival = arrival,
-                Destination = _destination,
+                Formation = _preparedFormation,
+                Mapping = _mapping,
+                PrepareOnly = prepare,
+                Prepared = prepared,
+                Remap = remap,
+                Targets = GetComponentLookup<UnitMoveTarget>(),
+                Progress = GetComponentLookup<UnitMovementProgress>(),
+                Arrival = GetComponentLookup<UnitArrivalState>(),
+                Navigation = GetComponentLookup<UnitNavigationState>(),
+                NavigationMode = mode,
+                Click = _click,
+                HasHeightHint = _hasHeightHint,
+                Command = _command,
                 Spacing = _spacing
-            }.Schedule(gathered);
+            }.Schedule(input);
             Dependency = _bufferDependency;
+        }
+
+        private void AdvanceAnalysis(UnitNavigationSystem navigation)
+        {
+            if (navigation is not { NavigationEnabled: true, GridReady: true } ||
+                navigation.ModeVersion != _analysisMode || navigation.Generation != _analysisGeneration ||
+                ResetGeneration != _analysisReset || _analysisCommand != _command)
+            {
+                CancelAnalysis(navigation);
+                return;
+            }
+            if (!_bufferDependency.IsCompleted) return;
+            long start = Stopwatch.GetTimestamp();
+            _bufferDependency.Complete();
+            var formation = _preparedFormation.Value;
+            if (!_captured)
+            {
+                _captured = true;
+                _estimateFailed = _units.Length is < 2 or > EstimateCapacity;
+                for (int i = 0; i < _units.Length && !_estimateFailed; i++)
+                {
+                    float line = _analysisHints.CrossLineZ;
+                    _estimateFailed = (_units[i].Position.y >= line) == (formation.GetSlot(i).y >= line) ||
+                        !navigation.TryFormationCells(_units[i].Position, formation.GetSlot(i), out _, out _);
+                }
+            }
+            for (int i = 0; i < _units.Length && !_estimateFailed; i++)
+                _estimateFailed = !EntityManager.Exists(_units[i].Entity);
+
+            bool expired = Milliseconds(_received) >= math.min(_analysisHints.InteractiveBudgetMilliseconds, DiagnosticBudgetMaximum);
+            if (_estimateFailed || expired || _completed == _units.Length)
+            {
+                bool remap = !_estimateFailed && !expired && _completed == _units.Length;
+                if (remap) Reassign(formation);
+                else
+                {
+                    FormationFallbacks++;
+                    LastFormationBudgetExpired = expired;
+                    if (expired) FormationBudgetTimeouts++;
+                }
+                LastFormationRemapped = remap;
+                LastEstimateSubmitted = _submitted;
+                LastEstimateCompleted = _completed;
+                LastMappingMilliseconds = Milliseconds(_received);
+                CancelAnalysis(navigation);
+                ScheduleAssignment(Dependency, _analysisMode, false, true, remap);
+            }
+            else
+            {
+                while (_submitted < _units.Length && _submitted - _completed < ConcurrentEstimates)
+                {
+                    int i = _submitted;
+                    if (!navigation.TryFormationCells(_units[i].Position, formation.GetSlot(i), out var from, out var to))
+                    {
+                        _estimateFailed = true;
+                        break;
+                    }
+                    if (!navigation.TryEstimateFormation(i, from, to, out _estimates[i])) break;
+                    _submitted++;
+                }
+            }
+            LastAnalysisMainThreadMilliseconds += Milliseconds(start);
+        }
+
+        private void Reassign(RectangularFormation formation)
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float2 exit = side < 0 ? _analysisHints.LeftExit : _analysisHints.RightExit;
+                int count = 0;
+                for (int i = 0; i < _units.Length; i++)
+                {
+                    if (_sides[i] != side) continue;
+                    int member = count;
+                    float distance = math.distancesq(_units[i].Position, exit);
+                    while (member > 0)
+                    {
+                        int previous = _members[member - 1];
+                        float previousDistance = math.distancesq(_units[previous].Position, exit);
+                        if (previousDistance < distance || previousDistance == distance && _units[previous].Id <= _units[i].Id)
+                            break;
+                        _members[member--] = previous;
+                    }
+                    _members[member] = i;
+                    int slot = count;
+                    float depth = math.distancesq(formation.GetSlot(i), exit);
+                    while (slot > 0 && math.distancesq(formation.GetSlot(_slots[slot - 1]), exit) < depth)
+                    {
+                        _slots[slot] = _slots[slot - 1];
+                        slot--;
+                    }
+                    _slots[slot] = i;
+                    count++;
+                }
+                for (int i = 0; i < count; i++) _mapping[_members[i]] = _slots[i];
+            }
         }
 
         [BurstCompile]
@@ -112,10 +340,17 @@ namespace ProjectLegion.Gameplay
         private struct AssignSlotsJob : IJob
         {
             public NativeList<FormationSlotAssignment.Unit> Units;
+            public NativeReference<RectangularFormation> Formation;
+            [ReadOnly] public NativeArray<int> Mapping;
+            public bool PrepareOnly, Prepared, Remap;
             public ComponentLookup<UnitMoveTarget> Targets;
             public ComponentLookup<UnitMovementProgress> Progress;
             public ComponentLookup<UnitArrivalState> Arrival;
-            public float2 Destination;
+            public ComponentLookup<UnitNavigationState> Navigation;
+            public uint NavigationMode;
+            public float3 Click;
+            public bool HasHeightHint;
+            public ulong Command;
             public float Spacing;
 
             public void Execute()
@@ -124,13 +359,34 @@ namespace ProjectLegion.Gameplay
                     return;
 
                 var units = Units.AsArray();
-                var formation = FormationSlotAssignment.Sort(units, Destination, Spacing);
+                var formation = Prepared ? Formation.Value : FormationSlotAssignment.Sort(units, Click.xz, Spacing);
+                if (PrepareOnly)
+                {
+                    Formation.Value = formation;
+                    for (int i = 0; i < units.Length; i++)
+                        Targets.SetComponentEnabled(units[i].Entity, false);
+                    return;
+                }
+                float spacing = math.isfinite(Spacing) ? math.max(Spacing, RectangularFormation.MinimumSpacing) :
+                    RectangularFormation.DefaultSpacing;
                 for (int i = 0; i < units.Length; i++)
                 {
                     Entity entity = units[i].Entity;
-                    float2 slot = formation.GetSlot(i);
+                    if (!Targets.HasComponent(entity)) continue;
+                    float2 slot = formation.GetSlot(Remap ? Mapping[i] : i);
                     Targets[entity] = new UnitMoveTarget { DestinationXZ = slot };
                     Targets.SetComponentEnabled(entity, true);
+                    if (Navigation.TryGetComponent(entity, out var navigation))
+                        Navigation[entity] = new UnitNavigationState
+                        {
+                            Command = Command,
+                            CommandClick = Click,
+                            HasHeightHint = HasHeightHint,
+                            FormationForward = formation.Forward,
+                            FormationSpacing = spacing,
+                            ModeVersion = NavigationMode,
+                            TargetVersion = navigation.TargetVersion
+                        };
                     if (Arrival.TryGetComponent(entity, out var arrival))
                     {
                         uint next = arrival.CommandVersion + 1;
@@ -138,8 +394,7 @@ namespace ProjectLegion.Gameplay
                         {
                             OriginalSlot = slot,
                             FormationForward = formation.Forward,
-                            Spacing = math.isfinite(Spacing) ? math.max(Spacing, RectangularFormation.MinimumSpacing) :
-                                RectangularFormation.DefaultSpacing,
+                            Spacing = spacing,
                             CommandVersion = next == 0 ? 1 : next
                         };
                     }

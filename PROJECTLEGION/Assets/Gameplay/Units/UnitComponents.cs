@@ -71,6 +71,8 @@ namespace ProjectLegion.Gameplay
         internal float BlockedSeconds;
         internal float RetryDelay;
         internal double NextProbe;
+        internal double RetryStartedAt;
+        internal float2 RetryStep;
         internal uint CommandVersion;
         internal uint Epoch;
         internal uint ProbeCount;

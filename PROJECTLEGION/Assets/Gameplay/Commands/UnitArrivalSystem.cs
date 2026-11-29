@@ -139,6 +139,18 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnUpdate()
         {
+            bool scheduledTargetWrites = ObserveAndAllocate(SystemAPI.Time.ElapsedTime, SystemAPI.Time.DeltaTime);
+            var recovery = World.GetExistingSystemManaged<UnitNavigationRecoverySystem>();
+            if (recovery == null ||
+                !(recovery.HasReadyFinalHandoff || scheduledTargetWrites && recovery.HasActiveFinalRecovery))
+                return;
+
+            Dependency.Complete();
+            recovery.ResolveFinalApproachAfterArrival();
+        }
+
+        private bool ObserveAndAllocate(double now, float deltaTime)
+        {
             if (_restore)
             {
                 var restore = new RestoreJob
@@ -152,17 +164,16 @@ namespace ProjectLegion.Gameplay
                     _bufferUse = NewClearJob().Schedule(JobHandle.CombineDependencies(restored, _bufferUse));
                 Dependency = restored;
                 _restore = false;
-                return;
+                return true;
             }
 
-            double now = SystemAPI.Time.ElapsedTime;
-            if (!Managing || now < _nextBatch || !(SystemAPI.Time.DeltaTime > 0f) ||
+            if (!Managing || now < _nextBatch || !(deltaTime > 0f) ||
                 World.GetExistingSystemManaged<UnitSpatialGridSystem>() is not { Enabled: true } grid)
-                return;
+                return false;
 
             int count = _units.CalculateEntityCountWithoutFiltering();
             if (count == 0)
-                return;
+                return false;
 
             ReserveBuffers(count);
             _nextBatch = now + _settings.BatchInterval;
@@ -178,6 +189,8 @@ namespace ProjectLegion.Gameplay
                 Arrival = GetComponentTypeHandle<UnitArrivalState>(),
                 Progress = GetComponentTypeHandle<UnitMovementProgress>(),
                 Id = GetComponentLookup<UnitId>(true),
+                Navigation = GetComponentLookup<UnitNavigationState>(true),
+                NavigationEnabled = World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true },
                 Stats = GetComponentLookup<UnitStats>(true),
                 Claims = _claims.AsParallelWriter(),
                 Requests = _requests.AsParallelWriter(),
@@ -212,6 +225,7 @@ namespace ProjectLegion.Gameplay
             }.Schedule(generated);
             snapshot.RegisterReader(generated);
             Dependency = _bufferUse;
+            return true;
         }
 
         private ClearJob NewClearJob() => new ClearJob { Claims = _claims, Requests = _requests, Metrics = _metrics };
@@ -339,6 +353,8 @@ namespace ProjectLegion.Gameplay
             [ReadOnly] internal EntityTypeHandle Entities;
             [ReadOnly] internal ComponentTypeHandle<LocalTransform> Transforms;
             [ReadOnly] internal ComponentLookup<UnitId> Id;
+            [ReadOnly] internal ComponentLookup<UnitNavigationState> Navigation;
+            internal bool NavigationEnabled;
             [ReadOnly] internal ComponentLookup<UnitStats> Stats;
             internal ComponentTypeHandle<UnitMoveTarget> Targets;
             internal ComponentTypeHandle<UnitArrivalState> Arrival;
@@ -367,6 +383,27 @@ namespace ProjectLegion.Gameplay
                     AddClaim(entity, state.HasCommand ? state.OriginalSlot : targets[i].DestinationXZ);
                     if (!state.HasCommand)
                         continue;
+                    bool canArrive = UnitNavigationState.TrySteer(Navigation, NavigationEnabled, entity,
+                        targets[i].DestinationXZ, out _, out bool finalStep) && finalStep;
+                    bool failedAlternative = state.AlternativeIndex != 0 && NavigationEnabled &&
+                        Navigation.TryGetComponent(entity, out var nav) && nav.Active && nav.Failed &&
+                        math.all(nav.Destination == targets[i].DestinationXZ);
+                    bool observeRecoverySlot = NavigationEnabled && state.AlternativeIndex == 0 &&
+                        Navigation.TryGetComponent(entity, out var recovering) && recovering.Active &&
+                        recovering.Final && recovering.Recovery.OwnsSteering &&
+                        recovering.Destination.Equals(targets[i].DestinationXZ);
+                    if (!canArrive && !failedAlternative && !observeRecoverySlot)
+                    {
+                        if (state.AlternativeIndex != 0)
+                        {
+                            AddClaim(entity, targets[i].DestinationXZ);
+                            // Exclude time spent searching or following from the final-approach timeout.
+                            state.LastProgressTime = Now;
+                            state.BestDistance = math.distance(transforms[i].Position.xz, targets[i].DestinationXZ);
+                            states[i] = state;
+                        }
+                        continue;
+                    }
 
                     float2 position = transforms[i].Position.xz;
                     var movement = hasProgress ? progress[i] : default;
@@ -379,7 +416,7 @@ namespace ProjectLegion.Gameplay
                             state.BestDistance = distance;
                             state.LastProgressTime = Now;
                         }
-                        if (Now - state.LastProgressTime >= 2.0)
+                        if (failedAlternative || Now - state.LastProgressTime >= 2.0)
                         {
                             state.FailedCandidates |= 1u << (state.AlternativeIndex - 1);
                             state.FailedAttempts++;
@@ -390,6 +427,8 @@ namespace ProjectLegion.Gameplay
                             targets[i] = new UnitMoveTarget { DestinationXZ = state.OriginalSlot };
                             if (hasProgress)
                                 progress[i] = ResetProgress(movement);
+                            states[i] = state;
+                            if (NavigationEnabled) continue;
                             movement = default;
                         }
                         else
@@ -400,7 +439,8 @@ namespace ProjectLegion.Gameplay
                         }
                     }
 
-                    ObserveOriginal(ref state, entity, position, speed, movement);
+                    if (canArrive || observeRecoverySlot)
+                        ObserveOriginal(ref state, entity, position, speed, movement, canArrive);
                     states[i] = state;
                 }
             }
@@ -413,7 +453,7 @@ namespace ProjectLegion.Gameplay
             }
 
             private void ObserveOriginal(ref UnitArrivalState state, Entity entity, float2 position, float speed,
-                UnitMovementProgress movement)
+                UnitMovementProgress movement, bool evaluateProgress)
             {
                 float distance = math.distance(position, state.OriginalSlot);
                 if (!(distance <= Settings.ObservationRadius) || !(speed > 0f) || !math.isfinite(speed))
@@ -438,7 +478,7 @@ namespace ProjectLegion.Gameplay
                     state.LastProgressTime = Now;
                     state.BestDistance = distance;
                 }
-                else if (HasProgress(state, distance, speed))
+                else if (evaluateProgress && HasProgress(state, distance, speed))
                 {
                     state.LastProgressTime = Now;
                     state.BestDistance = distance;

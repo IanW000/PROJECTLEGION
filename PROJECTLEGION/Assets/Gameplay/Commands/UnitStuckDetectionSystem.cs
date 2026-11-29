@@ -105,6 +105,8 @@ namespace ProjectLegion.Gameplay
                 Targets = GetComponentTypeHandle<UnitMoveTarget>(true),
                 Stats = GetComponentTypeHandle<UnitStats>(true),
                 Progress = GetComponentTypeHandle<UnitMovementProgress>(),
+                Navigation = GetComponentLookup<UnitNavigationState>(true),
+                NavigationEnabled = World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true },
                 Avoidance = GetComponentTypeHandle<UnitAvoidanceVelocity>(),
                 HonorHold = movement is { Enabled: true, CalculatedAvoidance: true },
                 Diameter = 2f * (movement?.CollisionRadius ?? LocalAvoidanceSettings.Default.CollisionRadius),
@@ -130,6 +132,8 @@ namespace ProjectLegion.Gameplay
             [ReadOnly] internal ComponentTypeHandle<UnitMoveTarget> Targets;
             [ReadOnly] internal ComponentTypeHandle<UnitStats> Stats;
             internal ComponentTypeHandle<UnitMovementProgress> Progress;
+            [ReadOnly] internal ComponentLookup<UnitNavigationState> Navigation;
+            internal bool NavigationEnabled;
             internal ComponentTypeHandle<UnitAvoidanceVelocity> Avoidance;
             internal bool HonorHold;
             internal bool ResetOnly;
@@ -155,7 +159,12 @@ namespace ProjectLegion.Gameplay
                     bool previouslyWaiting = state.State == UnitMovementState.Waiting;
                     if (state.Epoch != Epoch)
                         state.Reset(Epoch);
-                    if (ResetOnly || !chunk.IsComponentEnabled(ref Targets, i))
+                    if (!ResetOnly && NavigationEnabled && Navigation.TryGetComponent(entities[i], out var nav) &&
+                        nav.Recovery.OwnsSteering)
+                        continue;
+                    if (ResetOnly || !chunk.IsComponentEnabled(ref Targets, i) ||
+                        !UnitNavigationState.TrySteer(Navigation, NavigationEnabled, entities[i], targets[i].DestinationXZ,
+                            out var steering, out _))
                     {
                         if (state.Initialized)
                             state.Reset(Epoch);
@@ -163,7 +172,7 @@ namespace ProjectLegion.Gameplay
                     else
                     {
                         bool hold = HonorHold && hasAvoidance && avoidance[i].Mode == AvoidanceMove.Hold;
-                        Observe(ref state, entities[i], transforms[i].Position.xz, targets[i].DestinationXZ,
+                        Observe(ref state, entities[i], transforms[i].Position.xz, steering,
                             stats[i].MovementSpeed, hold);
                     }
                     if (hasAvoidance && (state.State == UnitMovementState.Waiting || (ResetOnly && previouslyWaiting)))

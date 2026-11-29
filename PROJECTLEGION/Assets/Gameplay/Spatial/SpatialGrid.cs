@@ -58,6 +58,40 @@ namespace ProjectLegion.Gameplay
             return true;
         }
 
+        internal bool IsUnitPositionClear(Entity entity, float2 position, float diameter)
+        {
+            if (!TryQuery(position, diameter, entity, out var neighbors))
+                return false;
+            while (neighbors.MoveNext(out var other))
+                if (math.distancesq(position, other.PositionXZ) < diameter * diameter)
+                    return false;
+            return true;
+        }
+
+        // Each endpoint of a pair spends at most half of its projected clearance.
+        // Both jobs can apply their proposals in parallel against the same snapshot.
+        // Testing only against the other unit's old pose would allow simultaneous intrusion.
+        internal float2 LimitUnitDisplacement(Entity entity, float2 position, float2 step, float diameter)
+        {
+            if (math.all(step == float2.zero))
+                return step;
+            if (!TryQuery(position, diameter + 2f * math.length(step), entity, out var neighbors))
+                return float2.zero;
+
+            double fraction = 1d;
+            while (neighbors.MoveNext(out var other))
+            {
+                double2 separation = (double2)position - other.PositionXZ;
+                double distance = math.length(separation);
+                if (distance == 0d)
+                    continue; // Separation cannot decrease below zero.
+                double approach = -math.dot(separation, (double2)step) / distance;
+                if (approach > 0d)
+                    fraction = math.min(fraction, math.max(0d, distance - diameter) / (2d * approach));
+            }
+            return step * (float)fraction;
+        }
+
         internal struct Neighbors
         {
             private readonly NativeParallelMultiHashMap<int2, SpatialGridEntry>.ReadOnly _entries;

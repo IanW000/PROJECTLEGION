@@ -44,6 +44,7 @@ namespace ProjectLegion.Gameplay
         private World _world;
         private UnitSpawnSystem _spawner;
         private PrototypeStatisticsSystem _stats;
+        private UnitNavigationSystem _navigation;
         private float _elapsed;
         private int _frames;
         private int _preset = 1;
@@ -60,13 +61,13 @@ namespace ProjectLegion.Gameplay
             }
 
             _hudCanvas = MakeCanvas("Prototype Statistics", 20, false);
-            var hud = Place("Statistics", _hudCanvas, 16, 16, 290, 128);
+            var hud = Place("Statistics", _hudCanvas, 16, 16, 345, 211);
             MakeImage(hud, Background, false);
             MakeText(hud, "SIMULATION", 14, Accent, 14, 9, 250, 22);
-            _statistics = MakeText(hud, "Sampling…", 15, Color.white, 14, 33, 262, 81);
+            _statistics = MakeText(hud, "Sampling…", 15, Color.white, 14, 33, 318, 172);
 
             _controlCanvas = MakeCanvas("Prototype Controls", 21, true);
-            var panel = Place("Control Panel", _controlCanvas, 16, 154, 290, 274);
+            var panel = Place("Control Panel", _controlCanvas, 16, 237, 290, 302);
             PrototypeInputGate.Panel = panel;
             MakeImage(panel, Background, true);
             MakeText(panel, "RTS PROTOTYPE", 15, Accent, 14, 8, 250, 20);
@@ -84,9 +85,10 @@ namespace ProjectLegion.Gameplay
             AddToggle(panel, "Overlap resolution", 182, 1);
             AddToggle(panel, "Stuck detection", 210, 2);
             AddToggle(panel, "Arrival management", 238, 3);
+            AddToggle(panel, "Navigation (A*)", 266, 4);
 
             var launcher = MakeCanvas("Prototype Interface Toggle", 22, true);
-            var button = MakeButton(launcher, "Hide interface", 16, 438, 140, 31, () => SetShown(!_shown));
+            var button = MakeButton(launcher, "Hide interface", 16, 549, 140, 31, () => SetShown(!_shown));
             PrototypeInputGate.Launcher = (RectTransform)button.transform;
             _launcherLabel = button.GetComponentInChildren<Text>();
             if (PrototypePlayerMeasurements.OutputPath() is { } output)
@@ -117,7 +119,7 @@ namespace ProjectLegion.Gameplay
             _hudCanvas.gameObject.SetActive(shown);
             _controlCanvas.gameObject.SetActive(shown);
             _launcherLabel.text = shown ? "Hide interface" : "Show interface";
-            PrototypeInputGate.Launcher.anchoredPosition = new Vector2(16, shown ? -438 : -16);
+            PrototypeInputGate.Launcher.anchoredPosition = new Vector2(16, shown ? -549 : -16);
             if (_stats != null)
                 _stats.Collect = shown;
         }
@@ -130,6 +132,7 @@ namespace ProjectLegion.Gameplay
                 _world = world;
                 _spawner = world is { IsCreated: true } ? world.GetExistingSystemManaged<UnitSpawnSystem>() : null;
                 _stats = world is { IsCreated: true } ? world.GetExistingSystemManaged<PrototypeStatisticsSystem>() : null;
+                _navigation = world is { IsCreated: true } ? world.GetExistingSystemManaged<UnitNavigationSystem>() : null;
                 if (_stats != null)
                 {
                     _stats.Interval = _statisticsInterval;
@@ -174,6 +177,18 @@ namespace ProjectLegion.Gameplay
                 _format.Append("\nUnits ").Append(counts.Total).Append("    Selected ").Append(counts.Selected);
                 _format.Append("\nMoving ").Append(counts.Moving).Append("    Idle ").Append(counts.Idle);
                 _format.Append("\nWaiting ").Append(counts.Waiting).Append("    Retrying ").Append(counts.Retrying);
+            }
+            if (_navigation != null)
+            {
+                _format.Append("\nNav ").Append(_navigation.NavigationEnabled ? (_navigation.GridReady ? "A*" : "Unavailable") : "Direct")
+                    .Append("    Generation ").Append(_navigation.Generation);
+                _format.Append("\nPending ").Append(_navigation.PendingCount).Append("    Following ").Append(_navigation.Following);
+                _format.Append("\nArrived ").Append(_navigation.Arrived).Append("    Unreachable ").Append(_navigation.Unreachable);
+                _format.Append("\nInvalid ").Append(_navigation.InvalidEndpoints + _navigation.Invalidated)
+                    .Append("    Queue ").Append(_navigation.Backpressure).Append("    Capacity ").Append(_navigation.CapacityFailures)
+                    .Append("\nAttachment failed ").Append(_navigation.AttachmentFailures);
+                if (_navigation.NavigationEnabled && !_navigation.GridReady)
+                    _format.Append("    Toggle off/on to retry");
             }
             _statistics.text = _format.ToString();
             _elapsed = 0;

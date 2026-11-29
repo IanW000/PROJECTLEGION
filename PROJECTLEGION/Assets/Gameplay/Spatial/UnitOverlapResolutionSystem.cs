@@ -110,6 +110,8 @@ namespace ProjectLegion.Gameplay
                 Stats = stats,
                 Avoidance = avoidance,
                 Progress = progress,
+                Navigation = GetComponentLookup<UnitNavigationState>(true),
+                NavigationEnabled = World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true },
                 RespectWaiting = respectWaiting,
                 Epoch = respectWaiting ? detector.Epoch : 0,
                 Results = results,
@@ -121,9 +123,16 @@ namespace ProjectLegion.Gameplay
 
             Dependency = new ApplyCorrectionJob
             {
+                Grid = new SpatialGrid(_entries.AsReadOnly(), cellSize),
+                Diameter = 2f * radius,
                 Transforms = GetComponentTypeHandle<LocalTransform>(),
+                Entities = GetEntityTypeHandle(),
+                Navigation = GetComponentLookup<UnitNavigationState>(true),
+                NavigationEnabled = World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true },
+                Targets = GetComponentLookup<UnitMoveTarget>(true),
                 Corrections = GetComponentTypeHandle<UnitOverlapCorrection>(true)
             }.ScheduleParallel(_correctable, _readers);
+            _readers = Dependency;
         }
 
         protected override void OnDestroy()
@@ -144,6 +153,8 @@ namespace ProjectLegion.Gameplay
             [ReadOnly] internal ComponentLookup<UnitStats> Stats;
             [ReadOnly] internal ComponentLookup<UnitAvoidanceVelocity> Avoidance;
             [ReadOnly] internal ComponentLookup<UnitMovementProgress> Progress;
+            [ReadOnly] internal ComponentLookup<UnitNavigationState> Navigation;
+            internal bool NavigationEnabled;
             internal bool RespectWaiting;
             internal uint Epoch;
             internal EntityQueryMask Correctable;
@@ -174,6 +185,8 @@ namespace ProjectLegion.Gameplay
             private bool CanMove(Entity entity)
             {
                 return Correctable.MatchesIgnoreFilter(entity) && Targets.IsComponentEnabled(entity) &&
+                    (!NavigationEnabled ||
+                     UnitNavigationState.TrySteer(Navigation, true, entity, Targets[entity].DestinationXZ, out _, out _)) &&
                     (!RespectWaiting || !Progress.TryGetComponent(entity, out var progress) ||
                         !StuckProbe.IsWaiting(progress, Epoch)) &&
                     Stats.TryGetComponent(entity, out var stats) &&
@@ -209,8 +222,14 @@ namespace ProjectLegion.Gameplay
         private struct ApplyCorrectionJob : IJobChunk
         {
             private static readonly ProfilerMarker Marker = new ProfilerMarker("RTS.Overlap.Apply");
+            internal SpatialGrid Grid;
+            internal float Diameter;
             internal ComponentTypeHandle<LocalTransform> Transforms;
             [ReadOnly] internal ComponentTypeHandle<UnitOverlapCorrection> Corrections;
+            [ReadOnly] internal EntityTypeHandle Entities;
+            [ReadOnly] internal ComponentLookup<UnitNavigationState> Navigation;
+            internal bool NavigationEnabled;
+            [ReadOnly] internal ComponentLookup<UnitMoveTarget> Targets;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask,
                 in v128 chunkEnabledMask)
@@ -218,6 +237,7 @@ namespace ProjectLegion.Gameplay
                 using var scope = Marker.Auto();
                 var transforms = chunk.GetNativeArray(ref Transforms);
                 var corrections = chunk.GetNativeArray(ref Corrections);
+                var entities = chunk.GetNativeArray(Entities);
                 var units = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
                 while (units.NextEntityIndex(out int index))
                 {
@@ -225,7 +245,18 @@ namespace ProjectLegion.Gameplay
                     if (math.all(offset == float2.zero))
                         continue;
                     var transform = transforms[index];
-                    transform.Position.xz += offset;
+                    Entity entity = entities[index];
+                    float2 from = transform.Position.xz;
+                    float2 next = from + offset;
+                    if (NavigationEnabled)
+                    {
+                        if (!Targets.IsComponentEnabled(entity) ||
+                            !UnitNavigationState.TrySteer(Navigation, true, entity, Targets[entity].DestinationXZ, out _, out _) ||
+                            !Navigation.TryGetComponent(entity, out var navigation))
+                            continue;
+                        next = from + navigation.MovementConstraint.LimitStep(Grid, entity, from, offset, Diameter);
+                    }
+                    transform.Position.xz = next;
                     transforms[index] = transform;
                 }
             }
