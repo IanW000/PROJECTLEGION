@@ -1,0 +1,6 @@
+{
+    "name": "ProjectLegion.Showcase.PlayMode.Tests",
+    "references": ["ProjectLegion.Showcase", "ProjectLegion.Gameplay", "Unity.Collections", "Unity.Entities", "Unity.Mathematics", "Unity.Transforms"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

@@ -1,0 +1,4 @@
+{
+    "name": "ProjectLegion.Showcase",
+    "references": ["ProjectLegion.Gameplay", "Unity.Collections", "Unity.Entities", "Unity.Mathematics", "Unity.Transforms"]
+}
