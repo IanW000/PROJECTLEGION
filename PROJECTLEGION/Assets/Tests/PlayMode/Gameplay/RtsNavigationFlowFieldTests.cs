@@ -1,17 +1,149 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Threading;
 using NUnit.Framework;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 using Random = System.Random;
 
 namespace ProjectLegion.Gameplay.Tests
 {
     public sealed class RtsNavigationFlowFieldTests
     {
+        private const double AbsoluteTolerance = 1e-12;
+        private const double RelativeTolerance = 1e-12;
+
+        [TestCase(0.20f, false, true)]
+        [TestCase(0.35f, false, false)]
+        [TestCase(0f, true, false)]
+        public void BakedFlowDirectionsFitContinuousGeometry(float rise, bool blocker, bool diagonal)
+        {
+            var scene = SceneManager.CreateScene($"{nameof(BakedFlowDirectionsFitContinuousGeometry)}-{Guid.NewGuid():N}",
+                new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var objects = new List<GameObject>();
+            try
+            {
+                AddBox(0, new Vector3(0, -.1f, 1), new Vector3(2, .2f, 4));
+                AddBox(0, new Vector3(2, rise - .1f, 1), new Vector3(2, .2f, 4));
+                if (blocker)
+                    AddBox(2, new Vector3(1, .5f, .5f), new Vector3(.04f, 1, .24f));
+                Physics.SyncTransforms();
+                var settings = NavigationGridSettings.Default;
+                settings.Size = new Vector2Int(2, 2);
+                settings.AgentRadius = .15f;
+                settings.Surfaces = 1 << 0;
+                settings.Blockers = 1 << 2;
+                using var grid = NavigationGridBuilder.Build(scene.GetPhysicsScene(), Vector3.zero, settings, out _);
+                using var builder = new NavigationFlowFieldBuilder(4);
+                var goal = new int2(1);
+                using var field = Build(builder, grid, goal, true);
+                AssertOptimal(grid, field);
+                var direct = NavigationMovementConstraint.Create(grid, int2.zero, goal);
+                Assert.That(grid.IsConnected(int2.zero, 4), Is.EqualTo(diagonal));
+                Assert.That(direct.Allows(grid.Center(int2.zero), grid.Center(goal)), Is.EqualTo(diagonal));
+                Assert.That(field.TryGetView(grid, out var view), Is.True);
+                for (int index = 0; index < 4; index++)
+                {
+                    int2 cell = grid.AsReadOnly().Cell(index);
+                    if (!view.TryGetNext(cell, out var successor))
+                        continue;
+                    var corridor = NavigationMovementConstraint.CreateLocal(grid, cell, successor);
+                    Assert.That(corridor.Allows(grid.Center(cell), grid.Center(successor)), Is.True,
+                        $"Published edge {cell} -> {successor} must admit a continuous center-to-center segment.");
+                }
+                var state = view.Query(int2.zero, out var next, out _);
+                if (rise > settings.MaxStepHeight)
+                    Assert.That(state, Is.EqualTo(NavigationFlowState.Unreachable));
+                else
+                {
+                    Assert.That(state, Is.EqualTo(NavigationFlowState.Direction));
+                    Assert.That(next, Is.EqualTo(diagonal ? goal : new int2(0, 1)));
+                    var last = diagonal ? int2.zero : next;
+                    var endpoint = grid.Center(goal) + new float2(.15f, -.1f);
+                    var final = NavigationMovementConstraint.CreateLocal(grid, last, goal);
+                    Assert.That(final.Allows(grid.Center(last), endpoint), Is.True);
+                }
+            }
+            finally
+            {
+                foreach (var item in objects) UnityEngine.Object.DestroyImmediate(item);
+                SceneManager.UnloadSceneAsync(scene);
+            }
+
+            void AddBox(int layer, Vector3 position, Vector3 size)
+            {
+                var item = new GameObject("Flow geometry fixture") { layer = layer };
+                objects.Add(item);
+                SceneManager.MoveGameObjectToScene(item, scene);
+                item.transform.position = position;
+                item.AddComponent<BoxCollider>().size = size;
+            }
+        }
+
+        [TestCase(10)]
+        [TestCase(16)]
+        [TestCase(100)]
+        public void FormationSlotsReportActualDestinationSharing(int count)
+        {
+            bool longWall = count == 16;
+            float2 click = longWall ? new float2(-2.3f, .5f) : new float2(26.5f, 7.5f);
+            using var grid = new NavigationGrid(longWall ? new int2(116, 88) : new int2(48, 36),
+                longWall ? new float2(-58, -44) : float2.zero, 1);
+            using var units = new NativeArray<FormationSlotAssignment.Unit>(count, Allocator.Temp);
+            var writableUnits = units;
+            for (int i = 0; i < count; i++)
+                writableUnits[i] = new FormationSlotAssignment.Unit
+                {
+                    Id = (ulong)i,
+                    Position = longWall ? new float2(-3.7f + i % 4 * .9f, 9.1f + i / 4 * .9f)
+                        : new float2(13.5f + i % 10 * 1.1f, 26.5f + i / 10 * .8f)
+                };
+
+            // Remapping unit ownership preserves the multiset of original formation slots.
+            var formation = FormationSlotAssignment.Sort(units, click, RectangularFormation.DefaultSpacing);
+            var cells = new SortedDictionary<int, int>();
+            for (int i = 0; i < count; i++)
+            {
+                Assert.That(grid.TryWorldToCell(formation.GetSlot(i), out var cell), Is.True);
+                int index = cell.y * grid.Size.x + cell.x;
+                cells.TryGetValue(index, out int occupants);
+                cells[index] = occupants + 1;
+            }
+
+            var histogram = new SortedDictionary<int, int>();
+            var distribution = new List<string>();
+            int assigned = 0;
+            foreach (var pair in cells)
+            {
+                histogram.TryGetValue(pair.Value, out int cellCount);
+                histogram[pair.Value] = cellCount + 1;
+                assigned += pair.Value;
+                distribution.Add($"{pair.Key % grid.Size.x}/{pair.Key / grid.Size.x}:{pair.Value}");
+            }
+            Assert.That(assigned, Is.EqualTo(count));
+            Assert.That(cells.Count, Is.GreaterThan(1));
+            TestContext.WriteLine(FormattableString.Invariant(
+                $"M1_SHARING units={count} unique={cells.Count} meanFanIn={(double)count / cells.Count:F4} requestsSaved={(double)(count - cells.Count) / count:P2} histogram={string.Join(",", histogram)} cells={string.Join(",", distribution)}"));
+        }
+
+        [TestCase(116, 88)]
+        [TestCase(512, 512)]
+        public void NativeFieldAndWorkspacePayloadAreAccountedSeparately(int width, int depth)
+        {
+            int cells = width * depth;
+            using var grid = new NavigationGrid(new int2(width, depth), float2.zero, 1);
+            using var field = new NavigationFlowField(grid, int2.zero);
+            using var builder = new NavigationFlowFieldBuilder(cells);
+            Assert.That(field.PayloadBytes, Is.EqualTo(9L * cells));
+            Assert.That(builder.PayloadBytes, Is.EqualTo(NavigationFlowFieldBuilder.WorkspaceBytes(cells)));
+            TestContext.WriteLine($"M1_MEMORY size={width}x{depth} grid={grid.PayloadBytes} field={field.PayloadBytes} workspace={builder.PayloadBytes} eightPlusWorkspace={8L * field.PayloadBytes + builder.PayloadBytes} eightPlusWorkspaceAndRetired={9L * field.PayloadBytes + builder.PayloadBytes}");
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void RandomWeightedHeightGraphsMatchForwardReferenceAndAStar(bool diagonals)
@@ -60,6 +192,13 @@ namespace ProjectLegion.Gameplay.Tests
             Assert.That(view.Query(int2.zero, out int2 next, out double total), Is.EqualTo(NavigationFlowState.Direction));
             Assert.That(next, Is.EqualTo(new int2(0, 1)));
             Assert.That(total, Is.EqualTo(8));
+            var oneWayFrom = new int2(0, 1);
+            var oneWayTo = new int2(1, 1);
+            var oneWay = NavigationMovementConstraint.CreateLocal(grid, oneWayFrom, oneWayTo);
+            Assert.That(view.TryGetNext(oneWayFrom, out var outgoing), Is.True);
+            Assert.That(outgoing, Is.EqualTo(oneWayTo));
+            Assert.That(oneWay.Allows(grid.Center(oneWayFrom), grid.Center(oneWayTo)), Is.True);
+            Assert.That(oneWay.Allows(grid.Center(oneWayTo), grid.Center(oneWayFrom)), Is.False);
 
             using var reverse = Build(builder, grid, int2.zero, false, costs);
             AssertOptimal(grid, reverse, costs);
@@ -216,6 +355,8 @@ namespace ProjectLegion.Gameplay.Tests
             int count = grid.Size.x * grid.Size.y;
             var graph = grid.AsReadOnly();
             using var astar = new NavigationPathfinder(count);
+            double maxAbsoluteError = 0;
+            double maxRelativeError = 0;
             for (int i = 0; i < count; i++)
             {
                 int2 cell = graph.Cell(i);
@@ -223,11 +364,12 @@ namespace ProjectLegion.Gameplay.Tests
                 if (!graph.IsWalkable(cell))
                 {
                     Assert.That(state, Is.EqualTo(NavigationFlowState.Blocked));
+                    Assert.That(view.TryGetNext(cell, out _), Is.False);
                     continue;
                 }
 
                 double reference = ForwardDijkstra(grid, i, graph.Index(field.Goal), costs);
-                CompareCost(cost, reference);
+                TrackReferenceError(cost, reference, ref maxAbsoluteError, ref maxRelativeError);
                 if (!costs.IsCreated)
                 {
                     var result = astar.Search(grid, cell, field.Goal);
@@ -239,6 +381,7 @@ namespace ProjectLegion.Gameplay.Tests
                 if (double.IsInfinity(cost))
                 {
                     Assert.That(state, Is.EqualTo(NavigationFlowState.Unreachable));
+                    Assert.That(view.TryGetNext(cell, out _), Is.False);
                     continue;
                 }
                 if (cell.Equals(field.Goal))
@@ -275,14 +418,26 @@ namespace ProjectLegion.Gameplay.Tests
                     cursor = following;
                 }
                 Assert.That(cursor, Is.EqualTo(field.Goal));
-                CompareCost(sum, reference);
+                TrackReferenceError(sum, reference, ref maxAbsoluteError, ref maxRelativeError);
             }
+            TestContext.WriteLine(FormattableString.Invariant(
+                $"M1_COST size={grid.Size} goal={field.Goal} maxAbsolute={maxAbsoluteError:G17} maxRelative={maxRelativeError:G17}"));
+        }
+
+        private static void TrackReferenceError(double value, double expected, ref double absolute, ref double relative)
+        {
+            CompareCost(value, expected);
+            if (double.IsInfinity(expected)) return;
+            double error = Math.Abs(value - expected);
+            absolute = Math.Max(absolute, error);
+            if (expected != 0)
+                relative = Math.Max(relative, error / Math.Abs(expected));
         }
 
         private static void CompareCost(double cost, double expected)
         {
             if (double.IsInfinity(expected)) Assert.That(cost, Is.EqualTo(expected));
-            else Assert.That(cost, Is.EqualTo(expected).Within(1e-12 * Math.Max(1, expected)));
+            else Assert.That(cost, Is.EqualTo(expected).Within(Math.Max(AbsoluteTolerance, RelativeTolerance * Math.Abs(expected))));
         }
 
         private static bool Edge(NavigationGrid grid, NativeArray<double> costs, int2 from,

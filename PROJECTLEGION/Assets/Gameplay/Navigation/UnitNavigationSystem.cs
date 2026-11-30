@@ -48,12 +48,16 @@ namespace ProjectLegion.Gameplay
         private int _latencyCount;
         private NativeArray<int> _nodes;
         private NavigationPathScheduler _scheduler;
+        private NavigationFlowFieldCache _flowCache;
+        private bool _flowEnabled;
         private NavigationGrid _grid;
         private bool _enabled, _clearMode;
         private uint _reset;
         private NativeArray<int> _formationPath;
         internal uint ModeVersion { get; private set; }
         internal bool NavigationEnabled => _enabled;
+        internal bool FlowEnabled => _flowEnabled;
+        internal NavigationFlowFieldCache FlowCache => _flowCache;
         internal bool GridReady => _grid is { AcceptsQueries: true };
         internal NavigationGrid RecoveryGrid => _grid;
         internal long Generation => _grid?.Generation ?? 0;
@@ -77,6 +81,14 @@ namespace ProjectLegion.Gameplay
         }
         internal double LastUpdateMilliseconds { get; private set; }
 
+        internal void ConfigureFlowBackend(bool enabled)
+        {
+            if (_flowEnabled == enabled) return;
+            _flowEnabled = enabled;
+            _clearMode = true;
+            ModeVersion++;
+        }
+
         internal void Configure(bool enabled, NavigationGrid grid)
         {
             if (_enabled == enabled && ReferenceEquals(_grid, grid))
@@ -96,6 +108,7 @@ namespace ProjectLegion.Gameplay
             if (!_enabled && !_clearMode)
             {
                 if (_scheduler is { Active: > 0 }) _scheduler.Tick(0, 0, 0);
+                _flowCache?.Tick();
                 return;
             }
 
@@ -110,8 +123,13 @@ namespace ProjectLegion.Gameplay
                     if (_enabled) _scheduler.SetGrid(_grid);
                 }
                 _pending.Clear();
+                _flowCache?.SetGrid(null);
                 for (int i = 0; i < _routes.Length; i++) _routes[i].Owner = Entity.Null;
             }
+            bool flow = _enabled && _flowEnabled;
+            if (flow) _flowCache ??= new NavigationFlowFieldCache();
+            _flowCache?.SetGrid(flow && GridReady ? _grid : null);
+            if (flow) _flowCache.BeginConsumers();
             if (_enabled && _scheduler == null)
             {
                 _nodes = new NativeArray<int>(RouteSlots * NodesPerRoute, Allocator.Persistent);
@@ -154,7 +172,7 @@ namespace ProjectLegion.Gameplay
                 }
 
                 float2 destination = target.ValueRO.DestinationXZ;
-                if (nav.Owner != entity || !nav.Destination.Equals(destination))
+                if (nav.Owner != entity || !nav.Destination.Equals(destination) || (flow && nav.Reset != _reset))
                 {
                     Drop(ref nav);
                     nav.Owner = entity;
@@ -178,6 +196,20 @@ namespace ProjectLegion.Gameplay
                 }
 
                 float2 position = transform.ValueRO.Position.xz;
+                if (flow)
+                {
+                    int2 previous = nav.Flow.To;
+                    bool hadSegment = nav.Flow.HasSegment;
+                    FollowFlow(ref nav, position, entity);
+                    if (nav.CanMove) Following++;
+                    if (nav.Status == NavigationMoveStatus.Unreachable) Unreachable++;
+                    if (nav.Status == NavigationMoveStatus.InvalidEndpoint) InvalidEndpoints++;
+                    if (nav.Status == NavigationMoveStatus.Backpressure) Backpressure++;
+                    if (nav.Status == NavigationMoveStatus.AttachmentFailed) AttachmentFailures++;
+                    if (nav.CanMove && (!hadSegment || !previous.Equals(nav.Flow.To)))
+                        progress.ValueRW = UnitArrivalSystem.ResetProgress(progress.ValueRO);
+                    continue;
+                }
                 if (nav.Count != 0)
                 {
                     if (nav.Recovery.OwnsSteering && OwnsRoute(nav))
@@ -221,16 +253,112 @@ namespace ProjectLegion.Gameplay
                 if (nav.Status == NavigationMoveStatus.AttachmentFailed) AttachmentFailures++;
             }
             _clearMode = false;
+            if (flow)
+            {
+                _flowCache.EndConsumers();
+                DispatchFlow();
+            }
+            _flowCache?.Tick();
             if (_scheduler != null)
             {
                 Sweep();
-                Dispatch();
+                if (!flow) Dispatch();
                 _scheduler.Tick(8, 24, 4096);
                 if (World.GetExistingSystemManaged<UnitMoveCommandSystem>() is { PreparingFormation: true } commands)
                     commands.AddFormationSchedulerCost(_scheduler.SchedulingTicks + _scheduler.CollectionTicks);
                 Collect();
             }
             LastUpdateMilliseconds = (Stopwatch.GetTimestamp() - begin) * 1000d / Stopwatch.Frequency;
+        }
+
+        private void DispatchFlow()
+        {
+            for (int i = 0; i < _submissionCount; i++)
+            {
+                Entity entity = _submissionUnits[i];
+                var nav = EntityManager.GetComponentData<UnitNavigationState>(entity);
+                if (!_grid.TryWorldToCell(nav.Destination, out var goal) ||
+                    !_grid.TryGetNode(goal, out var destination) || !destination.Walkable)
+                {
+                    nav.Status = NavigationMoveStatus.InvalidEndpoint;
+                }
+                else
+                {
+                    var status = _flowCache.Acquire(goal, out nav.Flow.Field);
+                    nav.Status = status switch
+                    {
+                        FlowFieldStatus.Capacity => NavigationMoveStatus.Backpressure,
+                        FlowFieldStatus.Failed => NavigationMoveStatus.Unreachable,
+                        _ => NavigationMoveStatus.WaitingForPath
+                    };
+                }
+                EntityManager.SetComponentData(entity, nav);
+            }
+        }
+
+        private void FollowFlow(ref UnitNavigationState nav, float2 position, Entity entity)
+        {
+            if (nav.Status is NavigationMoveStatus.Unreachable or NavigationMoveStatus.InvalidEndpoint)
+            {
+                nav.Flow = default;
+                return;
+            }
+            var status = _flowCache.TryGetReady(nav.Flow.Field, out var view);
+            if (status == FlowFieldStatus.Invalidated)
+            {
+                nav.Flow = default;
+                nav.Constraint = default;
+                nav.Status = NavigationMoveStatus.Backpressure;
+                Offer(entity, nav.QueueOrder);
+                return;
+            }
+
+            _flowCache.Keep(nav.Flow.Field);
+            if (status != FlowFieldStatus.Ready)
+            {
+                nav.Status = status == FlowFieldStatus.Failed ? NavigationMoveStatus.Unreachable : NavigationMoveStatus.WaitingForPath;
+                return;
+            }
+
+            nav.Status = NavigationMoveStatus.AttachmentFailed;
+            if (!_grid.TryWorldToCell(position, out var cell)) return;
+            var sample = view.Query(cell, out var next, out _);
+            if (sample == NavigationFlowState.Unreachable)
+            {
+                nav.Status = NavigationMoveStatus.Unreachable;
+                return;
+            }
+            if (sample is not (NavigationFlowState.Direction or NavigationFlowState.Goal)) return;
+            if (!nav.Flow.HasSegment || !nav.Flow.From.Equals(cell) || !nav.Flow.To.Equals(next))
+            {
+                nav.Flow.From = cell;
+                nav.Flow.To = next;
+                nav.Flow.HasSegment = true;
+                nav.Constraint = NavigationMovementConstraint.Create(_grid, cell, next);
+            }
+            _grid.TryWorldToCell(nav.Destination, out var goal);
+            if (next.Equals(goal) && nav.Constraint.Allows(position, nav.Destination))
+            {
+                nav.Steering = nav.Destination;
+                nav.Status = NavigationMoveStatus.FinalApproach;
+                return;
+            }
+
+            float2 steering = _grid.Center(next);
+            if (nav.Constraint.Allows(position, steering) &&
+                (!next.Equals(goal) || !steering.Equals(nav.Destination)))
+            {
+                nav.Steering = steering;
+                nav.Status = NavigationMoveStatus.Following;
+                return;
+            }
+
+            float2 center = _grid.Center(cell);
+            if (!cell.Equals(goal) && !position.Equals(center) && nav.Constraint.Allows(position, center))
+            {
+                nav.Steering = center;
+                nav.Status = NavigationMoveStatus.Attaching;
+            }
         }
 
         private void Offer(Entity entity, long order)
@@ -575,11 +703,13 @@ namespace ProjectLegion.Gameplay
             nav.Recovery = default;
             nav.RequestId = 0;
             nav.Constraint = default;
+            nav.Flow = default;
         }
 
         protected override void OnDestroy()
         {
             _scheduler?.Dispose();
+            _flowCache?.Dispose();
             if (_nodes.IsCreated) _nodes.Dispose();
             if (_formationPath.IsCreated) _formationPath.Dispose();
         }

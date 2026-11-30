@@ -27,6 +27,7 @@ namespace ProjectLegion.Gameplay
         internal float2 Destination, Steering;
         internal NavigationMovementConstraint Constraint;
         internal UnitNavigationRecoveryState Recovery;
+        internal UnitFlowNavigationState Flow;
         internal NavigationMoveStatus Status;
         internal bool Active;
         internal bool Failed => Status == NavigationMoveStatus.Invalidated || Status == NavigationMoveStatus.InvalidEndpoint ||
