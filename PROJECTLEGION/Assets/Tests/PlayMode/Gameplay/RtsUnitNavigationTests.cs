@@ -36,7 +36,7 @@ namespace ProjectLegion.Gameplay.Tests
     }
 #endif
 
-    public sealed class RtsUnitNavigationTests
+    public sealed partial class RtsUnitNavigationTests
     {
 #if UNITY_EDITOR
         [UnityTest]
@@ -1263,6 +1263,7 @@ namespace ProjectLegion.Gameplay.Tests
         private sealed class Simulation : IDisposable
         {
             private readonly World _world = new World("Navigation movement");
+            internal World TestWorld => _world;
             private readonly UnitMoveCommandSystem _commands;
             private readonly UnitSpatialGridSystem _spatial;
             private readonly UnitMovementSystem _movement;
