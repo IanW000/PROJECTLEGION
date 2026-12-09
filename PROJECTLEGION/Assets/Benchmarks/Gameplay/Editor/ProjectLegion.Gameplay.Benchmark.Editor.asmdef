@@ -1,0 +1,5 @@
+{
+  "name": "ProjectLegion.Gameplay.Benchmark.Editor",
+  "references": ["ProjectLegion.Gameplay", "Unity.Scenes"],
+  "includePlatforms": ["Editor"]
+}
