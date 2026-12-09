@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.Diagnostics;
 using System.Threading;
@@ -10,16 +10,20 @@ namespace ProjectLegion.Gameplay.Tests
 {
     public sealed partial class RtsUnitNavigationTests
     {
-        [TestCase(128)]
-        [TestCase(129)]
-        [TestCase(256)]
-        public void RouteCapacityBoundaryPreflight(int count)
+        [TestCase(128, false)]
+        [TestCase(129, false)]
+        [TestCase(256, false)]
+        [TestCase(128, true)]
+        [TestCase(129, true)]
+        [TestCase(256, true)]
+        public void RouteCapacityBoundaryPreflight(int count, bool observe)
         {
             const int earlyRelease = 165;
             const int lateRelease = 260;
             const int steps = 285;
             const float spacing = 1.1f;
             using var rig = new Simulation(OpenGrid(96, 80, (_, _) => true), true);
+            rig.Navigation.ObserveCapacity = observe;
             var units = new Entity[count];
             var starts = new float2[count];
             var occupiedGoals = new System.Collections.Generic.HashSet<int2>();
@@ -96,6 +100,17 @@ namespace ProjectLegion.Gameplay.Tests
                         !rig.Navigation.OwnsRoute(nav)) waiting++;
                     if (nav.Status == NavigationMoveStatus.Arrived) arrived++;
                     Assert.That(rig.Position(unit), Is.EqualTo(starts[i]), "Stationary capacity fixture must not move.");
+                }
+                if (observe)
+                {
+                    var snapshot = rig.Navigation.Capacity;
+                    Assert.That(snapshot.Owners, Is.EqualTo(owners));
+                    Assert.That(snapshot.Owners + snapshot.FreeSlots, Is.EqualTo(128));
+                    Assert.That(snapshot.Reservations, Is.EqualTo(rig.Navigation.PendingCount));
+                    Assert.That(snapshot.Allocated - snapshot.Released, Is.EqualTo(owners));
+                    Assert.That(snapshot.Timeouts, Is.EqualTo(capacity));
+                    Assert.That(snapshot.Timeouts, Is.EqualTo(snapshot.AdmissionTimeouts + snapshot.SchedulerTimeouts +
+                        snapshot.ResultTimeouts + snapshot.UnknownTimeouts));
                 }
                 peak = math.max(peak, owners);
                 pendingPeak = math.max(pendingPeak, rig.Navigation.PendingCount);

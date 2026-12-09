@@ -148,6 +148,81 @@ namespace ProjectLegion.Gameplay.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ObservedSearchDiscardMatchesControl(bool diagnostic)
+        {
+            using var rig = new RecoveryRig(1);
+            var buffer = diagnostic ? new GameplayBenchmarkRunner.RecoveryEventBuffer(4) : null;
+            rig.Recovery.ObserveRecovery = true;
+            if (diagnostic)
+                rig.Recovery.RecoveryObserved = entry => buffer.Add(new GameplayBenchmarkRunner.RecoverySample { Event = entry });
+            var unit = rig.Units[0];
+            rig.Trigger();
+            ulong id = rig.State(unit).Recovery.Request;
+            rig.Manager.DestroyEntity(unit);
+            rig.WaitUntil(() => rig.Recovery.DiscardedResults == 1);
+            Assert.That(rig.Recovery.SearchesStarted, Is.EqualTo(1));
+            Assert.That(rig.Recovery.SearchesFound, Is.Zero);
+            Assert.That(rig.Recovery.ObservedFailures, Is.Zero);
+            Assert.That(rig.Recovery.ObservedAcceptances, Is.Zero);
+            if (!diagnostic) return;
+            Assert.That(buffer.Count, Is.EqualTo(2));
+            Assert.That(buffer.Samples[0].Event.Phase, Is.EqualTo(UnitNavigationRecoverySystem.ObservedPhase.Started));
+            Assert.That(buffer.Samples[1].Event.Phase, Is.EqualTo(UnitNavigationRecoverySystem.ObservedPhase.Discarded));
+            Assert.That(buffer.Samples[0].Event.Request, Is.EqualTo(id));
+            Assert.That(buffer.Samples[1].Event.Request, Is.EqualTo(id));
+            Assert.That(buffer.Samples[1].Event.Entity, Is.EqualTo(unit));
+        }
+
+        [Test]
+        public void ObservedBlockedCorridorReportsConsumedSearchFailure()
+        {
+            using var rig = new RecoveryRig(1);
+            var buffer = new GameplayBenchmarkRunner.RecoveryEventBuffer(8);
+            rig.Recovery.ObserveRecovery = true;
+            rig.Recovery.RecoveryObserved = entry => buffer.Add(new GameplayBenchmarkRunner.RecoverySample { Event = entry });
+
+            Entity unit = rig.Units[0];
+            rig.Trigger();
+            var state = rig.State(unit);
+            rig.WaitUntil(() => rig.Recovery.ObservedFailures == 1);
+
+            Assert.That(rig.Recovery.SearchesStarted, Is.EqualTo(1));
+            Assert.That(rig.Recovery.SearchesFound, Is.Zero);
+            Assert.That(rig.Recovery.DiscardedResults, Is.Zero);
+            Assert.That(rig.Recovery.ObservedAcceptances, Is.Zero);
+            Assert.That(rig.Recovery.ObservedReattachments, Is.Zero);
+            Assert.That(buffer.Count, Is.EqualTo(2));
+            var start = buffer.Samples[0].Event;
+            var failure = buffer.Samples[1].Event;
+            Assert.That(start.Phase, Is.EqualTo(UnitNavigationRecoverySystem.ObservedPhase.Started));
+            Assert.That(failure.Phase, Is.EqualTo(UnitNavigationRecoverySystem.ObservedPhase.Failed));
+            Assert.That(failure.Outcome,
+                Is.EqualTo(LocalDetourOutcome.NoReattach).Or.EqualTo(LocalDetourOutcome.NoFeasiblePath));
+            Assert.That(failure.Expanded, Is.GreaterThan(0));
+            Assert.That(failure.Entity, Is.EqualTo(unit));
+            Assert.That(failure.Unit, Is.EqualTo(1));
+            Assert.That(failure.Request, Is.EqualTo(start.Request).And.EqualTo(state.Recovery.Request));
+            Assert.That(failure.Command, Is.EqualTo(start.Command).And.EqualTo(state.Command));
+            Assert.That(failure.Target, Is.EqualTo(start.Target).And.EqualTo(state.TargetVersion));
+            Assert.That(failure.Grid, Is.EqualTo(start.Grid).And.EqualTo(state.Generation));
+            TestContext.Out.WriteLine($"F2_FAILED outcome={failure.Outcome} expanded={failure.Expanded}");
+        }
+
+        [Test]
+        public void ObservationBufferDropsWithoutOverwritingEarlierEvidence()
+        {
+            var buffer = new GameplayBenchmarkRunner.RecoveryEventBuffer(1);
+            buffer.Add(new GameplayBenchmarkRunner.RecoverySample { Step = 12 });
+            buffer.Add(new GameplayBenchmarkRunner.RecoverySample { Step = 13 });
+            Assert.That(buffer.Count, Is.EqualTo(1));
+            Assert.That(buffer.Dropped, Is.EqualTo(1));
+            Assert.That(buffer.Samples[0].Step, Is.EqualTo(12));
+            int stride = Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<GameplayBenchmarkRunner.RecoverySample>();
+            TestContext.Out.WriteLine($"F2_BUFFER eventBytes={stride} defaultPayloadBytes={4096 * stride}");
+        }
+
         [Test]
         public void WorldDisposesWithSearchesOutstanding()
         {

@@ -94,6 +94,19 @@ namespace ProjectLegion.Gameplay
 
         internal int Queued { get; private set; }
         internal int Active => _busy;
+
+        internal bool IsQueued(NavigationRequestToken token) =>
+            Matches(token, out var request) && request.State == State.Queued;
+
+        internal int ReadyForConsumption
+        {
+            get
+            {
+                int count = 0;
+                for (int slot = _ready.Head; slot >= 0; slot = _requests[slot].Next) count++;
+                return count;
+            }
+        }
         internal int Concurrency { get; private set; }
         internal int Completed { get; private set; }
         internal int Failed { get; private set; }

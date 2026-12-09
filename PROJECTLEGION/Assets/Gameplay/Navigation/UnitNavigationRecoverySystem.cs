@@ -96,10 +96,47 @@ namespace ProjectLegion.Gameplay
         internal Action<NavigationRecoveryGoal, double> QueueWaitObserved { get; set; }
         internal Action<NavigationRecoveryGoal, LocalDetourOutcome> SearchResultObserved { get; set; }
 
+        internal enum ObservedPhase { Started, Found, Failed, Discarded, Accepted, AttachmentRejected, Reattached }
+
+        internal struct RecoveryEvent
+        {
+            internal ObservedPhase Phase;
+            internal LocalDetourOutcome Outcome;
+            internal Entity Entity;
+            internal ulong Unit, Request, Command;
+            internal uint Target;
+            internal long Grid;
+            internal int Expanded;
+            internal double QueueSeconds;
+        }
+
+        internal bool ObserveRecovery { get; set; }
+        internal Action<RecoveryEvent> RecoveryObserved { get; set; }
+        internal long ObservedFailures { get; private set; }
+        internal long ObservedAcceptances { get; private set; }
+        internal long ObservedReattachments { get; private set; }
+
+        private void Observe(ObservedPhase phase, Request request, LocalDetourOutcome outcome = default,
+            int expanded = -1, double queueSeconds = double.NaN)
+        {
+            var observer = RecoveryObserved;
+            if (observer == null) return;
+            observer(new RecoveryEvent
+            {
+                Phase = phase, Outcome = outcome, Entity = request.Unit, Request = request.Id,
+                Unit = request.ObservedUnitId != 0 ? request.ObservedUnitId : ReadObservedUnitId(request.Unit),
+                Command = request.Command, Target = request.Target, Grid = request.Grid,
+                Expanded = expanded, QueueSeconds = queueSeconds
+            });
+        }
+
+        private ulong ReadObservedUnitId(Entity entity) => EntityManager.HasComponent<UnitId>(entity)
+            ? EntityManager.GetComponentData<UnitId>(entity).Value : 0;
+
         private struct Request
         {
             internal Entity Unit;
-            internal ulong Id, Command, SlotVersion;
+            internal ulong Id, Command, SlotVersion, ObservedUnitId;
             internal uint Target, Reset, Mode;
             internal long Grid;
             internal int Cursor, Slot;
@@ -354,9 +391,16 @@ namespace ProjectLegion.Gameplay
                         }
                         return;
                     }
+                    ulong requestId = recovery.Request;
                     if (TryJoin(navigation, nav, grid, unit, position, diameter, out int join) &&
                         navigation.CommitRecoveryJoin(ref nav, join, position))
                     {
+                        if (ObserveRecovery) ObservedReattachments++;
+                        Observe(ObservedPhase.Reattached, new Request
+                        {
+                            Unit = unit, Id = requestId, Command = nav.Command,
+                            Target = nav.TargetVersion, Grid = nav.Generation
+                        });
                         progress.ValueRW = UnitArrivalSystem.ResetProgress(progress.ValueRO);
                         nav.Recovery.ProbeBaseline = progress.ValueRO.ProbeCount;
                         return;
@@ -599,10 +643,12 @@ namespace ProjectLegion.Gameplay
                 _workspaces[index] ??= new NavigationLocalDetourSearch.Workspace();
                 _workspaces[index].Schedule(navigation.RecoveryGrid, snapshot, request.Unit, position,
                     diameter, route, nav.Destination, end + 1 == nav.Count, request.Endpoint, nav.Constraint);
+                if (RecoveryObserved != null) request.ObservedUnitId = ReadObservedUnitId(request.Unit);
                 _running[index] = request;
                 nav.Recovery.Phase = NavigationRecoveryPhase.Searching;
                 EntityManager.SetComponentData(request.Unit, nav);
                 SearchesStarted++;
+                Observe(ObservedPhase.Started, request, queueSeconds: now - request.QueuedAt);
                 QueueWaitObserved?.Invoke(request.Endpoint, now - request.QueuedAt);
                 if (nav.Final)
                 {
@@ -628,19 +674,28 @@ namespace ProjectLegion.Gameplay
                 if (!ready || !TryCurrent(navigation, request, NavigationRecoveryPhase.Searching, out var nav))
                 {
                     DiscardedResults++;
+                    Observe(ObservedPhase.Discarded, request, result.Outcome, result.Expanded);
                     continue;
                 }
                 LastExpanded = result.Expanded;
+                if (result.Outcome != LocalDetourOutcome.Found)
+                {
+                    if (ObserveRecovery) ObservedFailures++;
+                    Observe(ObservedPhase.Failed, request, result.Outcome, result.Expanded);
+                }
                 SearchResultObserved?.Invoke(request.Endpoint, result.Outcome);
                 snapshot.Build.Complete();
                 float2 position = EntityManager.GetComponentData<LocalTransform>(request.Unit).Position.xz;
                 if (result.Outcome == LocalDetourOutcome.Found)
                 {
                     SearchesFound++;
+                    Observe(ObservedPhase.Found, request, result.Outcome, result.Expanded);
                     float2 first = result.Path[0];
                     if (TrySegmentConstraint(navigation.RecoveryGrid, position, first, out var constraint) &&
                         SegmentClear(snapshot.Grid, request.Unit, constraint, position, first, diameter))
                     {
+                        if (ObserveRecovery) ObservedAcceptances++;
+                        Observe(ObservedPhase.Accepted, request, result.Outcome, result.Expanded);
                         if (nav.Final) FinalPathStarts++;
                         _paths[nav.Slot] = result.Path;
                         nav.Recovery.Phase = NavigationRecoveryPhase.Detour;
@@ -657,6 +712,7 @@ namespace ProjectLegion.Gameplay
                     }
                     if (nav.Final) FinalRejected++;
                     result.Outcome = LocalDetourOutcome.PathBlocked;
+                    Observe(ObservedPhase.AttachmentRejected, request, result.Outcome, result.Expanded);
                 }
                 if (result.Outcome == LocalDetourOutcome.NoReattach) NoReattachCount++;
                 if (result.Outcome == LocalDetourOutcome.BudgetExceeded) BudgetExceededCount++;
@@ -683,6 +739,7 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnDestroy()
         {
+            RecoveryObserved = null;
             foreach (var workspace in _workspaces)
                 workspace?.Dispose();
         }

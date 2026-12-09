@@ -103,12 +103,61 @@ namespace ProjectLegion.Gameplay
             _scheduler?.SetGrid(enabled ? grid : null);
         }
 
+        internal struct CapacitySnapshot
+        {
+            internal int Step, Owners, FreeSlots, Reservations, WaitingForPath;
+            internal int AdmissionLimited, SchedulerLimited, Queued, Running, ReadyBeforeConsumption, HighWater;
+            internal long Copied, Attached, Allocated, Released, Reused, Cancelled, Invalidated;
+            internal long Timeouts, AdmissionTimeouts, SchedulerTimeouts, ResultTimeouts, UnknownTimeouts, ResultCapacityFailures;
+            internal double ReleasedOccupancySeconds;
+            internal long TimedReleases;
+        }
+
+        internal bool ObserveCapacity { get; set; }
+        internal CapacitySnapshot Capacity => _capacity;
+        private CapacitySnapshot _capacity;
+        private int _offeredForCapacity;
+        private double _observationTime;
+        private double[] _observedSince;
+        private bool[] _observedAllocation;
+
+        private void RecordRelease(int slot)
+        {
+            if (!ObserveCapacity || _routes[slot].Owner == Entity.Null) return;
+            _capacity.Released++;
+            if (_observedAllocation[slot])
+            {
+                _capacity.ReleasedOccupancySeconds += _observationTime - _observedSince[slot];
+                _capacity.TimedReleases++;
+                _observedAllocation[slot] = false;
+            }
+        }
+
+        private int CountFreeSlots()
+        {
+            int free = 0;
+            foreach (var route in _routes)
+                if (route.Owner == Entity.Null) free++;
+            return free;
+        }
+
         protected override void OnUpdate()
         {
+            if (ObserveCapacity)
+            {
+                _observedSince ??= new double[RouteSlots];
+                _observedAllocation ??= new bool[RouteSlots];
+                _observationTime = SystemAPI.Time.ElapsedTime;
+                _capacity.Step++;
+                _capacity.WaitingForPath = _capacity.AdmissionLimited = _capacity.SchedulerLimited = 0;
+                _capacity.ReadyBeforeConsumption = 0;
+                _offeredForCapacity = 0;
+            }
             if (!_enabled && !_clearMode)
             {
                 if (_scheduler is { Active: > 0 }) _scheduler.Tick(0, 0, 0);
                 _flowCache?.Tick();
+                if (ObserveCapacity) SampleCapacity();
                 return;
             }
 
@@ -122,9 +171,14 @@ namespace ProjectLegion.Gameplay
                     _scheduler.SetGrid(null);
                     if (_enabled) _scheduler.SetGrid(_grid);
                 }
+                if (ObserveCapacity) _capacity.Cancelled += _pending.Count;
                 _pending.Clear();
                 _flowCache?.SetGrid(null);
-                for (int i = 0; i < _routes.Length; i++) _routes[i].Owner = Entity.Null;
+                for (int i = 0; i < _routes.Length; i++)
+                {
+                    RecordRelease(i);
+                    _routes[i].Owner = Entity.Null;
+                }
             }
             bool flow = _enabled && _flowEnabled;
             if (flow) _flowCache ??= new NavigationFlowFieldCache();
@@ -189,6 +243,7 @@ namespace ProjectLegion.Gameplay
 
                 if (nav.Generation != Generation || _grid is not { AcceptsQueries: true })
                 {
+                    if (ObserveCapacity && nav.Status != NavigationMoveStatus.Invalidated) _capacity.Invalidated++;
                     Drop(ref nav);
                     nav.Status = NavigationMoveStatus.Invalidated;
                     Invalidated++;
@@ -222,7 +277,10 @@ namespace ProjectLegion.Gameplay
                     {
                         Drop(ref nav);
                         if (nav.Status != NavigationMoveStatus.AttachmentFailed)
+                        {
+                            if (ObserveCapacity && nav.Status != NavigationMoveStatus.Invalidated) _capacity.Invalidated++;
                             nav.Status = NavigationMoveStatus.Invalidated;
+                        }
                     }
                     else
                     {
@@ -235,16 +293,29 @@ namespace ProjectLegion.Gameplay
                 {
                     if (now - nav.RetrySince > RetryLimitSeconds)
                     {
+                        if (ObserveCapacity)
+                        {
+                            _capacity.Timeouts++;
+                            if (_pending.TryGetValue(nav.RequestId, out var request))
+                            {
+                                if (_scheduler.IsQueued(request.Token)) _capacity.SchedulerTimeouts++;
+                                else _capacity.ResultTimeouts++;
+                            }
+                            else if (CountFreeSlots() <= _pending.Count) _capacity.AdmissionTimeouts++;
+                            else _capacity.UnknownTimeouts++;
+                        }
                         Drop(ref nav);
                         nav.Status = NavigationMoveStatus.CapacityExceeded;
                     }
                     else if (nav.RequestId == 0)
                     {
                         nav.Status = NavigationMoveStatus.Backpressure;
+                        if (ObserveCapacity) _offeredForCapacity++;
                         Offer(entity, nav.QueueOrder);
                     }
                 }
 
+                if (ObserveCapacity && nav.Status == NavigationMoveStatus.WaitingForPath) _capacity.WaitingForPath++;
                 if (nav.Status == NavigationMoveStatus.Unreachable) Unreachable++;
                 if (nav.Status == NavigationMoveStatus.InvalidEndpoint) InvalidEndpoints++;
                 if (nav.Status == NavigationMoveStatus.Backpressure) Backpressure++;
@@ -266,9 +337,21 @@ namespace ProjectLegion.Gameplay
                 _scheduler.Tick(8, 24, 4096);
                 if (World.GetExistingSystemManaged<UnitMoveCommandSystem>() is { PreparingFormation: true } commands)
                     commands.AddFormationSchedulerCost(_scheduler.SchedulingTicks + _scheduler.CollectionTicks);
+                if (ObserveCapacity) _capacity.ReadyBeforeConsumption = _scheduler.ReadyForConsumption;
                 Collect();
             }
+            if (ObserveCapacity) SampleCapacity();
             LastUpdateMilliseconds = (Stopwatch.GetTimestamp() - begin) * 1000d / Stopwatch.Frequency;
+        }
+
+        private void SampleCapacity()
+        {
+            _capacity.FreeSlots = CountFreeSlots();
+            _capacity.Owners = RouteSlots - _capacity.FreeSlots;
+            _capacity.Reservations = _pending.Count;
+            _capacity.Queued = _scheduler?.Queued ?? 0;
+            _capacity.Running = _scheduler?.Active ?? 0;
+            _capacity.HighWater = Math.Max(_capacity.HighWater, _capacity.Owners);
         }
 
         private void DispatchFlow()
@@ -378,9 +461,8 @@ namespace ProjectLegion.Gameplay
 
         private void Dispatch()
         {
-            int free = 0;
-            foreach (var route in _routes)
-                if (route.Owner == Entity.Null) free++;
+            int free = CountFreeSlots();
+            int considered = 0;
             // Each outstanding query can publish at most one complete route.
             free -= _pending.Count;
             for (int i = 0; i < _submissionCount && free > 0; i++)
@@ -388,9 +470,11 @@ namespace ProjectLegion.Gameplay
                 Entity unit = _submissionUnits[i];
                 var nav = EntityManager.GetComponentData<UnitNavigationState>(unit);
                 Submit(ref nav, unit, EntityManager.GetComponentData<LocalTransform>(unit).Position.xz);
+                considered++;
                 if (nav.RequestId != 0) free--;
                 EntityManager.SetComponentData(unit, nav);
             }
+            if (ObserveCapacity && free <= 0) _capacity.AdmissionLimited = _offeredForCapacity - considered;
         }
 
         private void Submit(ref UnitNavigationState nav, Entity entity, float2 position)
@@ -409,6 +493,7 @@ namespace ProjectLegion.Gameplay
             }
             if (_scheduler.Submit(start, goal, out var token) != NavigationSubmit.Accepted)
             {
+                if (ObserveCapacity) _capacity.SchedulerLimited++;
                 nav.Status = NavigationMoveStatus.Backpressure;
                 return;
             }
@@ -442,6 +527,7 @@ namespace ProjectLegion.Gameplay
                 if (!Current(pair.Key, pair.Value, out _))
                 {
                     _scheduler.Cancel(pair.Value.Token);
+                    if (ObserveCapacity) _capacity.Cancelled++;
                     _cancel.Add(pair.Key);
                 }
             foreach (long id in _cancel) _pending.Remove(id);
@@ -451,12 +537,16 @@ namespace ProjectLegion.Gameplay
                 if (owner == Entity.Null) continue;
                 if (!EntityManager.HasComponent<UnitNavigationState>(owner))
                 {
+                    RecordRelease(i);
                     _routes[i].Owner = Entity.Null;
                     continue;
                 }
                 var nav = EntityManager.GetComponentData<UnitNavigationState>(owner);
                 if (nav.Count <= 0 || nav.Slot != i || nav.SlotVersion != _routes[i].Version)
+                {
+                    RecordRelease(i);
                     _routes[i].Owner = Entity.Null;
+                }
             }
         }
 
@@ -509,14 +599,21 @@ namespace ProjectLegion.Gameplay
                         commands?.AddFormationCollectionCost(collectionStart);
                         continue;
                     }
-                    if (!_pending.Remove(id, out var pending) || !result.Handle.Request.Equals(pending.Token) ||
-                        !Current(id, pending, out var nav)) continue;
+                    if (!_pending.Remove(id, out var pending)) continue;
+                    if (!result.Handle.Request.Equals(pending.Token) || !Current(id, pending, out var nav))
+                    {
+                        if (ObserveCapacity) _capacity.Invalidated++;
+                        continue;
+                    }
                     nav.RequestId = 0;
                     LastLatencyTicks = Stopwatch.GetTimestamp() - nav.RequestedAt;
                     _latency[_latencyCount++ % _latency.Length] = LastLatencyTicks;
                     int count = result.Path.PathCount;
                     if (result.Status != NavigationCompletionStatus.SearchFinished || count > NodesPerRoute)
+                    {
+                        if (ObserveCapacity) _capacity.ResultCapacityFailures++;
                         nav.Status = NavigationMoveStatus.CapacityExceeded;
+                    }
                     else if (result.Path.Status == NavigationPathStatus.InvalidStart ||
                              result.Path.Status == NavigationPathStatus.InvalidDestination)
                         nav.Status = NavigationMoveStatus.InvalidEndpoint;
@@ -541,12 +638,22 @@ namespace ProjectLegion.Gameplay
                 nav.Status = NavigationMoveStatus.Backpressure;
                 return;
             }
-            if (!_scheduler.CopyPath(result.Handle, _nodes.GetSubArray(slot * NodesPerRoute, NodesPerRoute)) ||
+            bool copied = _scheduler.CopyPath(result.Handle, _nodes.GetSubArray(slot * NodesPerRoute, NodesPerRoute));
+            if (ObserveCapacity && copied) _capacity.Copied++;
+            if (!copied ||
                 math.any(Cell(_nodes[slot * NodesPerRoute]) != pending.Start) ||
                 math.any(Cell(_nodes[slot * NodesPerRoute + count - 1]) != pending.Goal))
             {
                 nav.Status = NavigationMoveStatus.Invalidated;
                 return;
+            }
+            if (ObserveCapacity)
+            {
+                _capacity.Allocated++;
+                _capacity.Attached++;
+                if (_routes[slot].Version != 0) _capacity.Reused++;
+                _observedSince[slot] = _observationTime;
+                _observedAllocation[slot] = true;
             }
             _routes[slot].Owner = pending.Entity;
             nav.SlotVersion = checked(++_routes[slot].Version);
@@ -696,9 +803,15 @@ namespace ProjectLegion.Gameplay
         private void Drop(ref UnitNavigationState nav)
         {
             if (nav.RequestId != 0 && _pending.Remove(nav.RequestId, out var pending))
+            {
                 _scheduler.Cancel(pending.Token);
+                if (ObserveCapacity) _capacity.Cancelled++;
+            }
             if (nav.Count != 0 && _routes[nav.Slot].Owner == nav.Owner && _routes[nav.Slot].Version == nav.SlotVersion)
+            {
+                RecordRelease(nav.Slot);
                 _routes[nav.Slot].Owner = Entity.Null;
+            }
             nav.Count = 0;
             nav.Recovery = default;
             nav.RequestId = 0;

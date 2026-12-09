@@ -20,7 +20,15 @@ namespace ProjectLegion.Gameplay.Tests
                 CompareRouteProgression(full, run);
         }
 
-        private static void CompareRouteProgression(bool full, int run)
+        [TestCase("Off")]
+        [TestCase("Performance")]
+        [TestCase("Diagnostic")]
+        public void FullPipelineRecoveryObservationControl(string observation)
+        {
+            CompareRouteProgression(true, 1, observation);
+        }
+
+        private static void CompareRouteProgression(bool full, int run, string observation = null)
         {
             using var direct = new Simulation(OpenGrid(48, 36, (_, _) => true), false);
             using var rig = new Simulation(OpenGrid(48, 36, (x, z) => z != 16 || x < 16 || x > 30),
@@ -29,6 +37,17 @@ namespace ProjectLegion.Gameplay.Tests
             var previous = new float2[units.Length];
             var samples = new RouteTrace[units.Length];
             var recovery = full ? ConfigureFullRoutePipeline(rig, units) : null;
+            GameplayBenchmarkRunner.RecoveryEventBuffer events = null;
+            if (observation is "Performance" or "Diagnostic")
+            {
+                rig.Navigation.ObserveCapacity = true;
+                recovery.ObserveRecovery = true;
+                if (observation == "Diagnostic")
+                {
+                    events = new GameplayBenchmarkRunner.RecoveryEventBuffer(4096);
+                    recovery.RecoveryObserved = entry => events.Add(new GameplayBenchmarkRunner.RecoverySample { Event = entry });
+                }
+            }
             var observer = full ? rig.TestWorld.GetExistingSystemManaged<PrototypeMovementObserver>() : null;
             for (int i = 0; i < units.Length; i++)
             {
@@ -188,6 +207,29 @@ namespace ProjectLegion.Gameplay.Tests
             TestContext.Out.WriteLine(FormattableString.Invariant($"RESULT {mode} run={run} arrived={arrived}/10 original={original}/10 steps={steps} minApply={minAtApply:F6} minNet={minNet:F6} searches={recovery?.SearchesStarted ?? 0}"));
             Assert.That(minAtApply, Is.GreaterThanOrEqualTo(.69998f));
             Assert.That(minNet, Is.GreaterThanOrEqualTo(.69998f));
+            if (observation == null) return;
+            Assert.That(original, Is.EqualTo(9));
+            Assert.That(rig.State(units[7]).Status, Is.EqualTo(NavigationMoveStatus.Arrived));
+            Assert.That(recovery.SearchesStarted, Is.GreaterThan(0));
+            if (observation == "Off") return;
+            Assert.That(recovery.ObservedAcceptances, Is.GreaterThan(0));
+            Assert.That(recovery.ObservedReattachments, Is.GreaterThan(0));
+            Assert.That(recovery.SearchesFound, Is.GreaterThanOrEqualTo(recovery.ObservedAcceptances));
+            if (events == null) return;
+            Assert.That(events.Dropped, Is.Zero);
+            ulong accepted = 0;
+            for (int i = 0; i < events.Count; i++)
+            {
+                var entry = events.Samples[i].Event;
+                if (entry.Entity != units[7]) continue;
+                if (entry.Phase == UnitNavigationRecoverySystem.ObservedPhase.Accepted)
+                    accepted = entry.Request;
+                if (entry.Phase != UnitNavigationRecoverySystem.ObservedPhase.Reattached) continue;
+                Assert.That(accepted, Is.Not.Zero);
+                Assert.That(entry.Request, Is.EqualTo(accepted));
+                return;
+            }
+            Assert.Fail("Unit 8 must emit a request-correlated reattachment.");
         }
 
         private static UnitNavigationRecoverySystem ConfigureFullRoutePipeline(Simulation rig, Entity[] units)

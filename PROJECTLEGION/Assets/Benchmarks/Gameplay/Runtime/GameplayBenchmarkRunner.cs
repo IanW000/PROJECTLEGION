@@ -31,6 +31,43 @@ namespace ProjectLegion.Gameplay
         private readonly NavigationSample[] _nav = new NavigationSample[GameplayBenchmarkInput.Measurement];
         private readonly float2[] _positions = new float2[GameplayBenchmarkInput.Count];
         private RunSummary _summary;
+        private RecoveryEventBuffer _recoveryEvents;
+        private bool _observe;
+
+        internal struct RecoverySample
+        {
+            internal UnitNavigationRecoverySystem.RecoveryEvent Event;
+            internal int Step, Frame;
+            internal double WallSeconds;
+        }
+
+        internal sealed class RecoveryEventBuffer
+        {
+            internal readonly RecoverySample[] Samples;
+            internal int Count { get; private set; }
+            internal int Dropped { get; private set; }
+
+            internal RecoveryEventBuffer(int capacity) => Samples = new RecoverySample[capacity];
+
+            internal void Add(RecoverySample sample)
+            {
+                if (Count == Samples.Length)
+                {
+                    Dropped++;
+                    return;
+                }
+                Samples[Count++] = sample;
+            }
+        }
+
+        private void RecordRecovery(UnitNavigationRecoverySystem.RecoveryEvent entry)
+        {
+            if (_step < 0 || _step >= _measurement) return;
+            _recoveryEvents.Add(new RecoverySample
+            {
+                Event = entry, Step = _step, Frame = Time.frameCount, WallSeconds = _clock.Elapsed.TotalSeconds
+            });
+        }
         private string _output;
         private string _error;
         private bool _diagnostic, _wallCase, _running, _screenshot;
@@ -41,8 +78,13 @@ namespace ProjectLegion.Gameplay
         internal sealed class RunSummary
         {
             public string scenario, unity, buildOptions, scriptingBackend, burstAot, graphicsApi, gpu, cpu, quality, systemOrder;
+            public int schemaVersion = 2;
+            public string measurementVersion = "8.10-M2-B1";
+            public string gitCommit, buildSignature, scenarioSignature, samplingMode;
+            public string detourExecuted = "NA";
+            public int recoveryEventCapacity, recoveryEventDropped, recoveryEventCount;
             public string initialization = "scene_and_baked_units_ready_before_warmup";
-            public string gpuCounter = "NA_if_unavailable", schedulerRunning = "NA", schedulerReady = "NA", schedulerQueueLatency = "NA";
+            public string gpuCounter = "NA_if_unavailable", schedulerQueueLatency = "NA";
             public string workerJobCosts = "NA", spatialSteeringMovementOverlapCosts = "NA", navigationNativeTotal = "NA";
             public string safetySampling, result, realtimeSimulation;
             public bool development, diagnostic, frameBufferFull;
@@ -56,7 +98,10 @@ namespace ProjectLegion.Gameplay
 
         private struct NavigationSample
         {
-            public int Step, Submitted, Pending, Waiting, Owners, Capacity, PoolBytes;
+            public int Step, Frame, Submitted, Pending, Waiting, Owners, Capacity, PoolBytes;
+            public UnitNavigationSystem.CapacitySnapshot Observation;
+            public int F2Started, F2Found, F2Discarded, F2NoReattach, F2Budget, F2QueueFull, F2QueuePeak;
+            public long F2Failed, F2Accepted, F2Reattached;
             public double Seconds, UpdateMs, LastRequestResultMs;
         }
 
@@ -86,6 +131,7 @@ namespace ProjectLegion.Gameplay
             }
             bool smoke = Array.IndexOf(args, "-rts-smoke") >= 0;
             _diagnostic = Array.IndexOf(args, "-rts-diagnostic") >= 0;
+            _observe = _diagnostic || Array.IndexOf(args, "-rts-observation-off") < 0;
             _screenshot = smoke;
             _wallCase = scenario == "C";
             _warmup = smoke ? 12 : GameplayBenchmarkInput.Warmup;
@@ -177,6 +223,18 @@ namespace ProjectLegion.Gameplay
                 _summary.illegalGeometryCrossings = 0;
                 _summary.routeHighWater = 0;
                 _summary.saturatedSteps = 0;
+            }
+
+            _summary.gitCommit = Value(Environment.GetCommandLineArgs(), "-rts-git-commit") ?? "NA";
+            _summary.buildSignature = Application.buildGUID;
+            _summary.scenarioSignature = $"m1-fixed-100-v1/{scenario}/{_warmup}/{_measurement}/30Hz";
+            _summary.samplingMode = _diagnostic ? "Diagnostic" : _observe ? "Performance" : "Off";
+            _navigation.ObserveCapacity = _observe;
+            _recovery.ObserveRecovery = _observe;
+            if (_diagnostic)
+            {
+                _recoveryEvents = new RecoveryEventBuffer(4096);
+                _recovery.RecoveryObserved = RecordRecovery;
             }
 
             _capture = new GameplayBenchmarkCapture();
@@ -308,7 +366,13 @@ namespace ProjectLegion.Gameplay
             }
             _nav[_navCount++] = new NavigationSample
             {
-                Step = _step, Seconds = _clock.Elapsed.TotalSeconds, Submitted = _navigation.Submitted,
+                Step = _step, Frame = Time.frameCount, Seconds = _clock.Elapsed.TotalSeconds, Submitted = _navigation.Submitted,
+                Observation = _navigation.Capacity,
+                F2Started = _recovery.SearchesStarted, F2Found = _recovery.SearchesFound,
+                F2Discarded = _recovery.DiscardedResults, F2Failed = _recovery.ObservedFailures,
+                F2Accepted = _recovery.ObservedAcceptances, F2Reattached = _recovery.ObservedReattachments,
+                F2NoReattach = _recovery.NoReattachCount, F2Budget = _recovery.BudgetExceededCount,
+                F2QueueFull = _recovery.QueueFullCount, F2QueuePeak = _recovery.QueuePeak,
                 Pending = _navigation.PendingCount, Waiting = _navigation.Backpressure, Owners = owners,
                 Capacity = _navigation.CapacityFailures, PoolBytes = (int)_navigation.RouteBytes,
                 UpdateMs = _navigation.LastUpdateMilliseconds,
@@ -360,13 +424,27 @@ namespace ProjectLegion.Gameplay
             _capture.Export(Path.Combine(_output, "frames.csv"), _summary);
             using (var writer = new StreamWriter(Path.Combine(_output, "navigation.csv")))
             {
-                writer.WriteLine("step,wall_s,submitted,pending,backpressure,route_owners,capacity_exceeded,route_pool_bytes,navigation_update_ms,last_request_to_result_ms");
+                writer.WriteLine("step,render_frame,wall_s,submitted,pending,legacy_backpressure,verified_owner_scan,legacy_capacity_units,route_pool_bytes,navigation_update_ms,last_request_to_result_ms,snapshot_phase,navigation_update,owners,free_slots,reservations,waiting_for_path_before_dispatch,admission_limited_at_dispatch,scheduler_limited_at_submit,scheduler_queued,scheduler_running,scheduler_ready_before_consume,copied,attached,allocated,released,reused,owner_high_water,timed_releases,released_occupancy_sim_s,capacity_timeouts,timeout_admission,timeout_scheduler_queued,timeout_pending_result,timeout_unknown,result_capacity_failures,cancelled,invalidated,f2_started,f2_found,f2_failed,f2_discarded,f2_accepted,f2_executed,f2_reattached,f2_no_reattach,f2_budget,f2_queue_full,f2_queue_peak");
                 for (int i = 0; i < _navCount; i++)
                 {
                     var n = _nav[i];
-                    writer.WriteLine($"{n.Step},{N(n.Seconds)},{n.Submitted},{n.Pending},{n.Waiting},{Optional(n.Owners)},{n.Capacity},{n.PoolBytes},{N(n.UpdateMs)},{N(n.LastRequestResultMs)}");
+                    var s = n.Observation;
+                    writer.Write($"{n.Step},{n.Frame},{N(n.Seconds)},{n.Submitted},{n.Pending},{n.Waiting},{Optional(n.Owners)},{n.Capacity},{n.PoolBytes},{N(n.UpdateMs)},{N(n.LastRequestResultMs)},");
+                    if (!_observe || s.Step == 0)
+                    {
+                        const int observationColumns = 38;
+                        for (int column = 0; column < observationColumns; column++)
+                            writer.Write(column == 0 ? "NA" : ",NA");
+                        writer.WriteLine();
+                        continue;
+                    }
+                    writer.Write($"AfterCollect,{s.Step},{s.Owners},{s.FreeSlots},{s.Reservations},{s.WaitingForPath},{s.AdmissionLimited},{s.SchedulerLimited},{s.Queued},{s.Running},{s.ReadyBeforeConsumption},");
+                    writer.Write($"{s.Copied},{s.Attached},{s.Allocated},{s.Released},{s.Reused},{s.HighWater},{s.TimedReleases},{N(s.ReleasedOccupancySeconds)},");
+                    writer.Write($"{s.Timeouts},{s.AdmissionTimeouts},{s.SchedulerTimeouts},{s.ResultTimeouts},{s.UnknownTimeouts},{s.ResultCapacityFailures},{s.Cancelled},{s.Invalidated},");
+                    writer.WriteLine($"{n.F2Started},{n.F2Found},{n.F2Failed},{n.F2Discarded},{n.F2Accepted},NA,{n.F2Reattached},{n.F2NoReattach},{n.F2Budget},{n.F2QueueFull},{n.F2QueuePeak}");
                 }
             }
+            ExportRecoveryEvents();
             using (var writer = new StreamWriter(Path.Combine(_output, "units.csv")))
             {
                 writer.WriteLine("unit_id,original_x,original_z,position_x,position_z,arrival_status,navigation_status,arrival_step,command_to_arrival_sim_s,longest_no_progress_s");
@@ -412,12 +490,37 @@ namespace ProjectLegion.Gameplay
             Application.Quit(1);
         }
 
+        private void ExportRecoveryEvents()
+        {
+            if (_recoveryEvents == null) return;
+            _summary.recoveryEventCapacity = _recoveryEvents.Samples.Length;
+            _summary.recoveryEventCount = _recoveryEvents.Count;
+            _summary.recoveryEventDropped = _recoveryEvents.Dropped;
+            using var writer = new StreamWriter(Path.Combine(_output, "recovery-events.csv"));
+            writer.WriteLine("step,render_frame,wall_s,phase,outcome,unit_id,entity,entity_version,request,command,target_version,grid_generation,expanded,queue_sim_s");
+            for (int i = 0; i < _recoveryEvents.Count; i++)
+            {
+                var sample = _recoveryEvents.Samples[i];
+                var e = sample.Event;
+                writer.WriteLine($"{sample.Step},{sample.Frame},{N(sample.WallSeconds)},{e.Phase},{e.Outcome},{(e.Unit == 0 ? "NA" : e.Unit.ToString())},{e.Entity.Index},{e.Entity.Version},{e.Request},{e.Command},{e.Target},{e.Grid},{Optional(e.Expanded)},{N(e.QueueSeconds)}");
+            }
+        }
+
         private void OnDestroy()
         {
             if (_world is { IsCreated: true })
             {
                 if (_running) _group.RateManager = _priorRate;
-                _navigation?.Configure(false, null);
+                if (_recovery != null)
+                {
+                    _recovery.RecoveryObserved = null;
+                    _recovery.ObserveRecovery = false;
+                }
+                if (_navigation != null)
+                {
+                    _navigation.ObserveCapacity = false;
+                    _navigation.Configure(false, null);
+                }
             }
             _grid?.Dispose();
             _capture?.Dispose();
