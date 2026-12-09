@@ -1,21 +1,86 @@
 ﻿using System;
 using System.Globalization;
 using System.IO;
+using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
 
 namespace ProjectLegion.Gameplay
 {
+    internal sealed class BenchmarkSeparation
+    {
+        internal const float Radius = 1.4f;
+        internal const float Minimum = .69998f;
+        private readonly int2 _size;
+        private readonly int[] _heads;
+        private readonly int[] _next;
+
+        internal BenchmarkSeparation(int2 gridSize, int count)
+        {
+            _size = (int2)math.ceil((float2)gridSize / Radius);
+            _heads = new int[_size.x * _size.y];
+            _next = new int[count];
+        }
+
+        // An endpoint pair no farther than Radius must be in this bin or an adjacent bin.
+        // Insert after querying so every candidate pair is evaluated at most once.
+        internal struct Sample
+        {
+            internal float MinimumDistance, ViolationDistance;
+            internal long Candidates, Violations;
+            internal int First, Second;
+        }
+
+        internal float Measure(float2[] positions) => Collect(positions).MinimumDistance;
+
+        internal Sample Collect(float2[] positions)
+        {
+            Array.Fill(_heads, -1);
+            float best = float.PositiveInfinity;
+            var sample = new Sample { First = -1, Second = -1, ViolationDistance = float.NaN };
+            for (int i = 0; i < positions.Length; i++)
+            {
+                int2 cell = (int2)math.floor(positions[i] / Radius);
+                if (math.any(cell < 0) || math.any(cell >= _size))
+                    throw new InvalidOperationException("Benchmark safety sample is outside the bucket grid.");
+                for (int y = math.max(0, cell.y - 1); y <= math.min(_size.y - 1, cell.y + 1); y++)
+                for (int x = math.max(0, cell.x - 1); x <= math.min(_size.x - 1, cell.x + 1); x++)
+                    for (int j = _heads[y * _size.x + x]; j >= 0; j = _next[j])
+                    {
+                        sample.Candidates++;
+                        float distance = math.distancesq(positions[i], positions[j]);
+                        if (distance <= Radius * Radius) best = math.min(best, distance);
+                        if (distance < Minimum * Minimum && math.sqrt(distance) < Minimum)
+                        {
+                            if (sample.Violations++ == 0)
+                            {
+                                sample.First = j;
+                                sample.Second = i;
+                                sample.ViolationDistance = math.sqrt(distance);
+                            }
+                        }
+                    }
+                int bucket = cell.y * _size.x + cell.x;
+                _next[i] = _heads[bucket];
+                _heads[bucket] = i;
+            }
+            sample.MinimumDistance = math.sqrt(best);
+            return sample;
+        }
+    }
+
     internal sealed class GameplayBenchmarkCapture : IDisposable
     {
+        internal const int FrameCapacity = 60000;
         private readonly ProfilerRecorder _main = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread");
         private readonly ProfilerRecorder _render = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Render Thread");
         private readonly ProfilerRecorder _gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
         private readonly ProfilerRecorder _memory = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "Total Used Memory");
         private readonly FrameTiming[] _timing = new FrameTiming[1];
         private ulong _lastTiming;
-        private readonly Frame[] _frames = new Frame[60000];
+        private readonly Frame[] _frames = new Frame[FrameCapacity];
         private int _count;
+        internal bool Full => _count == _frames.Length;
 
         private struct Frame
         {

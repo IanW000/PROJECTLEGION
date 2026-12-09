@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace ProjectLegion.Gameplay
 {
-    internal static class GameplayBenchmarkInput
+    public static class GameplayBenchmarkInput
     {
         internal const int Count = 100;
         internal const int Side = 48;
@@ -17,11 +17,78 @@ namespace ProjectLegion.Gameplay
         internal static float2 Start(int index) => new float2(16.5f + index % 10 * Spacing, 10.5f + index / 10 * Spacing);
         internal static bool Walkable(int2 cell, bool wall) => !wall || cell.y != 23 || cell.x < 12 || cell.x > 29;
 
-        internal static NavigationGrid CreateGrid(bool wall)
+        internal const int CapacityGroupCount = 10;
+        internal const int CapacityGroupSize = 100;
+        internal const int CapacityCommandInterval = 120;
+        internal const float CapacitySpacing = 1.1f;
+        internal static readonly float2 CapacityCommonDestination = new float2(70, 76);
+
+        internal static float2 CapacityGroupCenter(int group) => new float2(30 + 20 * (group % 5), 20 + 16 * (group / 5));
+
+        internal static float2 CapacityStart(int group, int index) =>
+            CapacityGroupCenter(group) + new float2(index % 10 - 4.5f, index / 10 - 4.5f) * CapacitySpacing;
+
+        internal static float2 CapacityGroupDestination(int group) => CapacityGroupCenter(group) + new float2(0, 48);
+
+        // The leading row leaves first so the trailing row does not drive through an unissued group.
+        internal static int CapacityGroupAtBatch(int batch) => (batch + 5) % CapacityGroupCount;
+
+        public static int CapacitySpawnGroups(bool small) => small ? 3 : CapacityGroupCount;
+        public static int CapacitySpawnSize(bool small) => small ? 9 : CapacityGroupSize;
+        internal static float2 CapacitySpawnCenter(bool small, int group) =>
+            CapacityGroupCenter(small ? CapacityGroupAtBatch(group) : group);
+        public static float CapacitySpawnSpacing => CapacitySpacing;
+        public static UnityEngine.Vector3 CapacitySpawnerOrigin(bool small, int group)
         {
-            var grid = new NavigationGrid(new int2(Side), float2.zero, 1);
-            for (int y = 0; y < Side; y++)
-            for (int x = 0; x < Side; x++)
+            float2 center = CapacitySpawnCenter(small, group);
+            return new UnityEngine.Vector3(center.x, 0, center.y);
+        }
+
+        internal static float2 CapacitySpawnPosition(bool small, int index)
+        {
+            int size = CapacitySpawnSize(small);
+            int side = small ? 3 : 10;
+            int member = index % size;
+            return CapacitySpawnCenter(small, index / size) +
+                new float2(member % side - (side - 1) * .5f, member / side - (side - 1) * .5f) * CapacitySpacing;
+        }
+
+        internal static bool TryScenario(string profile, string scenario, out int count)
+        {
+            count = profile switch
+            {
+                "Legacy" when scenario is "A" or "B" or "C" => Count,
+                "Capacity" when scenario is "K1" or "K2" => CapacityGroupCount * CapacityGroupSize,
+                "Small" when scenario == "Small" => CapacitySpawnGroups(true) * CapacitySpawnSize(true),
+                _ => 0
+            };
+            return count != 0;
+        }
+
+        internal static int CapacitySpawnIndex(float2 position, bool small)
+        {
+            int size = CapacitySpawnSize(small);
+            int side = small ? 3 : 10;
+            for (int group = 0; group < CapacitySpawnGroups(small); group++)
+            {
+                var cell = (int2)math.round((position - CapacitySpawnCenter(small, group)) /
+                    CapacitySpacing + (side - 1) * .5f);
+                if (math.any(cell < 0) || math.any(cell >= side)) continue;
+                int index = group * size + cell.y * side + cell.x;
+                if (math.distancesq(position, CapacitySpawnPosition(small, index)) <= .000001f) return index;
+            }
+            return -1;
+        }
+
+        internal static NavigationGrid CreateCapacityGrid() => CreateGrid(new int2(160, 128), false);
+
+        internal static NavigationGrid CreateGrid(bool wall) => CreateGrid(new int2(Side), wall);
+
+        private static NavigationGrid CreateGrid(int2 size, bool wall)
+        {
+            var grid = new NavigationGrid(size, float2.zero, 1);
+            for (int y = 0; y < size.y; y++)
+            for (int x = 0; x < size.x; x++)
             {
                 var cell = new int2(x, y);
                 bool walkable = Walkable(cell, wall);

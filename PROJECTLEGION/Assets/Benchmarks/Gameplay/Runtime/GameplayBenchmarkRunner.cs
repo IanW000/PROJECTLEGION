@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using Unity.Collections;
@@ -17,6 +18,7 @@ namespace ProjectLegion.Gameplay
         [SerializeField] private GameObject _wall;
         [SerializeField] private string _buildOptions;
         [SerializeField] private string _scriptingBackend;
+        [SerializeField] private string _profile = "Legacy";
         private World _world;
         private SimulationSystemGroup _group;
         private IRateManager _priorRate;
@@ -26,10 +28,73 @@ namespace ProjectLegion.Gameplay
         private NavigationGrid _grid;
         private GameplayBenchmarkCapture _capture;
         private readonly Stopwatch _clock = new Stopwatch();
-        private readonly Entity[] _units = new Entity[GameplayBenchmarkInput.Count];
-        private readonly UnitSample[] _samples = new UnitSample[GameplayBenchmarkInput.Count];
-        private readonly NavigationSample[] _nav = new NavigationSample[GameplayBenchmarkInput.Measurement];
-        private readonly float2[] _positions = new float2[GameplayBenchmarkInput.Count];
+        private Entity[] _units;
+        private UnitSample[] _samples;
+        private NavigationSample[] _nav;
+        private float2[] _positions;
+        private ulong[] _unitIds;
+        private CommandSample[] _commandSamples;
+        private int[] _expectedCommands;
+        private readonly HashSet<int2> _publishedGoalCells = new HashSet<int2>();
+        private BenchmarkSeparation _separation;
+        private bool _capacity, _small, _batched;
+        private bool _k1;
+        private readonly AdmissionGate _admission = new AdmissionGate();
+        private SafetySample[] _safety;
+        private int _safetyCount;
+        private double _backlogSince = -1;
+        private int _groupSize, _commandsIssued, _commandAtStep = -1;
+
+        internal enum AdmissionPhase { None, WorldReady, Spawn, Geometry, Output, Capacity, Render, Passed, Dispatched }
+
+        internal sealed class AdmissionGate
+        {
+            internal AdmissionPhase Phase { get; private set; }
+
+            internal void Advance(AdmissionPhase next, bool valid, string evidence)
+            {
+                if ((int)next != (int)Phase + 1 || !valid)
+                    throw new InvalidOperationException($"K1 admission {next} rejected: {evidence}");
+                Phase = next;
+            }
+
+            internal static bool IdlePool(UnitNavigationSystem.CapacitySnapshot value) =>
+                value.Step > 0 && value.Owners == 0 && value.FreeSlots == 128 &&
+                value.Reservations == 0 && value.Queued == 0 && value.Running == 0 && value.ReadyBeforeConsumption == 0;
+
+            // The generated capacity scene has only dark background and ground aside from the mint ECS units.
+            internal static int UnitPixels(Color32[] pixels)
+            {
+                int count = 0;
+                foreach (Color32 p in pixels)
+                    if (p.g > 150 && p.g > p.r + 45 && p.b > 90) count++;
+                return count;
+            }
+
+            internal static void ProbeOutput(string directory)
+            {
+                Directory.CreateDirectory(directory);
+                using var stream = new FileStream(Path.Combine(directory, "admission-probe.txt"), FileMode.CreateNew);
+                stream.WriteByte(1);
+                stream.Flush(true);
+            }
+        }
+
+        private struct SafetySample
+        {
+            internal BenchmarkSeparation.Sample Pairs;
+            internal int Step, Units, Invalid;
+            internal double Milliseconds;
+            internal float2 FirstPosition, SecondPosition;
+        }
+
+        [Serializable]
+        private sealed class AdmissionEvidence
+        {
+            public string phase;
+            public int units, snapshotStep, owners, freeSlots, reservations, unitPixels;
+            public float minimumSeparation;
+        }
         private RunSummary _summary;
         private RecoveryEventBuffer _recoveryEvents;
         private bool _observe;
@@ -79,6 +144,7 @@ namespace ProjectLegion.Gameplay
         {
             public string scenario, unity, buildOptions, scriptingBackend, burstAot, graphicsApi, gpu, cpu, quality, systemOrder;
             public int schemaVersion = 2;
+            public int schemaRevision;
             public string measurementVersion = "8.10-M2-B1";
             public string gitCommit, buildSignature, scenarioSignature, samplingMode;
             public string detourExecuted = "NA";
@@ -87,6 +153,14 @@ namespace ProjectLegion.Gameplay
             public string gpuCounter = "NA_if_unavailable", schedulerQueueLatency = "NA";
             public string workerJobCosts = "NA", spatialSteeringMovementOverlapCosts = "NA", navigationNativeTotal = "NA";
             public string safetySampling, result, realtimeSimulation;
+            public string formationSlotValidation, safetyCoverage;
+            public int commandsIssued, selectedUnitsTotal, commandedUnitsTotal, safetyEndpointSteps, movedUnits;
+            public float separationQueryRadius;
+            public float initialMinimumSeparation = -1;
+            public string admissionPhase, abortReason, dataIntegrity;
+            public int admissionPixels, lastValidStep = -1, frameBufferCapacity = GameplayBenchmarkCapture.FrameCapacity;
+            public int admissionSnapshotStep, admissionOwners, admissionFreeSlots, admissionReservations;
+            public double peakSimulationBacklogSeconds, realtimeSimulationFactor;
             public bool development, diagnostic, frameBufferFull;
             public int width, height, units, renderableEntities, visibleRenderBounds, warmupSteps, measurementSteps, commandStep, frameSamples;
             public int original, alternative, incomplete, firstCompletionStep = -1, allCompletedStep = -1;
@@ -112,6 +186,14 @@ namespace ProjectLegion.Gameplay
             public float2 Position, OriginalSlot;
             public UnitNavigationState Navigation;
             public UnitArrivalState Arrival;
+            public uint CommandVersion;
+        }
+
+        private struct CommandSample
+        {
+            internal int Step, Frame, Group, Selected, Commanded;
+            internal double Seconds;
+            internal float2 Click;
         }
 
         private IEnumerator Start()
@@ -121,27 +203,54 @@ namespace ProjectLegion.Gameplay
             _output = Value(args, "-rts-output");
             if (scenario == null || _output == null)
             {
-                Fail("Use -rts-benchmark A|B|C -rts-output <directory>.");
+                Fail("Use -rts-benchmark A|B|C|K1|K2|Small -rts-output <directory>.");
                 yield break;
             }
-            if (scenario != "A" && scenario != "B" && scenario != "C")
+            if (!GameplayBenchmarkInput.TryScenario(_profile, scenario, out int count))
             {
-                Fail("Unknown benchmark scenario.");
+                Fail($"Scenario {scenario} does not match baked profile {_profile}.");
+                yield break;
+            }
+            if (Directory.Exists(_output) && (File.Exists(Path.Combine(_output, "run.json")) ||
+                File.Exists(Path.Combine(_output, "navigation.csv"))))
+            {
+                Fail("Benchmark output already contains measurement data.");
                 yield break;
             }
             bool smoke = Array.IndexOf(args, "-rts-smoke") >= 0;
+            _k1 = scenario == "K1";
+            _capacity = _profile != "Legacy";
+            _small = _profile == "Small";
+            _batched = scenario is "K2" or "Small";
             _diagnostic = Array.IndexOf(args, "-rts-diagnostic") >= 0;
+            if (_k1 && (smoke || !_diagnostic))
+            {
+                Fail("K1 admission requires the full-window Diagnostic profile.");
+                yield break;
+            }
             _observe = _diagnostic || Array.IndexOf(args, "-rts-observation-off") < 0;
-            _screenshot = smoke;
+            _screenshot = smoke || _capacity;
             _wallCase = scenario == "C";
-            _warmup = smoke ? 12 : GameplayBenchmarkInput.Warmup;
-            _measurement = smoke ? 90 : GameplayBenchmarkInput.Measurement;
+            _warmup = _small || smoke ? 12 : GameplayBenchmarkInput.Warmup;
+            _measurement = _small ? 600 : scenario == "K2" ? 1650 : smoke ? 90 : GameplayBenchmarkInput.Measurement;
+            _units = new Entity[count];
+            _samples = new UnitSample[count];
+            _positions = new float2[count];
+            _unitIds = new ulong[count];
+            _nav = new NavigationSample[_measurement];
+            if (_k1) _safety = new SafetySample[_measurement];
+            if (_capacity)
+            {
+                _groupSize = GameplayBenchmarkInput.CapacitySpawnSize(_small);
+                _expectedCommands = new int[count];
+                _commandSamples = new CommandSample[_batched ? count / _groupSize : 1];
+            }
             QualitySettings.SetQualityLevel(Array.IndexOf(QualitySettings.names, "PC"), true);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
             Application.runInBackground = true;
             Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
-            _wall.SetActive(_wallCase);
+            if (_wall != null) _wall.SetActive(_wallCase);
             yield return null;
             _world = World.DefaultGameObjectInjectionWorld;
             if (_world == null)
@@ -150,16 +259,17 @@ namespace ProjectLegion.Gameplay
                 yield break;
             }
             using var query = _world.EntityManager.CreateEntityQuery(typeof(PrototypeUnit), typeof(LocalTransform));
-            double deadline = Time.realtimeSinceStartupAsDouble + 30;
-            while (query.CalculateEntityCount() != GameplayBenchmarkInput.Count && Time.realtimeSinceStartupAsDouble < deadline)
+            double deadline = _k1 ? 60 : Time.realtimeSinceStartupAsDouble + 30;
+            while (query.CalculateEntityCount() != count && Time.realtimeSinceStartupAsDouble < deadline)
                 yield return null;
             try
             {
                 Initialize(query, scenario);
+                if (_k1) StartCoroutine(ValidateAdmissionFrame());
             }
             catch (Exception exception)
             {
-                Fail(exception.ToString());
+                Fail($"Initialization at {_admission.Phase}: {exception}");
             }
         }
 
@@ -167,7 +277,7 @@ namespace ProjectLegion.Gameplay
         {
             _world.EntityManager.CompleteDependencyBeforeRO<LocalTransform>();
             using var entities = query.ToEntityArray(Allocator.Temp);
-            if (entities.Length != _units.Length) throw new InvalidOperationException("Baked spawn did not produce 100 units.");
+            if (entities.Length != _units.Length) throw new InvalidOperationException("Baked spawn count does not match the profile.");
             _group = _world.GetExistingSystemManaged<SimulationSystemGroup>();
             _commands = _world.GetExistingSystemManaged<UnitMoveCommandSystem>();
             _navigation = _world.GetExistingSystemManaged<UnitNavigationSystem>();
@@ -175,8 +285,9 @@ namespace ProjectLegion.Gameplay
             _commands.ConfigureFormation(default);
             _navigation.ConfigureFlowBackend(false);
             _recovery.FinalApproachEnabled = false;
-            _grid = GameplayBenchmarkInput.CreateGrid(_wallCase);
-            GameplayBenchmarkInput.Validate(_grid);
+            _grid = _capacity ? GameplayBenchmarkInput.CreateCapacityGrid() : GameplayBenchmarkInput.CreateGrid(_wallCase);
+            if (!_capacity) GameplayBenchmarkInput.Validate(_grid);
+            if (_capacity && _diagnostic) _separation = new BenchmarkSeparation(_grid.Size, _units.Length);
             _navigation.Configure(scenario != "A", scenario == "A" ? null : _grid);
             _summary = new RunSummary
             {
@@ -190,14 +301,19 @@ namespace ProjectLegion.Gameplay
             };
             var manager = _world.EntityManager;
             var cameraPlanes = GeometryUtility.CalculateFrustumPlanes(Camera.main);
+            var seenIds = new HashSet<ulong>();
             foreach (Entity entity in entities)
             {
-                int index = checked((int)manager.GetComponentData<UnitId>(entity).Value - 1);
-                if ((uint)index >= (uint)_units.Length || _units[index] != Entity.Null ||
-                    math.distance(manager.GetComponentData<LocalTransform>(entity).Position.xz, GameplayBenchmarkInput.Start(index)) > .001f)
+                ulong unitId = manager.GetComponentData<UnitId>(entity).Value;
+                float2 spawn = manager.GetComponentData<LocalTransform>(entity).Position.xz;
+                int index = _capacity ? GameplayBenchmarkInput.CapacitySpawnIndex(spawn, _small) : checked((int)unitId - 1);
+                if (unitId == 0 || !seenIds.Add(unitId) || (uint)index >= (uint)_units.Length || _units[index] != Entity.Null ||
+                    (_k1 && (!_grid.TryWorldToCell(spawn, out var cell) || !_grid.AsReadOnly().IsWalkable(cell))) ||
+                    (!_capacity && math.distance(spawn, GameplayBenchmarkInput.Start(index)) > .001f))
                     throw new InvalidOperationException("Baked spawn does not match the fixed benchmark input.");
                 _units[index] = entity;
-                _positions[index] = GameplayBenchmarkInput.Start(index);
+                _unitIds[index] = unitId;
+                _positions[index] = spawn;
                 _samples[index].ArrivalStep = -1;
                 _samples[index].Best = float.PositiveInfinity;
                 if (manager.HasComponent<MaterialMeshInfo>(entity) && manager.HasComponent<WorldRenderBounds>(entity))
@@ -217,6 +333,18 @@ namespace ProjectLegion.Gameplay
             if (presentation == null || !presentation.Enabled || graphics == null || !graphics.Enabled)
                 throw new InvalidOperationException("Entities Graphics presentation is not active.");
             _summary.systemOrder += " | Presentation: " + nameof(EntitiesGraphicsSystem);
+            if (_k1)
+            {
+                _admission.Advance(AdmissionPhase.WorldReady, Time.realtimeSinceStartupAsDouble < 60, "startup deadline");
+                _admission.Advance(AdmissionPhase.Spawn, seenIds.Count == 1000 && _groupSize == 100,
+                    "expected 1,000 unique baked units and ten full groups");
+                float minimum = _separation.Measure(_positions);
+                _summary.initialMinimumSeparation = float.IsPositiveInfinity(minimum) ? -1 : minimum;
+                _admission.Advance(AdmissionPhase.Geometry, _grid.Size.Equals(new int2(160, 128)) &&
+                    _grid.CellSize == 1 && minimum >= BenchmarkSeparation.Minimum, "open grid and actual initial separation");
+                AdmissionGate.ProbeOutput(_output);
+                _admission.Advance(AdmissionPhase.Output, true, "exclusive output write probe");
+            }
             if (_diagnostic)
             {
                 _summary.minPostOverlapSeparation = float.PositiveInfinity;
@@ -228,6 +356,17 @@ namespace ProjectLegion.Gameplay
             _summary.gitCommit = Value(Environment.GetCommandLineArgs(), "-rts-git-commit") ?? "NA";
             _summary.buildSignature = Application.buildGUID;
             _summary.scenarioSignature = $"m1-fixed-100-v1/{scenario}/{_warmup}/{_measurement}/30Hz";
+            if (_capacity)
+            {
+                _summary.schemaRevision = 1;
+                _summary.measurementVersion = "8.10-M2-B2";
+                _summary.scenarioSignature = $"m2-capacity-v1/{scenario}/{_units.Length}/160x128/1.1/{_warmup}/{_measurement}/30Hz";
+                _summary.formationSlotValidation = "pending";
+                _summary.safetyCoverage = _diagnostic ? "All post-Overlap endpoints; Movement Apply and swept unit pairs NA" : "NA";
+                _summary.safetySampling = _diagnostic ? "Bucketed endpoint separation and open-grid bounds" : "NA";
+                _summary.separationQueryRadius = _diagnostic ? BenchmarkSeparation.Radius : -1;
+                if (_k1) _summary.schemaRevision = 2;
+            }
             _summary.samplingMode = _diagnostic ? "Diagnostic" : _observe ? "Performance" : "Off";
             _navigation.ObserveCapacity = _observe;
             _recovery.ObserveRecovery = _observe;
@@ -243,6 +382,59 @@ namespace ProjectLegion.Gameplay
             _clock.Start();
             _running = true;
             _group.SetRateManagerCreateAllocator(new BenchmarkRate(this));
+        }
+
+        private IEnumerator ValidateAdmissionFrame()
+        {
+            // Let the sorted simulation publish an idle snapshot before the first GPU readback.
+            while (_running && _navigation.Capacity.Step == 0) yield return null;
+            if (!_running) yield break;
+            try
+            {
+                var capacity = _navigation.Capacity;
+                _summary.admissionSnapshotStep = capacity.Step;
+                _summary.admissionOwners = capacity.Owners;
+                _summary.admissionFreeSlots = capacity.FreeSlots;
+                _summary.admissionReservations = capacity.Reservations;
+                _admission.Advance(AdmissionPhase.Capacity, AdmissionGate.IdlePool(capacity),
+                    "live navigation snapshot has unexpected owners, slots or pending work");
+            }
+            catch (Exception exception)
+            {
+                _error = exception.Message;
+                yield break;
+            }
+            for (int attempt = 0; attempt < 3 && _running; attempt++)
+            {
+                yield return new WaitForEndOfFrame();
+                if (!_running || _error != null) yield break;
+                Texture2D image = null;
+                try
+                {
+                    image = ScreenCapture.CaptureScreenshotAsTexture();
+                    _summary.admissionPixels = image != null ? AdmissionGate.UnitPixels(image.GetPixels32()) : 0;
+                    if (_summary.admissionPixels >= 32 && image.width == 1920 && image.height == 1080)
+                    {
+                        _admission.Advance(AdmissionPhase.Render, true, "visible ECS unit pixels");
+                        File.WriteAllBytes(Path.Combine(_output, "admission.png"), image.EncodeToPNG());
+                        _admission.Advance(AdmissionPhase.Passed, true, "all pre-command stages complete");
+                        _summary.admissionPhase = _admission.Phase.ToString();
+                        File.WriteAllText(Path.Combine(_output, "admission.json"), JsonUtility.ToJson(new AdmissionEvidence
+                        {
+                            phase = _summary.admissionPhase, units = _units.Length, snapshotStep = _summary.admissionSnapshotStep,
+                            owners = _summary.admissionOwners, freeSlots = _summary.admissionFreeSlots,
+                            reservations = _summary.admissionReservations, unitPixels = _summary.admissionPixels,
+                            minimumSeparation = _summary.initialMinimumSeparation
+                        }, true));
+                        yield break;
+                    }
+                }
+                catch (Exception exception) { _error = "K1 admission render capture: " + exception.Message; }
+                finally { if (image != null) Destroy(image); }
+                if (_error != null) yield break;
+                yield return new WaitForSecondsRealtime(.1f);
+            }
+            _error = "K1 admission Render rejected: no valid 1920x1080 unit pixels in three attempts.";
         }
 
         private string VerifySystemChain()
@@ -286,7 +478,11 @@ namespace ProjectLegion.Gameplay
                 if (_previous && _owner._running)
                 {
                     try { _owner.AfterStep(); }
-                    catch (Exception exception) { _owner._error = exception.ToString(); }
+                    catch (Exception exception)
+                    {
+                        _owner._error = $"Step {_owner._step}: {exception}";
+                        if (_owner._k1) group.World.QuitUpdate = true;
+                    }
                 }
                 bool update = _rate.ShouldGroupUpdate(group);
                 _previous = update;
@@ -294,16 +490,98 @@ namespace ProjectLegion.Gameplay
                 {
                     _owner._frameSteps++;
                     if (_owner._step < _owner._measurement) _owner._step++;
-                    if (_owner._step == 0)
+                    try
                     {
-                        var manager = _owner._world.EntityManager;
-                        foreach (Entity unit in _owner._units) manager.SetComponentEnabled<UnitSelected>(unit, true);
-                        _owner._commands.IssueMove(GameplayBenchmarkInput.Destination, GameplayBenchmarkInput.Spacing);
-                        _owner._summary.commandStep = 0;
+                        if (_owner._error == null) _owner.IssueScheduledCommand();
+                    }
+                    catch (Exception exception)
+                    {
+                        _owner._error = $"Step {_owner._step}: {exception}";
+                        if (_owner._k1) group.World.QuitUpdate = true;
                     }
                 }
                 return update;
             }
+        }
+
+        private void IssueScheduledCommand()
+        {
+            _commandAtStep = -1;
+            if (_step < 0 || _step >= _measurement) return;
+            var manager = _world.EntityManager;
+            if (!_capacity)
+            {
+                if (_step != 0) return;
+                foreach (Entity unit in _units) manager.SetComponentEnabled<UnitSelected>(unit, true);
+                _commands.IssueMove(GameplayBenchmarkInput.Destination, GameplayBenchmarkInput.Spacing);
+                _summary.commandStep = 0;
+                return;
+            }
+
+            int next = _commandsIssued;
+            if (next >= _commandSamples.Length || _step != next * GameplayBenchmarkInput.CapacityCommandInterval) return;
+            if (_k1)
+                _admission.Advance(AdmissionPhase.Dispatched, _commandSamples.Length == 1 && _units.Length == 1000 &&
+                    AdmissionGate.IdlePool(_navigation.Capacity) && _navigation.NavigationEnabled &&
+                    _navigation.GridReady && !_navigation.FlowEnabled && !_recovery.FinalApproachEnabled,
+                    "gate, live idle pool and A* flags must all pass before command");
+            int group = !_batched ? -1 : _small ? next : GameplayBenchmarkInput.CapacityGroupAtBatch(next);
+            float2 click = group < 0 ? GameplayBenchmarkInput.CapacityCommonDestination :
+                GameplayBenchmarkInput.CapacitySpawnCenter(_small, group) + new float2(0, 48);
+            int selected = 0;
+            for (int i = 0; i < _units.Length; i++)
+            {
+                bool select = group < 0 || i / _groupSize == group;
+                manager.SetComponentEnabled<UnitSelected>(_units[i], select);
+                if (!select) continue;
+                if (_expectedCommands[i] != 0) throw new InvalidOperationException("Capacity command selects a previous recipient.");
+                _expectedCommands[i] = next + 1;
+                selected++;
+            }
+            _commands.IssueMove(new float3(click.x, 0, click.y), GameplayBenchmarkInput.CapacitySpacing);
+            _commandAtStep = next;
+            _commandsIssued++;
+            _commandSamples[next] = new CommandSample
+            {
+                Step = _step, Frame = Time.frameCount, Seconds = _clock.Elapsed.TotalSeconds,
+                Group = group, Selected = selected, Click = click
+            };
+            if (next == 0) _summary.commandStep = _step;
+            _summary.commandsIssued = _commandsIssued;
+            _summary.selectedUnitsTotal += selected;
+        }
+
+        private bool VerifyFormation(int index, UnitArrivalState arrival, UnitNavigationState nav)
+        {
+            bool commanded = !_capacity || _expectedCommands[index] != 0;
+            if (!commanded)
+            {
+                if (arrival.HasCommand || nav.Command != 0)
+                    throw new InvalidOperationException("A capacity command affected an unselected group.");
+                return false;
+            }
+            if (!arrival.HasCommand || !_grid.TryWorldToCell(arrival.OriginalSlot, out var slot) ||
+                !_grid.AsReadOnly().IsWalkable(slot))
+                throw new InvalidOperationException("Command did not publish valid Formation slots.");
+            if (!_capacity) return true;
+
+            ref var sample = ref _samples[index];
+            if (sample.CommandVersion == 0)
+            {
+                if (_commandAtStep < 0 || _expectedCommands[index] != _commandAtStep + 1 ||
+                    !_publishedGoalCells.Add(slot) || arrival.CommandVersion != 1)
+                    throw new InvalidOperationException("Unexpected command version or duplicate capacity goal cell.");
+                _commandSamples[_commandAtStep].Commanded++;
+                sample.CommandVersion = arrival.CommandVersion;
+            }
+            else if (arrival.CommandVersion != sample.CommandVersion || !arrival.OriginalSlot.Equals(sample.OriginalSlot))
+                throw new InvalidOperationException("A later capacity command changed an earlier group's slot or version.");
+
+            if (nav.Command != (ulong)_expectedCommands[index])
+                throw new InvalidOperationException("Capacity command ownership does not match the scheduled group.");
+            if (_k1 && !nav.CommandClick.xz.Equals(GameplayBenchmarkInput.CapacityCommonDestination))
+                throw new InvalidOperationException("Unexpected K1 command click.");
+            return true;
         }
 
         private void AfterStep()
@@ -311,12 +589,13 @@ namespace ProjectLegion.Gameplay
             if (_step < 0 || _step >= _measurement || _error != null) return;
             var manager = _world.EntityManager;
             int owners = -1;
-            if (_diagnostic || _step == _measurement - 1)
+            if (_diagnostic || _step == _measurement - 1 || _commandAtStep >= 0)
             {
                 owners = 0;
                 manager.CompleteDependencyBeforeRO<LocalTransform>();
                 manager.CompleteDependencyBeforeRO<UnitArrivalState>();
                 int completed = 0;
+                int invalidPositions = 0;
                 for (int i = 0; i < _units.Length; i++)
                 {
                     Entity unit = _units[i];
@@ -325,10 +604,8 @@ namespace ProjectLegion.Gameplay
                     var arrival = manager.GetComponentData<UnitArrivalState>(unit);
                     var position = manager.GetComponentData<LocalTransform>(unit).Position.xz;
                     ref var sample = ref _samples[i];
-                    if (!arrival.HasCommand || !_grid.TryWorldToCell(arrival.OriginalSlot, out var slot) ||
-                        !_grid.AsReadOnly().IsWalkable(slot))
-                        throw new InvalidOperationException("Command did not publish valid Formation slots.");
-                    bool done = arrival.Status is ArrivalStatus.OriginalCompleted or ArrivalStatus.AlternativeCompleted;
+                    bool commanded = VerifyFormation(i, arrival, nav);
+                    bool done = commanded && (arrival.Status is ArrivalStatus.OriginalCompleted or ArrivalStatus.AlternativeCompleted);
                     if (done)
                     {
                         completed++;
@@ -338,15 +615,21 @@ namespace ProjectLegion.Gameplay
                     {
                         if (_wallCase && CrossesWall(_positions[i], position))
                             _summary.illegalGeometryCrossings++;
-                        for (int j = 0; j < i; j++)
-                            _summary.minPostOverlapSeparation = math.min(_summary.minPostOverlapSeparation, math.distance(position, _positions[j]));
-                        float distance = math.distance(position, arrival.OriginalSlot);
-                        if (sample.Best - distance >= .01f || done)
+                        if (_capacity && (!_grid.TryWorldToCell(position, out _) || !math.all(math.isfinite(position))))
+                            invalidPositions++;
+                        if (!_capacity)
+                            for (int j = 0; j < i; j++)
+                                _summary.minPostOverlapSeparation = math.min(_summary.minPostOverlapSeparation, math.distance(position, _positions[j]));
+                        if (commanded)
                         {
-                            sample.Best = distance;
-                            sample.Idle = 0;
+                            float distance = math.distance(position, arrival.OriginalSlot);
+                            if (sample.Best - distance >= .01f || done)
+                            {
+                                sample.Best = distance;
+                                sample.Idle = 0;
+                            }
+                            else sample.LongestIdle = math.max(sample.LongestIdle, ++sample.Idle);
                         }
-                        else sample.LongestIdle = math.max(sample.LongestIdle, ++sample.Idle);
                     }
                     _positions[i] = position;
                     sample.Position = position;
@@ -354,8 +637,21 @@ namespace ProjectLegion.Gameplay
                     sample.Arrival = arrival;
                     sample.Navigation = nav;
                 }
+                if (_commandAtStep >= 0)
+                {
+                    var command = _commandSamples[_commandAtStep];
+                    if (command.Commanded != command.Selected)
+                        throw new InvalidOperationException("Observed capacity recipients do not match selection.");
+                    _summary.commandedUnitsTotal += command.Commanded;
+                    if (_summary.commandedUnitsTotal == _units.Length) _summary.formationSlotValidation = "all_original_slots_valid";
+                }
                 if (_diagnostic)
                 {
+                    _summary.illegalGeometryCrossings += invalidPositions;
+                    if (_k1) SampleK1Safety(invalidPositions);
+                    else if (_separation != null && _summary.illegalGeometryCrossings == 0)
+                        _summary.minPostOverlapSeparation = math.min(_summary.minPostOverlapSeparation, _separation.Measure(_positions));
+                    _summary.safetyEndpointSteps++;
                     _summary.routeHighWater = math.max(_summary.routeHighWater, owners);
                     if (owners == UnitNavigationSystem.RouteSlots) _summary.saturatedSteps++;
                     if (completed > 0 && _summary.firstCompletionStep < 0) _summary.firstCompletionStep = _step;
@@ -379,6 +675,31 @@ namespace ProjectLegion.Gameplay
                 LastRequestResultMs = _navigation.LastLatencyTicks > 0
                     ? _navigation.LastLatencyTicks * 1000d / Stopwatch.Frequency : double.NaN
             };
+            if (_k1)
+            {
+                var snapshot = _navigation.Capacity;
+                if (snapshot.Owners != owners || snapshot.Owners + snapshot.FreeSlots != 128 ||
+                    snapshot.Reservations != _navigation.PendingCount)
+                    throw new InvalidOperationException("K1 live navigation counters disagree with the diagnostic scan.");
+            }
+            _summary.lastValidStep = _step;
+        }
+
+        private void SampleK1Safety(int invalid)
+        {
+            long began = Stopwatch.GetTimestamp();
+            var pairs = invalid == 0 ? _separation.Collect(_positions) : new BenchmarkSeparation.Sample
+            {
+                First = -1, Second = -1, MinimumDistance = float.NaN, ViolationDistance = float.NaN
+            };
+            _safety[_safetyCount++] = new SafetySample
+            {
+                Pairs = pairs, Step = _step, Units = _positions.Length, Invalid = invalid,
+                Milliseconds = (Stopwatch.GetTimestamp() - began) * 1000d / Stopwatch.Frequency,
+                FirstPosition = pairs.First >= 0 ? _positions[pairs.First] : new float2(float.NaN),
+                SecondPosition = pairs.Second >= 0 ? _positions[pairs.Second] : new float2(float.NaN)
+            };
+            if (invalid == 0) _summary.minPostOverlapSeparation = math.min(_summary.minPostOverlapSeparation, pairs.MinimumDistance);
         }
 
         private static bool CrossesWall(float2 from, float2 to)
@@ -405,7 +726,18 @@ namespace ProjectLegion.Gameplay
         {
             if (!_running) return;
             double now = _clock.Elapsed.TotalSeconds;
+            if (_k1 && _error == null)
+            {
+                double backlog = math.max(0, now - (_step + _warmup + 1) * (double)GameplayBenchmarkInput.Delta);
+                _summary.peakSimulationBacklogSeconds = math.max(_summary.peakSimulationBacklogSeconds, backlog);
+                if (backlog <= 5) _backlogSince = -1;
+                else if (_backlogSince < 0) _backlogSince = now;
+                else if (now - _backlogSince >= 3) _error = "K1 simulated time remained over five seconds behind wall clock for three seconds.";
+                if ((int)_admission.Phase < (int)AdmissionPhase.Passed && Time.realtimeSinceStartupAsDouble >= 60)
+                    _error = "K1 startup/admission exceeded 60 seconds.";
+            }
             _capture.Record(Time.frameCount, _step, _frameSteps, now, (now - _lastFrame) * 1000);
+            if (_capacity && _capture.Full) _error ??= "Capacity benchmark frame buffer reached its limit.";
             _frameSteps = 0;
             _lastFrame = now;
             if (_error != null || _step >= _measurement - 1)
@@ -414,8 +746,8 @@ namespace ProjectLegion.Gameplay
                 _group.RateManager = _priorRate;
                 StartCoroutine(Finish());
             }
-            else if (now > 120)
-                _error = "Benchmark exceeded the 120-second wall-clock limit.";
+            else if (now > (_capacity ? 90 : 120))
+                _error = "Benchmark exceeded its wall-clock limit.";
         }
 
         private IEnumerator Finish()
@@ -445,6 +777,8 @@ namespace ProjectLegion.Gameplay
                 }
             }
             ExportRecoveryEvents();
+            if (_capacity) ExportCapacityCommands();
+            if (_k1) ExportSafety();
             using (var writer = new StreamWriter(Path.Combine(_output, "units.csv")))
             {
                 writer.WriteLine("unit_id,original_x,original_z,position_x,position_z,arrival_status,navigation_status,arrival_step,command_to_arrival_sim_s,longest_no_progress_s");
@@ -453,7 +787,11 @@ namespace ProjectLegion.Gameplay
                     var s = _samples[i];
                     if (s.Arrival.Status == ArrivalStatus.OriginalCompleted) _summary.original++;
                     if (s.Arrival.Status == ArrivalStatus.AlternativeCompleted) _summary.alternative++;
-                    writer.WriteLine($"{i + 1},{N(s.OriginalSlot.x)},{N(s.OriginalSlot.y)},{N(s.Position.x)},{N(s.Position.y)},{s.Arrival.Status},{s.Navigation.Status},{Optional(s.ArrivalStep)},{(s.ArrivalStep < 0 ? "NA" : N((s.ArrivalStep + 1) * GameplayBenchmarkInput.Delta))},{(_diagnostic ? N(s.LongestIdle * GameplayBenchmarkInput.Delta) : "NA")}");
+                    int commandStep = _capacity && _expectedCommands[i] != 0 ? _commandSamples[_expectedCommands[i] - 1].Step : 0;
+                    writer.WriteLine($"{_unitIds[i]},{N(s.OriginalSlot.x)},{N(s.OriginalSlot.y)},{N(s.Position.x)},{N(s.Position.y)},{s.Arrival.Status},{s.Navigation.Status},{Optional(s.ArrivalStep)},{(s.ArrivalStep < 0 ? "NA" : N((s.ArrivalStep - commandStep + 1) * GameplayBenchmarkInput.Delta))},{(_diagnostic ? N(s.LongestIdle * GameplayBenchmarkInput.Delta) : "NA")}");
+                    if (_capacity && s.CommandVersion != 0 &&
+                        math.distancesq(s.Position, GameplayBenchmarkInput.CapacitySpawnPosition(_small, i)) > .01f)
+                        _summary.movedUnits++;
                 }
             }
             _summary.incomplete = _units.Length - _summary.original - _summary.alternative;
@@ -464,6 +802,20 @@ namespace ProjectLegion.Gameplay
             _summary.realtimeSimulation = _navCount < _measurement ? "incomplete" :
                 _summary.measurementWallSeconds > (_measurement - 1) * GameplayBenchmarkInput.Delta * 1.10 ? "failed_10_percent_wall_budget" : "within_10_percent_wall_budget";
             _summary.result = _error ?? "completed_window";
+            if (_k1)
+            {
+                _summary.admissionPhase = _admission.Phase.ToString();
+                _summary.abortReason = _error ?? "NA";
+                _summary.dataIntegrity = _error == null && _navCount == _measurement && !_summary.frameBufferFull
+                    ? "completed_window" : "partial";
+                _summary.realtimeSimulationFactor = _summary.measurementWallSeconds > 0
+                    ? (_navCount - 1) * GameplayBenchmarkInput.Delta / _summary.measurementWallSeconds : -1;
+            }
+            if (_capacity && float.IsPositiveInfinity(_summary.minPostOverlapSeparation))
+            {
+                _summary.minPostOverlapSeparation = -1;
+                _summary.safetyCoverage += " (no pair within query radius)";
+            }
             File.WriteAllText(Path.Combine(_output, "run.json"), JsonUtility.ToJson(_summary, true));
             if (_screenshot && _error == null)
             {
@@ -503,6 +855,38 @@ namespace ProjectLegion.Gameplay
                 var sample = _recoveryEvents.Samples[i];
                 var e = sample.Event;
                 writer.WriteLine($"{sample.Step},{sample.Frame},{N(sample.WallSeconds)},{e.Phase},{e.Outcome},{(e.Unit == 0 ? "NA" : e.Unit.ToString())},{e.Entity.Index},{e.Entity.Version},{e.Request},{e.Command},{e.Target},{e.Grid},{Optional(e.Expanded)},{N(e.QueueSeconds)}");
+            }
+        }
+
+        private void ExportCapacityCommands()
+        {
+            using var commands = new StreamWriter(Path.Combine(_output, "commands.csv"));
+            commands.WriteLine("command_id,step,render_frame,wall_s,group,selected,commanded,click_x,click_z");
+            for (int i = 0; i < _commandsIssued; i++)
+            {
+                var c = _commandSamples[i];
+                commands.WriteLine($"{i + 1},{c.Step},{c.Frame},{N(c.Seconds)},{(c.Group < 0 ? "all" : c.Group.ToString())},{c.Selected},{c.Commanded},{N(c.Click.x)},{N(c.Click.y)}");
+            }
+            using var members = new StreamWriter(Path.Combine(_output, "command-members.csv"));
+            members.WriteLine("unit_id,group,scheduled_command,arrival_command_version,spawn_x,spawn_z");
+            for (int i = 0; i < _units.Length; i++)
+            {
+                float2 spawn = GameplayBenchmarkInput.CapacitySpawnPosition(_small, i);
+                members.WriteLine($"{_unitIds[i]},{i / _groupSize},{Optional(_expectedCommands[i] == 0 ? -1 : _expectedCommands[i])},{_samples[i].CommandVersion},{N(spawn.x)},{N(spawn.y)}");
+            }
+        }
+
+        private void ExportSafety()
+        {
+            using var writer = new StreamWriter(Path.Combine(_output, "safety.csv"));
+            writer.WriteLine("step,phase,checked_units,invalid_positions,candidate_pairs,duration_ms,min_distance,lower_bound,violating_pairs,first_unit,second_unit,first_x,first_z,second_x,second_z,distance,required_minimum,tolerance_floor");
+            for (int i = 0; i < _safetyCount; i++)
+            {
+                var row = _safety[i];
+                var p = row.Pairs;
+                string first = p.First >= 0 ? _unitIds[p.First].ToString() : "NA";
+                string second = p.Second >= 0 ? _unitIds[p.Second].ToString() : "NA";
+                writer.WriteLine($"{row.Step},PostOverlap,{row.Units},{row.Invalid},{(row.Invalid == 0 ? p.Candidates.ToString() : "NA")},{N(row.Milliseconds)},{N(float.IsInfinity(p.MinimumDistance) ? double.NaN : p.MinimumDistance)},{N(float.IsPositiveInfinity(p.MinimumDistance) ? BenchmarkSeparation.Radius : double.NaN)},{(row.Invalid == 0 ? p.Violations.ToString() : "NA")},{first},{second},{N(row.FirstPosition.x)},{N(row.FirstPosition.y)},{N(row.SecondPosition.x)},{N(row.SecondPosition.y)},{N(p.ViolationDistance)},0.70,{N(BenchmarkSeparation.Minimum)}");
             }
         }
 
