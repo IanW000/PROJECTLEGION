@@ -59,6 +59,7 @@ namespace ProjectLegion.Gameplay
         internal int QueuePeak { get; private set; }
         internal int LastExpanded { get; private set; }
         internal bool FinalApproachEnabled { get; set; }
+        internal bool ConservativeSnapshotRecaptureEnabled { get; set; }
         internal int FinalHandoffs { get; private set; }
         internal int FinalPathStarts { get; private set; }
         internal int FinalBlocked { get; private set; }
@@ -642,7 +643,8 @@ namespace ProjectLegion.Gameplay
                 float2 position = EntityManager.GetComponentData<LocalTransform>(request.Unit).Position.xz;
                 _workspaces[index] ??= new NavigationLocalDetourSearch.Workspace();
                 _workspaces[index].Schedule(navigation.RecoveryGrid, snapshot, request.Unit, position,
-                    diameter, route, nav.Destination, end + 1 == nav.Count, request.Endpoint, nav.Constraint);
+                    diameter, route, nav.Destination, end + 1 == nav.Count, request.Endpoint, nav.Constraint,
+                    ConservativeSnapshotRecaptureEnabled);
                 if (RecoveryObserved != null) request.ObservedUnitId = ReadObservedUnitId(request.Unit);
                 _running[index] = request;
                 nav.Recovery.Phase = NavigationRecoveryPhase.Searching;

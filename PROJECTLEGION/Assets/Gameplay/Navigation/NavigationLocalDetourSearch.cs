@@ -40,11 +40,55 @@ namespace ProjectLegion.Gameplay
             internal int Expanded;
         }
 
+        internal struct CaptureEvidence
+        {
+            internal long FirstCandidates, SecondCandidates;
+            internal int FirstEnumerated, Recaptures, SecondEnumerated, Retained, Excluded;
+            internal bool FilterOverflow;
+        }
+
+        internal readonly struct RecaptureRegion
+        {
+            // The local float geometry is evaluated only in a bounded coordinate domain.
+            // Keep a margin for the rounded closest-point computation and short-step normalization.
+            private const double GeometryMargin = .01;
+            internal const double MaximumClipLength = UnitNavigationRecoverySystem.StepLimit + .001;
+            private readonly double2 _min, _max;
+            private readonly double _cutoff;
+
+            private RecaptureRegion(float2 origin, float diameter)
+            {
+                _min = (double2)SamplePoint(origin, 0) - GeometryMargin;
+                _max = (double2)SamplePoint(origin, SampleCount - 1) + GeometryMargin;
+                _cutoff = diameter + 2 * MaximumClipLength + GeometryMargin;
+            }
+
+            internal static bool TryCreate(float2 origin, float diameter, out RecaptureRegion region)
+            {
+                region = default;
+                if (!math.all(math.isfinite(origin)) || math.cmax(math.abs(origin)) > 1000 ||
+                    !(diameter > 0 && diameter <= 2))
+                    return false;
+                region = new RecaptureRegion(origin, diameter);
+                return true;
+            }
+
+            internal bool Contains(float2 point) => math.all((double2)point >= _min & (double2)point <= _max);
+
+            internal bool CanExclude(float2 position)
+            {
+                if (!math.all(math.isfinite(position)) || math.cmax(math.abs(position)) > 1010) return false;
+                double2 p = position;
+                double2 outside = math.max(double2.zero, math.max(_min - p, p - _max));
+                return math.lengthsq(outside) > _cutoff * _cutoff;
+            }
+        }
+
         internal sealed class Workspace : System.IDisposable
         {
             internal static long PayloadBytes => NeighborLimit * UnsafeUtility.SizeOf<float2>() +
                 SampleCount * (2 * sizeof(float) + sizeof(double) + sizeof(int) + sizeof(byte)) +
-                sizeof(int) + UnsafeUtility.SizeOf<Result>();
+                sizeof(int) + UnsafeUtility.SizeOf<Result>() + UnsafeUtility.SizeOf<CaptureEvidence>();
 
             private NativeArray<float2> _neighbors = new NativeArray<float2>(NeighborLimit, Allocator.Persistent);
             private NativeArray<float> _weights = new NativeArray<float>(SampleCount, Allocator.Persistent);
@@ -53,14 +97,16 @@ namespace ProjectLegion.Gameplay
             private NativeArray<int> _parents = new NativeArray<int>(SampleCount, Allocator.Persistent);
             private NativeArray<byte> _closed = new NativeArray<byte>(SampleCount, Allocator.Persistent);
             private NativeReference<int> _neighborCount = new NativeReference<int>(Allocator.Persistent);
+            private NativeReference<CaptureEvidence> _capture = new NativeReference<CaptureEvidence>(Allocator.Persistent);
             private NativeReference<Result> _result = new NativeReference<Result>(Allocator.Persistent);
             private JobHandle _job;
 
             internal bool IsCompleted => _job.IsCompleted;
+            internal CaptureEvidence LastCapture => _capture.Value;
 
             internal void Schedule(NavigationGrid graph, UnitSpatialGridSystem.Snapshot snapshot, Entity unit,
                 float2 position, float diameter, FixedList128Bytes<int2> route, float2 destination, bool finalInWindow, NavigationRecoveryGoal endpoint = NavigationRecoveryGoal.GlobalRouteReattach,
-                NavigationMovementConstraint finalConstraint = default)
+                NavigationMovementConstraint finalConstraint = default, bool conservativeRecapture = false)
             {
                 // Copy the local intra-cell weights. Directed inter-cell weights come from the read-only graph.
                 int2 previousCell = new int2(int.MinValue);
@@ -75,10 +121,14 @@ namespace ProjectLegion.Gameplay
                     }
                     _weights[sample] = weight;
                 }
+                RecaptureRegion region = default;
+                bool canRecapture = conservativeRecapture && endpoint == NavigationRecoveryGoal.GlobalRouteReattach &&
+                    RecaptureRegion.TryCreate(position, diameter, out region);
                 var capture = new CaptureOccupancyJob
                 {
                     Grid = snapshot.Grid, Unit = unit, Origin = position, Radius = OccupancyRadius + diameter,
-                    Neighbors = _neighbors, Count = _neighborCount
+                    Neighbors = _neighbors, Count = _neighborCount, Evidence = _capture,
+                    CanRecapture = canRecapture, Region = region
                 }.Schedule(snapshot.Build);
                 snapshot.RegisterReader(capture);
                 _job = new SearchJob
@@ -86,7 +136,7 @@ namespace ProjectLegion.Gameplay
                     Graph = graph.AsReadOnly(), GridOrigin = graph.Origin, CellSize = graph.CellSize,
                     Start = position, Diameter = diameter, Route = route, Destination = destination,
                     FinalInWindow = finalInWindow, Endpoint = endpoint, FinalConstraint = finalConstraint,
-                    Neighbors = _neighbors, NeighborCount = _neighborCount,
+                    Neighbors = _neighbors, NeighborCount = _neighborCount, Evidence = _capture, Region = region,
                     Weights = _weights, Heuristic = _heuristic, Costs = _costs,
                     Parents = _parents, Closed = _closed, Output = _result
                 }.Schedule(capture);
@@ -109,6 +159,7 @@ namespace ProjectLegion.Gameplay
                 _parents.Dispose();
                 _closed.Dispose();
                 _neighborCount.Dispose();
+                _capture.Dispose();
                 _result.Dispose();
             }
         }
@@ -125,24 +176,62 @@ namespace ProjectLegion.Gameplay
             internal float Radius;
             internal NativeArray<float2> Neighbors;
             internal NativeReference<int> Count;
+            internal NativeReference<CaptureEvidence> Evidence;
+            internal bool CanRecapture;
+            internal RecaptureRegion Region;
 
             public void Execute()
             {
+                CaptureEvidence evidence = default;
+                Count.Value = -1;
+                Capture(ref evidence);
+                Evidence.Value = evidence;
+            }
+
+            private void Capture(ref CaptureEvidence evidence)
+            {
                 if (!Grid.TryQuery(Origin, Radius, Unit, out var entries))
-                {
-                    Count.Value = -1;
                     return;
-                }
                 int count = 0;
                 while (entries.MoveNext(out var entry))
                 {
+                    evidence.FirstEnumerated++;
                     if (count == Neighbors.Length)
                     {
-                        Count.Value = -1;
+                        evidence.FirstCandidates = entries.CandidateCount;
+                        if (CanRecapture) Recapture(ref evidence);
                         return;
                     }
                     Neighbors[count++] = entry.PositionXZ;
                 }
+                evidence.FirstCandidates = entries.CandidateCount;
+                evidence.Retained = count;
+                Count.Value = count;
+            }
+
+            private void Recapture(ref CaptureEvidence evidence)
+            {
+                evidence.Recaptures = 1;
+                if (!Grid.TryQuery(Origin, Radius, Unit, out var entries)) return;
+                int count = 0;
+                while (entries.MoveNext(out var entry))
+                {
+                    evidence.SecondEnumerated++;
+                    if (Region.CanExclude(entry.PositionXZ))
+                    {
+                        evidence.Excluded++;
+                        continue;
+                    }
+                    if (count == Neighbors.Length)
+                    {
+                        evidence.SecondCandidates = entries.CandidateCount;
+                        evidence.FilterOverflow = true;
+                        return;
+                    }
+                    Neighbors[count++] = entry.PositionXZ;
+                }
+                evidence.SecondCandidates = entries.CandidateCount;
+                evidence.Retained = count;
                 Count.Value = count;
             }
         }
@@ -161,6 +250,9 @@ namespace ProjectLegion.Gameplay
             internal NavigationMovementConstraint FinalConstraint;
             [ReadOnly] internal NativeArray<float2> Neighbors;
             [ReadOnly] internal NativeReference<int> NeighborCount;
+            [ReadOnly] internal NativeReference<CaptureEvidence> Evidence;
+            internal RecaptureRegion Region;
+            private bool _recaptured, _invalidRecapture;
             [ReadOnly] internal NativeArray<float> Weights;
             internal NativeArray<float> Heuristic;
             internal NativeArray<double> Costs;
@@ -172,7 +264,9 @@ namespace ProjectLegion.Gameplay
             {
                 using var marker = Endpoint == NavigationRecoveryGoal.FinalApproachHandoff
                     ? FinalSearchMarker.Auto() : SearchMarker.Auto();
-                Output.Value = Search();
+                _recaptured = NeighborCount.Value >= 0 && Evidence.Value.Recaptures != 0;
+                Result result = Search();
+                Output.Value = _invalidRecapture ? new Result { Outcome = LocalDetourOutcome.SnapshotUnavailable } : result;
             }
 
             private Result Search()
@@ -349,6 +443,11 @@ namespace ProjectLegion.Gameplay
 
             private bool SegmentClear(float2 from, float2 to, int maxSteps = 16, bool checkEdge = true)
             {
+                if (_recaptured && (!Region.Contains(from) || !Region.Contains(to)))
+                {
+                    _invalidRecapture = true;
+                    return false;
+                }
                 var constraint = NavigationMovementConstraint.Create(Graph, GridOrigin, CellSize, Cell(from), Cell(to), 0);
                 if (checkEdge && !constraint.Allows(from, to))
                     return false;
@@ -380,6 +479,12 @@ namespace ProjectLegion.Gameplay
 
             private float2 ClipOccupancy(float2 point, float2 step)
             {
+                if (_recaptured && (!Region.Contains(point) ||
+                    !(math.lengthsq((double2)step) <= RecaptureRegion.MaximumClipLength * RecaptureRegion.MaximumClipLength)))
+                {
+                    _invalidRecapture = true;
+                    return float2.zero;
+                }
                 double fraction = 1;
                 int count = NeighborCount.Value;
                 for (int index = 0; index < count; index++)
