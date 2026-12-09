@@ -1,0 +1,8 @@
+{
+    "name": "ProjectLegion.OrcaPrototype",
+    "references": [
+        "Unity.Mathematics",
+        "Unity.Collections"
+    ],
+    "autoReferenced": false
+}

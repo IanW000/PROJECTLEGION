@@ -2,6 +2,7 @@
     "name": "ProjectLegion.MovementBenchmark.EditMode.Tests",
     "references": [
         "ProjectLegion.MovementBenchmark",
+        "ProjectLegion.OrcaPrototype",
         "Unity.Mathematics",
         "ProjectLegion.MovementBenchmark.Runtime",
         "Unity.Burst",
