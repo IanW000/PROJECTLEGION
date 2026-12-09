@@ -3,12 +3,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
+using System.Text;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Rendering;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
 
 namespace ProjectLegion.Gameplay
@@ -135,6 +138,7 @@ namespace ProjectLegion.Gameplay
         }
         private string _output;
         private string _error;
+        private RecaptureRun _recapture;
         private bool _diagnostic, _wallCase, _running, _screenshot;
         private int _step, _warmup, _measurement, _frameSteps, _navCount;
         private double _lastFrame;
@@ -201,6 +205,20 @@ namespace ProjectLegion.Gameplay
             string[] args = Environment.GetCommandLineArgs();
             string scenario = Value(args, "-rts-benchmark");
             _output = Value(args, "-rts-output");
+            if (_profile == "RecaptureLauncher")
+            {
+                string profile = GameplayBenchmarkInput.RecaptureProfile(scenario);
+                if (profile == null || _output == null)
+                    Fail("Use -rts-benchmark R1|R2|R3|R4OFF|R4ON -rts-output <new directory>.");
+                else
+                    SceneManager.LoadScene($"Assets/Benchmarks/Gameplay/Generated/{profile}/GameplayBenchmark.unity");
+                yield break;
+            }
+            if (_profile.StartsWith("Recapture", StringComparison.Ordinal))
+            {
+                yield return StartRecapture(scenario);
+                yield break;
+            }
             if (scenario == null || _output == null)
             {
                 Fail("Use -rts-benchmark A|B|C|K1|K2|Small -rts-output <directory>.");
@@ -509,6 +527,13 @@ namespace ProjectLegion.Gameplay
             _commandAtStep = -1;
             if (_step < 0 || _step >= _measurement) return;
             var manager = _world.EntityManager;
+            if (_recapture != null)
+            {
+                if (_step == 0)
+                    _commands.IssueMove(new float3(GameplayBenchmarkInput.RecaptureClick.x, 0, GameplayBenchmarkInput.RecaptureClick.y),
+                        GameplayBenchmarkInput.Spacing);
+                return;
+            }
             if (!_capacity)
             {
                 if (_step != 0) return;
@@ -587,6 +612,11 @@ namespace ProjectLegion.Gameplay
         private void AfterStep()
         {
             if (_step < 0 || _step >= _measurement || _error != null) return;
+            if (_recapture != null)
+            {
+                SampleRecapture();
+                return;
+            }
             var manager = _world.EntityManager;
             int owners = -1;
             if (_diagnostic || _step == _measurement - 1 || _commandAtStep >= 0)
@@ -737,16 +767,18 @@ namespace ProjectLegion.Gameplay
                     _error = "K1 startup/admission exceeded 60 seconds.";
             }
             _capture.Record(Time.frameCount, _step, _frameSteps, now, (now - _lastFrame) * 1000);
-            if (_capacity && _capture.Full) _error ??= "Capacity benchmark frame buffer reached its limit.";
+            if ((_capacity || _recapture != null) && _capture.Full) _error ??= "Benchmark frame buffer reached its limit.";
+            if (_recapture != null)
+                _recapture.peakBacklog = math.max(_recapture.peakBacklog, now - (_step + _warmup + 1) * (double)GameplayBenchmarkInput.Delta);
             _frameSteps = 0;
             _lastFrame = now;
-            if (_error != null || _step >= _measurement - 1)
+            if (_error != null || _step >= _measurement - 1 || _recapture is { terminal: true })
             {
                 _running = false;
                 _group.RateManager = _priorRate;
-                StartCoroutine(Finish());
+                StartCoroutine(_recapture == null ? Finish() : FinishRecapture());
             }
-            else if (now > (_capacity ? 90 : 120))
+            else if (now > (_recapture != null ? 20 : _capacity ? 90 : 120))
                 _error = "Benchmark exceeded its wall-clock limit.";
         }
 
@@ -829,6 +861,326 @@ namespace ProjectLegion.Gameplay
         }
 
         private static string N(double value) => GameplayBenchmarkCapture.Number(value);
+
+        [Serializable]
+        private sealed class RecaptureRun
+        {
+            public string scenario, scenarioSignature, status, abortReason;
+            public string captureOutcome = "NA", searchResult = "NA";
+            public string probeTiming = "seeded_request; policy offset recorded, natural dispatch not claimed";
+            public string movementCoverage = "Post-Overlap endpoints; Movement Apply and swept unit safety NA";
+            public string captureDuration = "NA", allocation = "NA";
+            public bool requestedFlag, actualFlag, querySucceeded, firstOverflow, filteredOverflow;
+            public bool found, accepted, reattached, discarded, movedDuringDetour;
+            public int actualUnitCount, entityIndex, entityVersion, recipients, dispatchStep = -1, lastStep = -1;
+            public int actualNeighbors = -1, firstEnumerated, secondEnumerated, recaptures, retained, excluded, expanded = -1;
+            public int workers, invalidPositions, violatingPairs, unitPixels;
+            public long firstCandidates, secondCandidates, gridVersion, workspacePayloadBytes;
+            public const int WorkspaceIncrementBytes = 40;
+            public int workspaceIncrementBytes = WorkspaceIncrementBytes;
+            public int eventCount, dropped, eventCapacity;
+            public ulong unitId, request, command, routeVersion;
+            public uint targetVersion, probeCount;
+            public float policyProbeOffset, minimumSeparation = float.PositiveInfinity, detourTravel, diameter;
+            public double nextProbe, peakBacklog;
+            public Vector2 queryOrigin, searchTarget, lastRouteAnchor;
+            public Vector2[] dispatchPositions;
+            public ulong[] stableUnitIds;
+            internal bool queued, terminal;
+            internal float2 previous;
+            internal UnitStats actorStats;
+            internal readonly StringBuilder trace = new StringBuilder(
+                "step,position_x,position_z,nav_status,recovery_phase,slot_version,minimum_separation,checked_pairs,violations\n");
+            internal MethodInfo enqueue;
+            internal NavigationLocalDetourSearch.Workspace[] workspaces;
+        }
+
+        private IEnumerator StartRecapture(string scenario)
+        {
+            if (_output == null || GameplayBenchmarkInput.RecaptureProfile(scenario) != _profile)
+            {
+                Fail("Recapture scenario does not match its baked scene or has no output directory.");
+                yield break;
+            }
+            try { AdmissionGate.ProbeOutput(_output); }
+            catch (Exception ex) { Fail(ex.Message); yield break; }
+            QualitySettings.SetQualityLevel(Array.IndexOf(QualitySettings.names, "PC"), true);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            Application.runInBackground = true;
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+            _world = World.DefaultGameObjectInjectionWorld;
+            var expected = GameplayBenchmarkInput.RecaptureSpawns(_profile);
+            using var query = _world.EntityManager.CreateEntityQuery(typeof(PrototypeUnit), typeof(LocalTransform));
+            double deadline = Time.realtimeSinceStartupAsDouble + 20;
+            while (query.CalculateEntityCount() != expected.Length && Time.realtimeSinceStartupAsDouble < deadline)
+                yield return null;
+            try { InitializeRecapture(query, expected, scenario); }
+            catch (Exception ex) { Fail(ex.ToString()); }
+        }
+
+        private void InitializeRecapture(EntityQuery query, Vector3[] expected, string scenario)
+        {
+            using var entities = query.ToEntityArray(Allocator.Temp);
+            if (entities.Length != expected.Length) throw new InvalidOperationException("Unexpected real ECS spawn count.");
+            var manager = _world.EntityManager;
+            _group = _world.GetExistingSystemManaged<SimulationSystemGroup>();
+            _commands = _world.GetExistingSystemManaged<UnitMoveCommandSystem>();
+            _navigation = _world.GetExistingSystemManaged<UnitNavigationSystem>();
+            _recovery = _world.GetExistingSystemManaged<UnitNavigationRecoverySystem>();
+            if (_recovery.ConservativeSnapshotRecaptureEnabled)
+                throw new InvalidOperationException("Unexpected recapture flag at world startup.");
+            _units = new Entity[expected.Length];
+            _unitIds = new ulong[expected.Length];
+            _positions = new float2[expected.Length];
+            _grid = GameplayBenchmarkInput.CreateRecaptureGrid();
+            _separation = new BenchmarkSeparation(_grid.Size, expected.Length);
+            using var spatialUnits = manager.CreateEntityQuery(ComponentType.ReadOnly<UnitTag>());
+            if (spatialUnits.CalculateEntityCount() != expected.Length)
+                throw new InvalidOperationException("Unexpected spatial-grid participants.");
+            var seenIds = new HashSet<ulong>();
+            int renderable = 0;
+            foreach (Entity unit in entities)
+            {
+                var position = manager.GetComponentData<LocalTransform>(unit).Position;
+                int index = Array.FindIndex(expected, point => math.distancesq(position, (float3)point) < .000001f);
+                ulong id = manager.GetComponentData<UnitId>(unit).Value;
+                if (index < 0 || _units[index] != Entity.Null || id == 0 || !seenIds.Add(id))
+                    throw new InvalidOperationException("Unexpected spawn mapping or UnitId.");
+                _units[index] = unit;
+                _unitIds[index] = id;
+                _positions[index] = position.xz;
+                manager.SetComponentEnabled<UnitSelected>(unit, index == 0);
+                if (manager.HasComponent<MaterialMeshInfo>(unit) && manager.HasComponent<WorldRenderBounds>(unit))
+                    renderable++;
+            }
+            if (renderable != expected.Length || Camera.main == null ||
+                _world.GetExistingSystemManaged<EntitiesGraphicsSystem>() is not { Enabled: true })
+                throw new InvalidOperationException("Missing real ECS rendering chain.");
+            var actor = _units[0];
+            bool flag = scenario is "R2" or "R3" or "R4ON";
+            _recapture = new RecaptureRun
+            {
+                scenario = scenario, scenarioSignature = $"m2-b9-rec-v1/{_profile}/{scenario}/{expected.Length}/36x36/30Hz",
+                requestedFlag = flag, actualUnitCount = expected.Length, entityIndex = actor.Index, entityVersion = actor.Version,
+                unitId = _unitIds[0], stableUnitIds = _unitIds, actorStats = manager.GetComponentData<UnitStats>(actor),
+                enqueue = typeof(UnitNavigationRecoverySystem).GetMethod("Enqueue", BindingFlags.Instance | BindingFlags.NonPublic),
+                workspaces = (NavigationLocalDetourSearch.Workspace[])typeof(UnitNavigationRecoverySystem)
+                    .GetField("_workspaces", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(_recovery)
+            };
+            if (_recapture.enqueue == null || _recapture.workspaces == null || _recapture.workspaces.Length != 2)
+                throw new InvalidOperationException("The validated, single-request fixture seam is unavailable.");
+            _recapture.workers = _recapture.workspaces.Length;
+            _recapture.workspacePayloadBytes = NavigationLocalDetourSearch.Workspace.PayloadBytes;
+            _recapture.diameter = 2 * _world.GetExistingSystemManaged<UnitMovementSystem>().CollisionRadius;
+            _recapture.policyProbeOffset = (math.hash(new int2(actor.Index, actor.Version)) & 255u) *
+                (1f / 255f) * _world.GetExistingSystemManaged<UnitStuckDetectionSystem>().Settings.ProbeInterval;
+            _recapture.minimumSeparation = _separation.Measure(_positions);
+            if (_recapture.minimumSeparation < BenchmarkSeparation.Minimum)
+                throw new InvalidOperationException("Invalid initial separation.");
+            var stationaryActor = _recapture.actorStats;
+            stationaryActor.MovementSpeed = 0;
+            manager.SetComponentData(actor, stationaryActor);
+            _commands.ConfigureFormation(default);
+            _navigation.ConfigureFlowBackend(false);
+            _navigation.Configure(true, _grid);
+            _recovery.FinalApproachEnabled = false;
+            _recovery.ConservativeSnapshotRecaptureEnabled = flag;
+            _recapture.actualFlag = _recovery.ConservativeSnapshotRecaptureEnabled;
+            _recovery.ObserveRecovery = true;
+            _recoveryEvents = new RecoveryEventBuffer(256);
+            _recovery.RecoveryObserved = ObserveRecapture;
+            _summary = new RunSummary
+            {
+                scenario = scenario, scenarioSignature = _recapture.scenarioSignature, units = expected.Length,
+                unity = Application.unityVersion, buildOptions = _buildOptions, buildSignature = Application.buildGUID,
+                scriptingBackend = _scriptingBackend, graphicsApi = SystemInfo.graphicsDeviceType.ToString(),
+                quality = QualitySettings.names[QualitySettings.GetQualityLevel()], development = Debug.isDebugBuild,
+                width = Screen.width, height = Screen.height, systemOrder = VerifySystemChain(),
+                measurementVersion = "8.10-M2-B9", samplingMode = "Diagnostic", diagnostic = true,
+                warmupSteps = 12, measurementSteps = 240, fixedDeltaSeconds = GameplayBenchmarkInput.Delta,
+                gitCommit = Value(Environment.GetCommandLineArgs(), "-rts-git-commit") ?? "NA",
+                renderableEntities = renderable, safetyCoverage = _recapture.movementCoverage
+            };
+            _capture = new GameplayBenchmarkCapture();
+            _priorRate = _group.RateManager;
+            _warmup = _summary.warmupSteps;
+            _measurement = _summary.measurementSteps;
+            _step = -_warmup - 1;
+            _clock.Start();
+            _running = true;
+            _group.SetRateManagerCreateAllocator(new BenchmarkRate(this));
+        }
+
+        private void SampleRecapture()
+        {
+            var run = _recapture;
+            var manager = _world.EntityManager;
+            Entity actor = _units[0];
+            var nav = manager.GetComponentData<UnitNavigationState>(actor);
+            for (int i = 0; i < _units.Length; i++)
+            {
+                _positions[i] = manager.GetComponentData<LocalTransform>(_units[i]).Position.xz;
+                if (!_grid.TryWorldToCell(_positions[i], out var cell) || !_grid.AsReadOnly().IsWalkable(cell))
+                    run.invalidPositions++;
+            }
+            if (run.invalidPositions != 0) throw new InvalidOperationException("Invalid post-Overlap grid position.");
+            var sample = _separation.Collect(_positions);
+            run.minimumSeparation = math.min(run.minimumSeparation, sample.MinimumDistance);
+            run.violatingPairs += checked((int)sample.Violations);
+            run.trace.AppendLine($"{_step},{N(_positions[0].x)},{N(_positions[0].y)},{nav.Status},{nav.Recovery.Phase},{nav.SlotVersion},{N(sample.MinimumDistance)},{sample.Candidates},{sample.Violations}");
+            if (sample.Violations != 0) throw new InvalidOperationException("Unsafe post-Overlap separation.");
+            run.lastStep = _step;
+            if (_step == 0)
+            {
+                foreach (Entity unit in _units)
+                    if (manager.IsComponentEnabled<UnitMoveTarget>(unit)) run.recipients++;
+                if (run.recipients != 1 || !manager.IsComponentEnabled<UnitMoveTarget>(actor))
+                    throw new InvalidOperationException("Command recipient mismatch.");
+            }
+            if (run.accepted && !run.terminal)
+                run.detourTravel += math.distance(_positions[0], run.previous);
+            run.previous = _positions[0];
+            if (run.queued || nav.Status != NavigationMoveStatus.Following) return;
+            if (!_navigation.OwnsRoute(nav) || !_positions[0].Equals(GameplayBenchmarkInput.RecaptureOrigin) ||
+                !nav.Destination.Equals(GameplayBenchmarkInput.RecaptureClick) || nav.Command == 0)
+                throw new InvalidOperationException("The real command did not reproduce the seeded route fixture.");
+            run.queued = true;
+            // The fixture seeds a recovery request through the same entry used by the B7 PlayMode test.
+            // Search, attachment, movement and reattachment remain owned by production systems.
+            object[] arguments = { nav, actor, 0ul, _world.Time.ElapsedTime };
+            run.enqueue.Invoke(_recovery, arguments);
+            manager.SetComponentData(actor, (UnitNavigationState)arguments[0]);
+            var moving = run.actorStats;
+            moving.MovementSpeed = 5;
+            manager.SetComponentData(actor, moving);
+        }
+
+        private void ObserveRecapture(UnitNavigationRecoverySystem.RecoveryEvent entry)
+        {
+            RecordRecovery(entry);
+            var run = _recapture;
+            var manager = _world.EntityManager;
+            var nav = manager.GetComponentData<UnitNavigationState>(entry.Entity);
+            if (entry.Phase == UnitNavigationRecoverySystem.ObservedPhase.Started)
+            {
+                if (entry.Entity != _units[0] || run.request != 0)
+                {
+                    _error ??= "Unexpected recovery dispatch in the single-request fixture.";
+                    return;
+                }
+                run.request = entry.Request;
+                run.command = entry.Command;
+                run.targetVersion = entry.Target;
+                run.gridVersion = entry.Grid;
+                run.routeVersion = nav.SlotVersion;
+                run.dispatchStep = _step;
+                run.dispatchPositions = new Vector2[_units.Length];
+                for (int i = 0; i < _units.Length; i++)
+                {
+                    var position = manager.GetComponentData<LocalTransform>(_units[i]).Position;
+                    run.dispatchPositions[i] = new Vector2(position.x, position.z);
+                }
+                run.queryOrigin = run.dispatchPositions[0];
+                run.searchTarget = new Vector2(nav.Destination.x, nav.Destination.y);
+                int end = math.min(nav.Count - 1, nav.Cursor + NavigationLocalDetourSearch.RouteLookAhead);
+                if (_navigation.TryGetRouteCell(nav, end, out var cell))
+                {
+                    var endPoint = _grid.Center(cell);
+                    run.lastRouteAnchor = new Vector2(endPoint.x, endPoint.y);
+                }
+                var progress = manager.GetComponentData<UnitMovementProgress>(entry.Entity);
+                run.nextProbe = progress.NextProbe;
+                run.probeCount = progress.ProbeCount;
+                return;
+            }
+            if (entry.Request != run.request || entry.Entity != _units[0] || entry.Command != run.command ||
+                entry.Target != run.targetVersion || entry.Grid != run.gridVersion || nav.SlotVersion != run.routeVersion)
+            {
+                _error ??= "Recovery event identity or route version mismatch.";
+                return;
+            }
+            switch (entry.Phase)
+            {
+                case UnitNavigationRecoverySystem.ObservedPhase.Found:
+                case UnitNavigationRecoverySystem.ObservedPhase.Failed:
+                    if (run.workspaces[0] == null || run.workspaces[1] != null)
+                    {
+                        _error ??= "Unexpected workspace ownership.";
+                        return;
+                    }
+                    var capture = run.workspaces[0].LastCapture;
+                    run.firstCandidates = capture.FirstCandidates;
+                    run.secondCandidates = capture.SecondCandidates;
+                    run.firstEnumerated = capture.FirstEnumerated;
+                    run.secondEnumerated = capture.SecondEnumerated;
+                    run.recaptures = capture.Recaptures;
+                    run.retained = capture.Retained;
+                    run.excluded = capture.Excluded;
+                    run.filteredOverflow = capture.FilterOverflow;
+                    run.querySucceeded = capture.FirstEnumerated > 0;
+                    run.firstOverflow = capture.FirstEnumerated == 65;
+                    // Only the actor and its baked blocker cohort have UnitTag in this world.
+                    // Encountering every member proves the count even on the early overflow path.
+                    if (capture.FirstEnumerated == _units.Length - 1) run.actualNeighbors = capture.FirstEnumerated;
+                    run.captureOutcome = run.firstOverflow ? "Overflow" : run.querySucceeded ? "Complete" : "Unknown";
+                    run.searchResult = entry.Outcome.ToString();
+                    run.expanded = entry.Expanded;
+                    run.found = entry.Phase == UnitNavigationRecoverySystem.ObservedPhase.Found;
+                    if (!run.found) run.terminal = true;
+                    break;
+                case UnitNavigationRecoverySystem.ObservedPhase.Accepted:
+                    run.accepted = true;
+                    var positionAtAttach = manager.GetComponentData<LocalTransform>(entry.Entity).Position;
+                    run.previous = positionAtAttach.xz;
+                    break;
+                case UnitNavigationRecoverySystem.ObservedPhase.Reattached:
+                    run.reattached = run.terminal = true;
+                    break;
+                case UnitNavigationRecoverySystem.ObservedPhase.Discarded:
+                    run.discarded = run.terminal = true;
+                    break;
+                case UnitNavigationRecoverySystem.ObservedPhase.AttachmentRejected:
+                    run.terminal = true;
+                    break;
+            }
+        }
+
+        private IEnumerator FinishRecapture()
+        {
+            var run = _recapture;
+            _recovery.RecoveryObserved = null;
+            bool validInput = run.actualNeighbors == _units.Length - 1 && run.querySucceeded &&
+                run.queryOrigin.Equals(new Vector2(16.5f, 16.5f)) && run.requestedFlag == run.actualFlag;
+            run.movedDuringDetour = run.detourTravel > .001f;
+            run.eventCount = _recoveryEvents.Count;
+            run.dropped = _recoveryEvents.Dropped;
+            run.eventCapacity = _recoveryEvents.Samples.Length;
+            run.status = _error != null ? "Aborted" : !validInput ? "InputInvalid" : !run.terminal ? "WindowExpired" : "Observed";
+            run.abortReason = _error ?? "NA";
+            _summary.result = run.status;
+            _summary.width = Screen.width;
+            _summary.height = Screen.height;
+            _summary.measurementWallSeconds = _clock.Elapsed.TotalSeconds;
+            _capture.Export(Path.Combine(_output, "frames.csv"), _summary);
+            ExportRecoveryEvents();
+            File.WriteAllText(Path.Combine(_output, "positions.csv"), run.trace.ToString());
+            File.WriteAllText(Path.Combine(_output, "recapture.json"), JsonUtility.ToJson(run, true));
+            yield return new WaitForEndOfFrame();
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            if (image != null)
+            {
+                try
+                {
+                    run.unitPixels = AdmissionGate.UnitPixels(image.GetPixels32());
+                    File.WriteAllBytes(Path.Combine(_output, "smoke.png"), image.EncodeToPNG());
+                }
+                finally { Destroy(image); }
+            }
+            File.WriteAllText(Path.Combine(_output, "recapture.json"), JsonUtility.ToJson(run, true));
+            File.WriteAllText(Path.Combine(_output, "run.json"), JsonUtility.ToJson(_summary, true));
+            Application.Quit(run.status == "Observed" && run.unitPixels > 0 ? 0 : 1);
+        }
         private static string Optional(int value) => value < 0 ? "NA" : value.ToString();
         private static string Value(string[] args, string flag)
         {
@@ -899,6 +1251,7 @@ namespace ProjectLegion.Gameplay
                 {
                     _recovery.RecoveryObserved = null;
                     _recovery.ObserveRecovery = false;
+                    if (_recapture != null) _recovery.ConservativeSnapshotRecaptureEnabled = false;
                 }
                 if (_navigation != null)
                 {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -81,6 +82,51 @@ namespace ProjectLegion.Gameplay
         }
 
         internal static NavigationGrid CreateCapacityGrid() => CreateGrid(new int2(160, 128), false);
+
+        internal static readonly float2 RecaptureOrigin = new float2(16.5f);
+        internal static readonly float2 RecaptureClick = new float2(23.5f, 16.5f);
+        internal static NavigationGrid CreateRecaptureGrid() => CreateGrid(new int2(36), false);
+
+        public static string RecaptureProfile(string scenario) => scenario switch
+        {
+            "R1" or "R2" => "RecaptureRecoverable",
+            "R3" => "RecaptureAllRelevant",
+            "R4OFF" or "R4ON" => "RecaptureControl",
+            _ => null
+        };
+
+        public static UnityEngine.Vector3[] RecaptureSpawns(string profile)
+        {
+            bool allRelevant = profile == "RecaptureAllRelevant";
+            int count = profile == "RecaptureControl" ? 64 : 65;
+            var offsets = new List<float2>();
+            if (!NavigationLocalDetourSearch.RecaptureRegion.TryCreate(RecaptureOrigin, .7f, out var region))
+                throw new InvalidOperationException("Recapture fixture is outside the proof domain.");
+            var blocker = new float2(.8f, 0);
+            for (int z = -5; z <= 5; z++)
+            for (int x = -5; x <= 5; x++)
+            {
+                var offset = new float2(x, z) * .8f;
+                if (math.all(offset == 0) || offset.Equals(blocker) ||
+                    math.length(offset) >= NavigationLocalDetourSearch.OccupancyRadius + .69f)
+                    continue;
+                if (!allRelevant || !region.CanExclude(RecaptureOrigin + offset)) offsets.Add(offset);
+            }
+            offsets.Sort((left, right) =>
+            {
+                int byDistance = math.lengthsq(right).CompareTo(math.lengthsq(left));
+                if (byDistance != 0) return byDistance;
+                int byX = left.x.CompareTo(right.x);
+                return byX != 0 ? byX : left.y.CompareTo(right.y);
+            });
+            var spawns = new UnityEngine.Vector3[count + 1];
+            for (int i = 0; i < spawns.Length; i++)
+            {
+                float2 position = RecaptureOrigin + (i == 0 ? float2.zero : i == count ? blocker : offsets[i - 1]);
+                spawns[i] = new UnityEngine.Vector3(position.x, 0, position.y);
+            }
+            return spawns;
+        }
 
         internal static NavigationGrid CreateGrid(bool wall) => CreateGrid(new int2(Side), wall);
 
