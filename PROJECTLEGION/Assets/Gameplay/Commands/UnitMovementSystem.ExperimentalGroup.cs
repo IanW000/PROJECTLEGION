@@ -18,10 +18,11 @@ namespace ProjectLegion.Gameplay
         {
             Off, Applied, SafeClipped, IncompleteNeighborhood, CapacityExceeded, UnsupportedOwner,
             StaleIdentity, StaleEpoch, MissingHistory, KnownCorrectedHistory, ExternalDiscontinuity,
-            InitialOverlap, Infeasible, SolverRejected, UnsafeBatch
+            InitialOverlap, Infeasible, SolverRejected, UnsafeBatch, AwaitingFreshObservation
         }
 
         internal enum GroupOwner : byte { Unsupported, Locked, Direct, Following }
+        internal enum GroupRecovery : byte { None, Quarantined, AwaitingObservation, Accepted, Rejected, Blocked }
 
         internal struct GroupSeed
         {
@@ -41,13 +42,14 @@ namespace ProjectLegion.Gameplay
             internal GroupOwner Owner;
             internal PairVelocitySource VelocitySource;
             internal OrcaSolveStatus SolverStatus;
-            internal bool HasPosition, AttemptedSolve;
+            internal bool HasPosition, AttemptedSolve, ObservedRestVelocity;
             internal float2 ObservedVelocity, Resolved, Candidate, Applied, PostApply, PostOverlap, Correction, NetVelocity;
         }
 
         internal struct GroupFrame
         {
             internal GroupOutcome Outcome;
+            internal GroupRecovery Recovery;
             internal ulong Epoch;
             internal int Occupants, Writes, PairChecks;
             internal ulong FailureA, FailureB;
@@ -68,6 +70,7 @@ namespace ProjectLegion.Gameplay
         private uint _groupSpawnGeneration;
         private ulong _groupEpoch;
         private bool _groupHistoryGap;
+        private bool _groupAllowReentry;
         private JobHandle _groupObserverFence;
         private NativeArray<GroupMember> _groupMembers;
         private NativeArray<OrcaAgentInput> _groupNeighbors;
@@ -75,7 +78,7 @@ namespace ProjectLegion.Gameplay
         private NativeReference<GroupFrame> _groupFrame;
 
         // Explicitly selects the ENTIRE experimental World. No Legacy fallback in this profile.
-        internal void ConfigureExperimentalGroup(GroupSeed[] seeds)
+        internal void ConfigureExperimentalGroup(GroupSeed[] seeds, bool allowReentry = false)
         {
             if (World.DefaultGameObjectInjectionWorld == World || (World.Flags & WorldFlags.Game) == WorldFlags.Game)
                 throw new InvalidOperationException("C2 requires an isolated simulation World.");
@@ -98,6 +101,7 @@ namespace ProjectLegion.Gameplay
                     throw new ArgumentException("Experimental units must have unique stable IDs.");
 
             _groupOccupants = GetEntityQuery(ComponentType.ReadOnly<UnitTag>());
+            _groupAllowReentry = allowReentry;
             _groupSpawnGeneration = World.GetExistingSystemManaged<UnitSpawnSystem>()?.Generation ?? 0;
             _groupMembers = new NativeArray<GroupMember>(members, Allocator.Persistent);
             _groupNeighbors = new NativeArray<OrcaAgentInput>(ExperimentalGroupCapacity - 1, Allocator.Persistent);
@@ -138,6 +142,7 @@ namespace ProjectLegion.Gameplay
                 GridGeneration = World.GetExistingSystemManaged<UnitNavigationSystem>()?.Generation ?? 0,
                 Grid = legacy.Grid, HasGrid = hasGrid, NavigationEnabled = legacy.NavigationEnabled,
                 DeltaTime = legacy.DeltaTime, Diameter = legacy.Diameter, HistoryGap = _groupHistoryGap,
+                AllowReentry = _groupAllowReentry,
                 Tags = GetComponentLookup<UnitTag>(true), Ids = GetComponentLookup<UnitId>(true),
                 Stats = GetComponentLookup<UnitStats>(true), Targets = GetComponentLookup<UnitMoveTarget>(true),
                 Navigation = GetComponentLookup<UnitNavigationState>(true), Progress = GetComponentLookup<UnitMovementProgress>(true),
@@ -174,7 +179,7 @@ namespace ProjectLegion.Gameplay
                 {
                     var member = Members[i];
                     ref var frame = ref member.Frame;
-                    if (!frame.HasPosition || frame.Input.Epoch != Epoch ||
+                    if (!frame.HasPosition || frame.Input.Epoch != Epoch || frame.ObservedEpoch == Epoch ||
                         !Transforms.TryGetComponent(frame.Entity, out var transform))
                         continue;
                     frame.ObservedEpoch = Epoch;
@@ -194,7 +199,7 @@ namespace ProjectLegion.Gameplay
             internal uint SpawnGeneration, ExpectedSpawnGeneration;
             internal long GridGeneration;
             internal float DeltaTime, Diameter;
-            internal bool HasGrid, NavigationEnabled, HistoryGap;
+            internal bool HasGrid, NavigationEnabled, HistoryGap, AllowReentry;
             [ReadOnly] internal SpatialGrid Grid;
             [ReadOnly] internal ComponentLookup<UnitTag> Tags;
             [ReadOnly] internal ComponentLookup<UnitId> Ids;
@@ -212,13 +217,25 @@ namespace ProjectLegion.Gameplay
             public void Execute()
             {
                 var result = new GroupFrame { Epoch = Epoch, Occupants = Occupants, Minimum = double.NaN, DeltaTime = DeltaTime };
+                var previousBatch = Result.Value;
+                bool recovering = AllowReentry && previousBatch.Recovery is
+                    (GroupRecovery.Quarantined or GroupRecovery.AwaitingObservation);
+                bool observedRest = recovering && HasObservedRest(previousBatch);
                 var failure = GroupOutcome.Off;
+                var provenanceFailure = GroupOutcome.Off;
+                ulong provenanceUnit = 0;
                 for (int i = 0; i < Members.Length; i++)
                 {
                     var member = Members[i];
                     var previous = member.Frame;
                     member.Frame = default;
-                    var status = BuildSnapshot(ref member, previous);
+                    var status = BuildSnapshot(ref member, previous, observedRest);
+                    if (provenanceFailure == GroupOutcome.Off &&
+                        status is (GroupOutcome.StaleIdentity or GroupOutcome.StaleEpoch or GroupOutcome.ExternalDiscontinuity))
+                    {
+                        provenanceFailure = status;
+                        provenanceUnit = member.Id;
+                    }
                     Members[i] = member;
                     if (status != GroupOutcome.Off && failure == GroupOutcome.Off)
                     {
@@ -228,13 +245,57 @@ namespace ProjectLegion.Gameplay
                 }
                 if (Occupants > ExperimentalGroupCapacity) failure = GroupOutcome.CapacityExceeded;
                 else if (Occupants != Members.Length) failure = GroupOutcome.IncompleteNeighborhood;
+                else if (AllowReentry && provenanceFailure != GroupOutcome.Off)
+                {
+                    failure = provenanceFailure;
+                    result.FailureA = provenanceUnit;
+                }
+                if (AllowReentry && (provenanceFailure != GroupOutcome.Off ||
+                    failure is GroupOutcome.IncompleteNeighborhood or GroupOutcome.CapacityExceeded ||
+                    previousBatch.Recovery is GroupRecovery.Blocked or GroupRecovery.Rejected))
+                {
+                    result.Recovery = GroupRecovery.Blocked;
+                    if (failure == GroupOutcome.Off) failure = GroupOutcome.MissingHistory;
+                }
+                else if (AllowReentry && failure is (GroupOutcome.KnownCorrectedHistory or GroupOutcome.UnsupportedOwner))
+                    result.Recovery = GroupRecovery.Quarantined;
+                else if (recovering && !observedRest && failure == GroupOutcome.MissingHistory)
+                {
+                    result.Recovery = GroupRecovery.AwaitingObservation;
+                    failure = GroupOutcome.AwaitingFreshObservation;
+                }
                 result.Outcome = failure == GroupOutcome.Off ? ResolveAndValidate(ref result) : failure;
                 if (result.Outcome is GroupOutcome.Applied or GroupOutcome.SafeClipped)
+                {
                     ApplyAll(ref result);
+                    if (observedRest) result.Recovery = GroupRecovery.Accepted;
+                }
+                else if (observedRest && failure == GroupOutcome.Off) result.Recovery = GroupRecovery.Rejected;
                 Result.Value = result;
             }
 
-            private GroupOutcome BuildSnapshot(ref GroupMember member, GroupMemberFrame previous)
+            private bool HasObservedRest(GroupFrame previous)
+            {
+                // The only other position writer in the controlled interval is observed Overlap.
+                // Rest is established by actual samples, not by choosing a fallback velocity.
+                if (previous.Epoch + 1 != Epoch || previous.Writes != 0 || previous.Occupants != Members.Length ||
+                    !(previous.DeltaTime > 0) || !math.isfinite(previous.DeltaTime)) return false;
+                for (int i = 0; i < Members.Length; i++)
+                {
+                    var frame = Members[i].Frame;
+                    if (!frame.HasPosition || frame.Input.Epoch != previous.Epoch || frame.ObservedEpoch != previous.Epoch ||
+                        !frame.Input.Position.Equals(frame.PostApply) || !frame.PostApply.Equals(frame.PostOverlap)) return false;
+                    for (int j = 0; j < i; j++)
+                    {
+                        float2 other = Members[j].Frame.Input.Position;
+                        if (!ValidateExperimentalPairSeparation(frame.Input.Position, other, frame.PostOverlap, other,
+                            Diameter, out _)) return false;
+                    }
+                }
+                return true;
+            }
+
+            private GroupOutcome BuildSnapshot(ref GroupMember member, GroupMemberFrame previous, bool observedRest)
             {
                 Entity entity = member.Seed.Entity;
                 if (SpawnGeneration != ExpectedSpawnGeneration || !Tags.HasComponent(entity) ||
@@ -255,6 +316,16 @@ namespace ProjectLegion.Gameplay
                 };
                 if (!Targets.TryGetComponent(entity, out var target) || !math.all(math.isfinite(frame.Input.Position)))
                     return GroupOutcome.UnsupportedOwner;
+
+                // Even when an owner is temporarily unavailable, establish observer continuity
+                // before considering it eligible for a later recovery.
+                if (AllowReentry && Epoch > 1)
+                {
+                    if (HistoryGap || previous.ObservedEpoch == 0 || previous.ObservedEpoch + 1 != Epoch)
+                        return GroupOutcome.StaleEpoch;
+                    if (!previous.PostOverlap.Equals(frame.Input.Position))
+                        return GroupOutcome.ExternalDiscontinuity;
+                }
 
                 bool hasTarget = Targets.IsComponentEnabled(entity);
                 if (member.Seed.Locked)
@@ -284,6 +355,14 @@ namespace ProjectLegion.Gameplay
                     return GroupOutcome.ExternalDiscontinuity;
                 if (!previous.Correction.Equals(float2.zero))
                     return GroupOutcome.KnownCorrectedHistory;
+                if (observedRest)
+                {
+                    frame.ObservedRestVelocity = true;
+                    frame.Input.Velocity = float2.zero;
+                    frame.ObservedVelocity = float2.zero;
+                    frame.VelocitySource = PairVelocitySource.Observed;
+                    return GroupOutcome.Off;
+                }
                 if (member.ExecutionEpoch + 1 != Epoch || member.ExecutionEpoch == 0)
                     return GroupOutcome.MissingHistory;
                 if (!TryExperimentalPredictionVelocity(member.ExecutionStart, member.ExecutionEnd, frame.Input.Position,

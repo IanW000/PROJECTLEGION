@@ -249,7 +249,19 @@ namespace ProjectLegion.Gameplay.Tests
         }
 
         [Test]
-        public void ExperimentalOrcaGroupRealCommandsAndRoutes()
+        public void ExperimentalOrcaGroupRealCommandsAndRoutes() => RunGroupCommandsAndRoutes(0);
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ExperimentalOrcaGroupReentersAfterRouteReplacement(int replacements) =>
+            RunGroupCommandsAndRoutes(replacements);
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ExperimentalOrcaGroupHistoricalRouteBoundary(int replacements) =>
+            RunGroupCommandsAndRoutes(replacements, true);
+
+        private static void RunGroupCommandsAndRoutes(int replacements, bool traceHistoricalWindow = false)
         {
             using var rig = new Simulation(OpenGrid(20, 20, (_, _) => true), true, local: true, sortSystems: true);
             rig.ConfigureOccupancyOptions(3, 1f / 30f);
@@ -313,7 +325,7 @@ namespace ProjectLegion.Gameplay.Tests
             rig.Step(units);
             var velocity = new float2[count];
             for (int i = 0; i < count; i++) velocity[i] = (rig.Position(units[i]) - startPositions[i]) * 30f;
-            var observer = ConfigureGroup(rig, movement, units, velocity);
+            var observer = ConfigureGroup(rig, movement, units, velocity, reentry: replacements > 0);
             int accepted = 0;
             for (int i = 0; i < 26; i++)
             {
@@ -330,21 +342,387 @@ namespace ProjectLegion.Gameplay.Tests
             }
             Assert.That(accepted, Is.EqualTo(26));
             for (int i = 0; i < count; i++) Assert.That(rig.Position(units[i]).x - startPositions[i].x, Is.GreaterThan(.5f));
-            float2 replacementStart = rig.Position(units[1]);
-            // The test World has no renderer to refresh bounds after the unit moves.
-            manager.SetComponentData(units[1], new WorldRenderBounds
+            var originalNav = System.Array.ConvertAll(units, rig.State);
+            var preOverlap = AddPairObserver(rig, units);
+            ulong interrupted = movement.ExperimentalGroupFrame.Epoch;
+            var replacementRequests = new long[count];
+            for (int i = 1; i <= math.max(1, replacements); i++)
             {
-                Value = new AABB { Center = new float3(replacementStart.x, 0, replacementStart.y), Extents = new float3(.25f) }
+                var before = System.Array.ConvertAll(units, rig.Position);
+                float2 replacementStart = before[i];
+                // The test World has no renderer to refresh bounds after the unit moves.
+                manager.SetComponentData(units[i], new WorldRenderBounds
+                {
+                    Value = new AABB { Center = new float3(replacementStart.x, 0, replacementStart.y), Extents = new float3(.25f) }
+                });
+                SelectAt(selection, replacementStart, false);
+                rig.Command(new float2(2.5f, replacementStart.y));
+                rig.Step(units);
+                CaptureRequests(rig, units, replacementRequests);
+                observer.CompleteForTest();
+                Assert.That(rig.State(units[i]).Command, Is.Not.EqualTo(originalNav[i].Command));
+                Assert.That(movement.ExperimentalGroupFrame.Outcome, Is.EqualTo(GroupOutcome.UnsupportedOwner));
+                Assert.That(movement.ExperimentalGroupFrame.Writes, Is.Zero);
+                Assert.That(preOverlap.Positions, Is.EqualTo(before));
+            }
+            TestContext.WriteLine($"Following batches={accepted}; replacement={movement.ExperimentalGroupFrame.Outcome}");
+            if (replacements == 0) return;
+
+            int rejected = replacements;
+            double minimumApply = double.PositiveInfinity;
+            double minimumOverlap = double.PositiveInfinity;
+            for (int tick = 0; tick < 75; tick++)
+            {
+                var before = System.Array.ConvertAll(units, rig.Position);
+                rig.Step(units);
+                CaptureRequests(rig, units, replacementRequests);
+                observer.CompleteForTest();
+                var frame = movement.ExperimentalGroupFrame;
+                if (frame.Recovery == UnitMovementSystem.GroupRecovery.Accepted)
+                {
+                    Assert.That(frame.Writes, Is.EqualTo(count));
+                    minimumApply = VerifyGroupFrame(movement, count);
+                    minimumOverlap = VerifyGroupOverlap(movement, count);
+                    Assert.That(movement.ExperimentalGroupMemberFrame(0).Input.Velocity, Is.EqualTo(float2.zero));
+                    TestContext.WriteLine($"reentryEpoch={frame.Epoch} latency={frame.Epoch - interrupted} rejectionTicks={rejected}");
+                    for (int i = 1; i <= replacements; i++)
+                    {
+                        var nav = rig.State(units[i]);
+                        var member = movement.ExperimentalGroupMemberFrame(i);
+                        Assert.That(rig.Navigation.OwnsRoute(nav), Is.True);
+                        Assert.That(nav.Command, Is.Not.EqualTo(originalNav[i].Command));
+                        Assert.That(nav.TargetVersion, Is.Not.EqualTo(originalNav[i].TargetVersion));
+                        Assert.That((nav.Slot, nav.SlotVersion), Is.Not.EqualTo((originalNav[i].Slot, originalNav[i].SlotVersion)));
+                        Assert.That(replacementRequests[i], Is.Not.Zero);
+                        Assert.That(member.NavigationCommand, Is.EqualTo(nav.Command));
+                        Assert.That(member.Input.PreferredVelocity.x, Is.LessThan(0));
+                        Assert.That(member.Input.Velocity, Is.EqualTo(float2.zero));
+                        Assert.That(member.ObservedRestVelocity, Is.True);
+                        TestContext.WriteLine($"replacement unit={i} request={replacementRequests[i]} command={nav.Command} target={nav.TargetVersion} route={nav.Slot}/{nav.SlotVersion}");
+                    }
+                    var resumedAt = System.Array.ConvertAll(units, rig.Position);
+                    // Measure movement on the newly attached segment before the original
+                    // C2 eligibility boundary near the next waypoint can intervene.
+                    bool sawRejection = false;
+                    for (int progressTick = 0; progressTick < (traceHistoricalWindow ? 20 : 12); progressTick++)
+                    {
+                        var beforeProgress = System.Array.ConvertAll(units, rig.Position);
+                        rig.Step(units);
+                        observer.CompleteForTest();
+                        if (traceHistoricalWindow && movement.ExperimentalGroupFrame.Writes != count)
+                        {
+                            var rejectedBatch = movement.ExperimentalGroupFrame;
+                            if (!sawRejection)
+                            {
+                                Assert.That(rejectedBatch.Outcome, Is.EqualTo(GroupOutcome.UnsupportedOwner));
+                                var excluded = rig.State(units[replacements]);
+                                Assert.That(excluded.Status, Is.EqualTo(NavigationMoveStatus.FinalApproach));
+                                Assert.That(rig.Navigation.OwnsRoute(excluded), Is.True);
+                                Assert.That(math.distance(excluded.Steering, beforeProgress[replacements]), Is.GreaterThan(.03125f));
+                            }
+                            sawRejection = true;
+                            Assert.That(rejectedBatch.Writes, Is.Zero);
+                            Assert.That(preOverlap.Positions, Is.EqualTo(beforeProgress));
+                            TestContext.WriteLine($"historical step={progressTick + 1} epoch={rejectedBatch.Epoch} status={rejectedBatch.Outcome}/{rejectedBatch.Recovery} failedId={rejectedBatch.FailureA}");
+                            for (int i = 0; i < count; i++)
+                            {
+                                var nav = rig.State(units[i]);
+                                var entry = movement.ExperimentalGroupMemberFrame(i);
+                                float speed = manager.GetComponentData<UnitStats>(units[i]).MovementSpeed;
+                                TestContext.WriteLine($"entity={units[i]} id={entry.Input.Id} nav={nav.Status} cursor={nav.Cursor}/{nav.Count} owner={nav.Owner}/{entry.Owner} command={nav.Command}/{entry.CommandVersion} target={nav.TargetVersion} route={nav.Slot}/{nav.SlotVersion} request={nav.RequestId} owns={rig.Navigation.OwnsRoute(nav)} distance={math.distance(nav.Steering, beforeProgress[i]):R} limit={speed / 30:R} start={beforeProgress[i]} apply={entry.Applied} overlap={entry.Correction} observed={entry.ObservedEpoch} velocity={entry.VelocitySource} solved={entry.AttemptedSolve} progress={math.distance(resumedAt[i], rig.Position(units[i])):R}");
+                            }
+                            continue;
+                        }
+                        Assert.That(movement.ExperimentalGroupFrame.Writes, Is.EqualTo(count));
+                        minimumApply = math.min(minimumApply, VerifyGroupFrame(movement, count));
+                        minimumOverlap = math.min(minimumOverlap, VerifyGroupOverlap(movement, count));
+                    }
+                    if (traceHistoricalWindow) Assert.That(sawRejection, Is.True, "Historical 20-step boundary did not reproduce.");
+                    for (int i = 0; i < count; i++)
+                    {
+                        float progress = (rig.Position(units[i]).x - resumedAt[i].x) * (i > 0 && i <= replacements ? -1 : 1);
+                        Assert.That(progress, Is.GreaterThan(.3f));
+                        TestContext.WriteLine($"unit={i} progress={progress:F5} arrival={rig.State(units[i]).Status}");
+                    }
+                    TestContext.WriteLine($"applyMin={minimumApply:F9} overlapMin={minimumOverlap:F9}");
+                    return;
+                }
+                rejected++;
+                Assert.That(frame.Writes, Is.Zero);
+                Assert.That(preOverlap.Positions, Is.EqualTo(before));
+                System.Threading.Thread.Sleep(1);
+            }
+            Assert.Fail($"No route recovery inside 75 steps: {movement.ExperimentalGroupFrame.Outcome}/{movement.ExperimentalGroupFrame.Recovery}.");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ExperimentalOrcaGroupDynamicSpawnBoundary(bool overlaps)
+        {
+            using var rig = NewPairWorld(false, out var movement);
+            rig.ConfigureOccupancyOptions(2, 1f / 30f);
+            var manager = rig.Manager;
+            Entity prefab = rig.Add(float2.zero);
+            manager.AddComponent<Prefab>(prefab);
+            var units = AddDynamicGroupUnits(rig);
+            var observer = ConfigureGroup(rig, movement, units, new float2[3], reentry: true);
+            var preOverlap = AddPairObserver(rig, units);
+            ObserveDynamicGroupApproach(rig, movement, observer, units);
+
+            var before = System.Array.ConvertAll(units, rig.Position);
+            var spawn = manager.CreateEntity(typeof(UnitSpawnRequest));
+            manager.SetComponentData(spawn, new UnitSpawnRequest
+            {
+                Prefab = prefab, Count = 1, Spacing = 1,
+                Origin = new float3(before[0].x + (overlaps ? .45f : 1.2f), 0, before[0].y)
             });
-            ulong replacedCommand = rig.State(units[1]).Command;
-            SelectAt(selection, replacementStart, false);
-            rig.Command(new float2(2.5f, replacementStart.y));
+            using var query = manager.CreateEntityQuery(ComponentType.ReadOnly<UnitTag>());
             rig.Step(units);
             observer.CompleteForTest();
-            Assert.That(rig.State(units[1]).Command, Is.Not.EqualTo(replacedCommand));
-            Assert.That(movement.ExperimentalGroupFrame.Outcome, Is.EqualTo(GroupOutcome.UnsupportedOwner));
-            Assert.That(movement.ExperimentalGroupFrame.Writes, Is.Zero);
-            TestContext.WriteLine($"Following batches={accepted}; replacement={movement.ExperimentalGroupFrame.Outcome}");
+            using var occupants = query.ToEntityArray(Allocator.Temp);
+            Assert.That(occupants.Length, Is.EqualTo(4));
+            Entity entrant = Entity.Null;
+            foreach (Entity occupant in occupants)
+                if (System.Array.IndexOf(units, occupant) < 0) entrant = occupant;
+            Assert.That(entrant, Is.Not.EqualTo(Entity.Null));
+            Assert.That(manager.IsComponentEnabled<UnitMoveTarget>(entrant), Is.False);
+            Assert.That(preOverlap.Positions, Is.EqualTo(before));
+            var batch = movement.ExperimentalGroupFrame;
+            Assert.That(batch.Outcome, Is.EqualTo(GroupOutcome.IncompleteNeighborhood));
+            Assert.That(batch.Writes, Is.Zero);
+            Assert.That(batch.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Blocked));
+            Assert.That(math.length(movement.ExperimentalGroupMemberFrame(0).Correction),
+                overlaps ? Is.GreaterThan(.01f) : Is.EqualTo(0f));
+            for (int i = 1; i < units.Length; i++)
+                Assert.That(movement.ExperimentalGroupMemberFrame(i).Correction, Is.EqualTo(float2.zero));
+            LogDynamicBoundary(movement, "spawn");
+
+            manager.DestroyEntity(entrant);
+            for (int tick = 0; tick < 4; tick++)
+            {
+                before = System.Array.ConvertAll(units, rig.Position);
+                rig.Step(units);
+                observer.CompleteForTest();
+                batch = movement.ExperimentalGroupFrame;
+                Assert.That(batch.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Blocked));
+                Assert.That(batch.Writes, Is.Zero);
+                Assert.That(preOverlap.Positions, Is.EqualTo(before));
+                for (int i = 0; i < units.Length; i++)
+                    Assert.That(movement.ExperimentalGroupMemberFrame(i).AttemptedSolve, Is.False);
+                LogDynamicBoundary(movement, "after-entrant-removed");
+                if (overlaps && tick == 0) Assert.That(batch.Outcome, Is.EqualTo(GroupOutcome.KnownCorrectedHistory));
+            }
+        }
+
+        [TestCase("external")]
+        [TestCase("disabled-owner")]
+        public void ExperimentalOrcaGroupMixedVelocityEvidence(string variant)
+        {
+            using var rig = NewPairWorld(false, out var movement);
+            var units = AddDynamicGroupUnits(rig);
+            var observer = ConfigureGroup(rig, movement, units, new float2[3], reentry: true);
+            var preOverlap = AddPairObserver(rig, units);
+            ObserveDynamicGroupApproach(rig, movement, observer, units);
+            if (variant == "external")
+                MoveGroupTestUnit(rig, units[1], rig.Position(units[1]) + new float2(.01f, 0));
+            else rig.Manager.SetComponentEnabled<UnitMoveTarget>(units[1], false);
+            var before = System.Array.ConvertAll(units, rig.Position);
+            rig.Step(units);
+            observer.CompleteForTest();
+            var batch = movement.ExperimentalGroupFrame;
+            Assert.That(batch.Outcome, Is.EqualTo(variant == "external" ?
+                GroupOutcome.ExternalDiscontinuity : GroupOutcome.UnsupportedOwner));
+            Assert.That(batch.Writes, Is.Zero);
+            Assert.That(preOverlap.Positions, Is.EqualTo(before));
+            Assert.That(movement.ExperimentalGroupMemberFrame(0).VelocitySource,
+                Is.Not.EqualTo(UnitMovementSystem.PairVelocitySource.Unavailable));
+            Assert.That(movement.ExperimentalGroupMemberFrame(1).VelocitySource,
+                Is.EqualTo(UnitMovementSystem.PairVelocitySource.Unavailable));
+            for (int i = 0; i < units.Length; i++)
+                Assert.That(movement.ExperimentalGroupMemberFrame(i).AttemptedSolve, Is.False);
+            LogDynamicBoundary(movement, variant);
+
+            if (variant == "disabled-owner")
+                rig.Manager.SetComponentEnabled<UnitMoveTarget>(units[1], true);
+            rig.Step(units);
+            observer.CompleteForTest();
+            batch = movement.ExperimentalGroupFrame;
+            if (variant == "external")
+            {
+                Assert.That(batch.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Blocked));
+                Assert.That(batch.Writes, Is.Zero);
+                Assert.That(preOverlap.Positions, Is.EqualTo(before));
+            }
+            else
+            {
+                Assert.That(batch.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Accepted));
+                Assert.That(batch.Writes, Is.EqualTo(units.Length));
+                for (int i = 0; i < units.Length; i++)
+                    Assert.That(movement.ExperimentalGroupMemberFrame(i).ObservedRestVelocity, Is.True);
+                VerifyGroupFrame(movement, units.Length);
+                VerifyGroupOverlap(movement, units.Length);
+            }
+            LogDynamicBoundary(movement, "next-tick");
+        }
+
+        private static Entity[] AddDynamicGroupUnits(Simulation rig)
+        {
+            var units = new Entity[3];
+            for (int i = 0; i < units.Length; i++)
+            {
+                float y = 3 + 2 * i;
+                units[i] = AddCommanded(rig, new float2(3, y), new float2(15, y));
+                // Keep fixture identities disjoint from the production spawn serial.
+                rig.Manager.SetComponentData(units[i], new UnitId { Value = (ulong)(100 + i) });
+            }
+            return units;
+        }
+
+        private static void ObserveDynamicGroupApproach(Simulation rig, UnitMovementSystem movement,
+            ExperimentalGroupPostOverlapObserver observer, Entity[] units)
+        {
+            double minimum = double.PositiveInfinity;
+            for (int tick = 0; tick < 12; tick++)
+            {
+                rig.Step(units);
+                observer.CompleteForTest();
+                Assert.That(movement.ExperimentalGroupFrame.Writes, Is.EqualTo(units.Length));
+                minimum = math.min(minimum, VerifyGroupFrame(movement, units.Length));
+                VerifyGroupOverlap(movement, units.Length);
+                for (int i = 0; i < units.Length; i++)
+                    Assert.That(movement.ExperimentalGroupMemberFrame(i).Correction, Is.EqualTo(float2.zero));
+            }
+            TestContext.WriteLine($"baseline active=12 applyMin={minimum:F9} progressA={rig.Position(units[0]).x - 3:R}");
+        }
+
+        private static void LogDynamicBoundary(UnitMovementSystem movement, string phase)
+        {
+            var batch = movement.ExperimentalGroupFrame;
+            TestContext.WriteLine($"phase={phase} epoch={batch.Epoch} outcome={batch.Outcome}/{batch.Recovery} occupants={batch.Occupants} writes={batch.Writes} legacyFallback=false");
+            for (int i = 0; i < 3; i++)
+            {
+                var member = movement.ExperimentalGroupMemberFrame(i);
+                TestContext.WriteLine($"entity={member.Entity} id={member.Input.Id} command={member.CommandVersion}/{member.NavigationCommand} target={member.TargetVersion} route={member.RouteSlot}/{member.RouteVersion} owner={member.Owner} history={member.VelocitySource} observed={member.ObservedEpoch} start={member.Input.Position} apply={member.PostApply} overlap={member.PostOverlap} correction={member.Correction}");
+            }
+        }
+
+        [TestCase("both")]
+        [TestCase("locked")]
+        [TestCase("external")]
+        [TestCase("stale")]
+        [TestCase("identity")]
+        [TestCase("command")]
+        [TestCase("stop-corrected")]
+        public void ExperimentalOrcaGroupControlledOverlapReentry(string variant)
+        {
+            using var rig = NewPairWorld(false, out var movement);
+            bool locked = variant == "locked";
+            var units = new[]
+            {
+                AddCommanded(rig, new float2(1.125f, 5.5f), new float2(12, 5.5f)),
+                locked ? rig.Add(new float2(1.5f, 5.5f)) : AddCommanded(rig, new float2(1.5f, 5.5f), new float2(13, 5.5f)),
+                AddCommanded(rig, new float2(3, 8.5f), new float2(14, 8.5f))
+            };
+            // A small correction speed makes consecutive real Overlap samples observable.
+            var settings = OverlapResolutionSettings.Default;
+            settings.CorrectionStrength = 1;
+            settings.MaxCorrectionSpeed = .9375f;
+            rig.TestWorld.GetExistingSystemManaged<UnitOverlapResolutionSystem>().Configure(settings);
+            var observer = ConfigureGroup(rig, movement, units, new float2[3], locked ? 1 : -1, reentry: true);
+            var preOverlap = AddPairObserver(rig, units);
+            uint commandBefore = rig.Manager.GetComponentData<UnitArrivalState>(units[2]).CommandVersion;
+            int corrections = 0;
+            int quarantine = 0;
+            for (int tick = 0; tick < 30; tick++)
+            {
+                var before = System.Array.ConvertAll(units, rig.Position);
+                rig.Step(units);
+                observer.CompleteForTest();
+                var result = movement.ExperimentalGroupFrame;
+                var a = movement.ExperimentalGroupMemberFrame(0);
+                var b = movement.ExperimentalGroupMemberFrame(1);
+                if (variant == "stop-corrected" && tick == 0)
+                {
+                    Assert.That(a.Correction, Is.Not.EqualTo(float2.zero));
+                    rig.Manager.SetComponentEnabled<UnitMoveTarget>(units[0], false);
+                }
+                if (tick == 0 && variant == "command")
+                {
+                    float2 position = rig.Position(units[2]);
+                    rig.Manager.AddComponentData(units[2], new WorldRenderBounds
+                    {
+                        Value = new AABB { Center = new float3(position.x, 0, position.y), Extents = new float3(.25f) }
+                    });
+                    var selection = rig.TestWorld.GetOrCreateSystemManaged<UnitSelectionSystem>();
+                    SelectAt(selection, position, false);
+                    rig.Command(new float2(15, position.y));
+                }
+                if (tick == 1 && variant is "external" or "stale" or "identity")
+                {
+                    Assert.That(result.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Quarantined));
+                    if (variant == "external") MoveGroupTestUnit(rig, units[2], rig.Position(units[2]) + new float2(.01f, 0));
+                    if (variant == "stale") observer.Enabled = false;
+                    if (variant == "identity")
+                    {
+                        rig.Manager.DestroyEntity(units[2]);
+                        units[2] = AddCommanded(rig, new float2(3, 8.5f), new float2(14, 8.5f));
+                        preOverlap.Units = units;
+                    }
+                }
+                if (locked)
+                {
+                    Assert.That(b.Applied, Is.EqualTo(float2.zero));
+                    Assert.That(rig.Position(units[1]), Is.EqualTo(new float2(1.5f, 5.5f)));
+                }
+                if (result.Recovery == UnitMovementSystem.GroupRecovery.Accepted)
+                {
+                    Assert.That(variant, Is.EqualTo("both").Or.EqualTo("locked").Or.EqualTo("command"));
+                    Assert.That(corrections, Is.GreaterThan(1));
+                    Assert.That(quarantine, Is.GreaterThan(1));
+                    Assert.That(a.Input.Velocity, Is.EqualTo(float2.zero));
+                    Assert.That(a.ObservedRestVelocity, Is.True);
+                    if (variant == "command")
+                        Assert.That(movement.ExperimentalGroupMemberFrame(2).CommandVersion, Is.Not.EqualTo(commandBefore));
+                    Assert.That(movement.ExperimentalGroupMemberFrame(2).Applied, Is.Not.EqualTo(float2.zero));
+                    Assert.That(result.Writes, Is.EqualTo(locked ? 2 : 3));
+                    VerifyGroupFrame(movement, 3);
+                    VerifyGroupOverlap(movement, 3);
+                    TestContext.WriteLine($"reentry={result.Epoch} correctionTicks={corrections} quarantined={quarantine} bytes={UnitMovementSystem.ExperimentalGroupPayloadBytes(3)}");
+                    return;
+                }
+                Assert.That(result.Writes, Is.Zero);
+                Assert.That(preOverlap.Positions, Is.EqualTo(before));
+                if (!a.Correction.Equals(float2.zero))
+                {
+                    corrections++;
+                    if (locked) Assert.That(b.Correction, Is.EqualTo(float2.zero));
+                    else Assert.That(b.Correction, Is.Not.EqualTo(float2.zero));
+                }
+                if (result.Recovery == UnitMovementSystem.GroupRecovery.Quarantined) quarantine++;
+                if (variant == "stop-corrected" && tick > 0)
+                {
+                    Assert.That(result.Outcome, Is.EqualTo(GroupOutcome.UnsupportedOwner));
+                    Assert.That(result.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Quarantined));
+                    Assert.That(a.Correction, Is.EqualTo(float2.zero));
+                    Assert.That(a.PostOverlap, Is.EqualTo(before[0]));
+                }
+                if (tick == 2 && variant == "stale") observer.Enabled = true;
+                if ((variant is "external" or "identity" && tick == 2) || (variant == "stale" && tick == 3))
+                {
+                    var expected = variant == "external" ? GroupOutcome.ExternalDiscontinuity :
+                        variant == "identity" ? GroupOutcome.StaleIdentity : GroupOutcome.StaleEpoch;
+                    Assert.That(result.Outcome, Is.EqualTo(expected));
+                    Assert.That(result.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Blocked));
+                }
+                TestContext.WriteLine($"epoch={result.Epoch} outcome={result.Outcome}/{result.Recovery} writes={result.Writes} corrections={a.Correction}/{b.Correction}");
+                if (variant == "stop-corrected" && tick == 15) return;
+                if (tick >= 4 && variant is "external" or "stale" or "identity")
+                {
+                    Assert.That(result.Recovery, Is.EqualTo(UnitMovementSystem.GroupRecovery.Blocked));
+                    return;
+                }
+            }
+            Assert.Fail($"No clean recovery observation: {movement.ExperimentalGroupFrame.Outcome}/{movement.ExperimentalGroupFrame.Recovery}.");
         }
 
         [Test]
@@ -369,7 +747,7 @@ namespace ProjectLegion.Gameplay.Tests
         }
 
         private static ExperimentalGroupPostOverlapObserver ConfigureGroup(Simulation rig, UnitMovementSystem movement,
-            Entity[] units, float2[] velocities, int locked = -1, int missing = -1)
+            Entity[] units, float2[] velocities, int locked = -1, int missing = -1, bool reentry = false)
         {
             var seeds = new UnitMovementSystem.GroupSeed[units.Length];
             for (int i = 0; i < units.Length; i++)
@@ -377,7 +755,7 @@ namespace ProjectLegion.Gameplay.Tests
                 {
                     Entity = units[i], Velocity = velocities[i], Locked = i == locked, HasVelocity = i != missing
                 };
-            movement.ConfigureExperimentalGroup(seeds);
+            movement.ConfigureExperimentalGroup(seeds, reentry);
             var observer = rig.TestWorld.CreateSystemManaged<ExperimentalGroupPostOverlapObserver>();
             var group = rig.TestWorld.GetExistingSystemManaged<SimulationSystemGroup>();
             group.AddSystemToUpdateList(observer);
@@ -426,6 +804,23 @@ namespace ProjectLegion.Gameplay.Tests
                 var a = movement.ExperimentalGroupMemberFrame(i);
                 TestContext.WriteLine($"id={a.Input.Id} entity={a.Entity} spawn={a.SpawnGeneration} owner={a.Owner} cmd={a.CommandVersion}/{a.NavigationCommand} target={a.TargetVersion} slot={a.RouteSlot}/{a.RouteVersion} req={a.Request} grid={a.GridGeneration} history={a.VelocitySource} preferred={a.Input.PreferredVelocity} actual={a.ObservedVelocity} prediction={a.Input.Velocity} resolved={a.Resolved} start={a.Input.Position} candidate={a.Candidate} applied={a.Applied} end={a.PostApply} postOverlap={a.PostOverlap} correction={a.Correction} observation={a.ObservedEpoch} neighbors={a.NeighborCount} constraints={a.ConstraintCount} solver={a.SolverStatus}");
             }
+            return min;
+        }
+
+        private static double VerifyGroupOverlap(UnitMovementSystem movement, int count)
+        {
+            double min = double.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var a = movement.ExperimentalGroupMemberFrame(i);
+                Assert.That(a.ObservedEpoch, Is.EqualTo(movement.ExperimentalGroupFrame.Epoch));
+                for (int j = i + 1; j < count; j++)
+                {
+                    var b = movement.ExperimentalGroupMemberFrame(j);
+                    min = math.min(min, GroupReferenceDistance(a.PostApply, b.PostApply, a.PostOverlap, b.PostOverlap));
+                }
+            }
+            Assert.That(min, Is.GreaterThanOrEqualTo(.69998));
             return min;
         }
 
