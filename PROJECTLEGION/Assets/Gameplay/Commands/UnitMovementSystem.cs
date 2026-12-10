@@ -38,6 +38,7 @@ namespace ProjectLegion.Gameplay
         protected override void OnDestroy()
         {
             Dependency.Complete();
+            DisposeExperimentalPair();
             _emptyGrid.Dispose();
         }
 
@@ -46,7 +47,10 @@ namespace ProjectLegion.Gameplay
             CalculatedAvoidance = false;
             float deltaTime = SystemAPI.Time.DeltaTime;
             if (!(deltaTime > 0f) || !math.isfinite(deltaTime))
+            {
+                if (_pairState.IsCreated) _pairHistoryGap = true;
                 return;
+            }
 
             bool manageArrival = World.GetExistingSystemManaged<UnitArrivalSystem>() is { Managing: true };
             bool navigationEnabled = World.GetExistingSystemManaged<UnitNavigationSystem>() is { NavigationEnabled: true };
@@ -89,7 +93,7 @@ namespace ProjectLegion.Gameplay
 
             bool useOccupancy = navigationEnabled && hasGrid;
             var applyInput = useOccupancy ? JobHandle.CombineDependencies(Dependency, snapshot.Build) : Dependency;
-            Dependency = new MoveUnitsJob
+            var apply = new MoveUnitsJob
             {
                 Grid = useOccupancy ? snapshot.Grid : new SpatialGrid(_emptyGrid.AsReadOnly(), 1f),
                 HasGrid = useOccupancy,
@@ -111,7 +115,10 @@ namespace ProjectLegion.Gameplay
                 Now = SystemAPI.Time.ElapsedTime,
                 ProgressFraction = detector?.Settings.ProgressFraction ?? StuckDetectionSettings.Default.ProgressFraction,
                 DeltaTime = deltaTime
-            }.ScheduleParallel(_movingUnits, applyInput);
+            };
+            Dependency = _pairState.IsCreated
+                ? ScheduleExperimentalPair(apply, snapshot, hasGrid, applyInput)
+                : apply.ScheduleParallel(_movingUnits, applyInput);
             if (useOccupancy) snapshot.RegisterReader(Dependency);
         }
 
@@ -441,7 +448,7 @@ namespace ProjectLegion.Gameplay
                 return allowed;
             }
 
-            private void Turn(ref LocalTransform transform, float2 direction)
+            internal void Turn(ref LocalTransform transform, float2 direction)
             {
                 float3 forward = math.forward(transform.Rotation);
                 float currentYaw = math.atan2(forward.x, forward.z);
