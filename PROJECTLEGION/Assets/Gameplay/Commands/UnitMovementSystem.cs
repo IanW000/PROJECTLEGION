@@ -39,6 +39,7 @@ namespace ProjectLegion.Gameplay
         {
             Dependency.Complete();
             DisposeExperimentalPair();
+            DisposeExperimentalGroup();
             _emptyGrid.Dispose();
         }
 
@@ -49,6 +50,7 @@ namespace ProjectLegion.Gameplay
             if (!(deltaTime > 0f) || !math.isfinite(deltaTime))
             {
                 if (_pairState.IsCreated) _pairHistoryGap = true;
+                if (_groupMembers.IsCreated) _groupHistoryGap = true;
                 return;
             }
 
@@ -118,7 +120,9 @@ namespace ProjectLegion.Gameplay
             };
             Dependency = _pairState.IsCreated
                 ? ScheduleExperimentalPair(apply, snapshot, hasGrid, applyInput)
-                : apply.ScheduleParallel(_movingUnits, applyInput);
+                : _groupMembers.IsCreated
+                    ? ScheduleExperimentalGroup(apply, hasGrid, applyInput)
+                    : apply.ScheduleParallel(_movingUnits, applyInput);
             if (useOccupancy) snapshot.RegisterReader(Dependency);
         }
 

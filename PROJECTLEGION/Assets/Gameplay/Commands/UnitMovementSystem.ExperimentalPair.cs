@@ -68,7 +68,7 @@ namespace ProjectLegion.Gameplay
         internal void ConfigureExperimentalPair(Entity a, Entity b, float2 velocityA, float2 velocityB, bool hasVelocity,
             bool allowLegacyFallback = true, bool observeOverlap = false)
         {
-            if (_pairState.IsCreated || a == Entity.Null || b == Entity.Null || a == b)
+            if (_pairState.IsCreated || _groupMembers.IsCreated || a == Entity.Null || b == Entity.Null || a == b)
                 throw new System.InvalidOperationException("Configure one experimental pair per World.");
             _pairA = a;
             _pairB = b;
