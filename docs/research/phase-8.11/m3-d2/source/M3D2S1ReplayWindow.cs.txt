@@ -1,0 +1,194 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+internal sealed class M3D2S1ReplayWindow : EditorWindow
+{
+    private const double Threshold = .7 - 2e-5;
+    private static readonly string[] Files = {"legacy-steps.csv","pure-steps.csv","coordinated-steps.csv"};
+    private static readonly string[] Titles = {"Legacy: Progress, unsafe","Pure ORCA: Safe, stalled","Passing Intent + ORCA: Safe passage"};
+    private static readonly Color Raw = new Color(.93f,.76f,.35f), Adjusted = new Color(.32f,.82f,.96f),
+        Resolved = new Color(.46f,.89f,.54f), Unsafe = new Color(1f,.33f,.33f);
+    private Panel[] _panels;
+    private string _error;
+    private int _tick;
+    private bool _playing, _arrows = true;
+    private double _started;
+    private int _from;
+
+    private sealed class Panel
+    {
+        internal Frame[] Frames;
+        internal int FirstUnsafe;
+    }
+
+    private struct Frame
+    {
+        internal Vector2 StartA, StartB, EndA, EndB, RawA, RawB, AdjustedA, AdjustedB, ResolvedA, ResolvedB;
+        internal string Passing;
+        internal float ProgressA, ProgressB;
+        internal double Separation;
+    }
+
+    [MenuItem("Tools/Research/M3-D2 S1 Evidence Replay")]
+    private static void Open()
+    {
+        var window = GetWindow<M3D2S1ReplayWindow>("S1 evidence replay");
+        window.minSize = new Vector2(760,640);
+        window.Load(Path.GetFullPath(Path.Combine(Application.dataPath, "../../../M3D2-0c9bf6a")));
+    }
+
+    public static bool ValidateArchive(string folder)
+    {
+        var panels=Read(folder);
+        return panels[0].FirstUnsafe==36&&panels[1].FirstUnsafe==0&&panels[2].FirstUnsafe==0&&
+            panels[2].Frames[0].Passing=="Active"&&panels[2].Frames[61].Passing=="Crossed"&&
+            panels[2].Frames[78].ProgressA>=2.5f&&panels[2].Frames[78].ProgressB>=2.5f;
+    }
+
+    private static Panel[] Read(string folder)
+    {
+        var panels=new Panel[Files.Length];
+        for(int mode=0;mode<Files.Length;mode++)
+        {
+            string[] lines=File.ReadAllLines(Path.Combine(folder,Files[mode]));
+            if(lines.Length!=181) throw new InvalidDataException("Expected 180 ticks in "+Files[mode]);
+            var columns=new Dictionary<string,int>(StringComparer.Ordinal);
+            var head=lines[0].Split(',');
+            for(int j=0;j<head.Length;j++) columns.Add(head[j],j);
+            var panel=new Panel{Frames=new Frame[180]};
+            for(int i=0;i<180;i++)
+            {
+                var row=lines[i+1].Split(',');
+                float Number(string k)=>float.Parse(row[columns[k]],CultureInfo.InvariantCulture);
+                Vector2 Vector(string k)=>new Vector2(Number(k+"x"),Number(k+"y"));
+                Vector2 Agent(string k,char agent)=>Vector(k+agent);
+                if(Number("step")!=i+1) throw new InvalidDataException("Nonsequential tick");
+                double separation=Math.Min(double.Parse(row[columns["minApply"]],CultureInfo.InvariantCulture),
+                    double.Parse(row[columns["minOverlap"]],CultureInfo.InvariantCulture));
+                if(separation<Threshold&&panel.FirstUnsafe==0) panel.FirstUnsafe=i+1;
+                panel.Frames[i]=new Frame
+                {
+                    StartA=Agent("start",'A'),StartB=Agent("start",'B'),EndA=Agent("end",'A'),EndB=Agent("end",'B'),
+                    RawA=Agent("preferred",'A'),RawB=Agent("preferred",'B'),
+                    AdjustedA=Agent("adjusted",'A'),AdjustedB=Agent("adjusted",'B'),
+                    ResolvedA=Agent("resolved",'A'),ResolvedB=Agent("resolved",'B'),
+                    ProgressA=Number("progressA"),ProgressB=Number("progressB"),Separation=separation,
+                    Passing=row[columns["passing"]]
+                };
+            }
+            panels[mode]=panel;
+        }
+        return panels;
+    }
+
+    private void Load(string folder)
+    {
+        try{_panels=Read(folder);_error=null;_tick=0;_playing=false;}
+        catch(Exception e){_error=e.Message;}
+        Repaint();
+    }
+
+    private void Update()
+    {
+        if(!_playing) return;
+        // Archived source: 30 Hz. Display at quarter speed for a 24-second pass.
+        _tick=Math.Min(180,_from+(int)((EditorApplication.timeSinceStartup-_started)*7.5));
+        if(_tick==180)_playing=false;
+        Repaint();
+    }
+
+    private void OnGUI()
+    {
+        EditorGUILayout.LabelField("S1 • Replayed ECS test evidence",EditorStyles.boldLabel);
+        EditorGUILayout.BeginHorizontal();
+        if(GUILayout.Button("Load CSV folder",GUILayout.Width(120)))
+        {
+            string folder=EditorUtility.OpenFolderPanel("Select D2 evidence folder","","");
+            if(!string.IsNullOrEmpty(folder))Load(folder);
+        }
+        if(GUILayout.Button(_playing?"Pause":"Play ¼×",GUILayout.Width(90)))
+        {
+            _playing=!_playing&&_panels!=null;
+            if(_playing){if(_tick==180)_tick=0;_from=_tick;_started=EditorApplication.timeSinceStartup;}
+        }
+        if(GUILayout.Button("Reset",GUILayout.Width(56))){_tick=0;_playing=false;}
+        _arrows=GUILayout.Toggle(_arrows,"Velocity arrows",GUILayout.Width(108));
+        EditorGUILayout.EndHorizontal();
+        int chosen=EditorGUILayout.IntSlider("Tick @ 30 Hz",_tick,0,180);
+        if(chosen!=_tick){_playing=false;_tick=chosen;}
+        EditorGUILayout.LabelField("Safe ≥0.70 m within 0.00002 m • Passage ≥2.50 m each • Arrows at pre-Apply poses");
+        Color original=GUI.contentColor;
+        EditorGUILayout.BeginHorizontal();
+        GUI.contentColor=Raw;GUILayout.Label("Raw preferred");
+        GUI.contentColor=Adjusted;GUILayout.Label("Adjusted preferred");
+        GUI.contentColor=Resolved;GUILayout.Label("ORCA resolved");
+        GUI.contentColor=original;
+        EditorGUILayout.EndHorizontal();
+        if(_error!=null)EditorGUILayout.HelpBox(_error,MessageType.Warning);
+        if(_panels==null)return;
+        float height=Mathf.Max(140,(position.height-122)/3);
+        for(int mode=0;mode<3;mode++)
+        {
+            Rect rect=GUILayoutUtility.GetRect(position.width-14,height);
+            var panel=_panels[mode];
+            var frame=panel.Frames[Mathf.Max(0,_tick-1)];
+            bool unsafeTick=_tick>0&&frame.Separation<Threshold;
+            bool passed=_tick>0&&frame.ProgressA>=2.5f&&frame.ProgressB>=2.5f;
+            string state=unsafeTick?"UNSAFE NOW":panel.FirstUnsafe>0&&_tick>=panel.FirstUnsafe
+                ?$"Unsafe at {panel.FirstUnsafe}":passed?"Passage reached":"Safe so far";
+            EditorGUI.DrawRect(rect,new Color(.10f,.14f,.19f));
+            GUI.Label(new Rect(rect.x+10,rect.y+4,rect.width-20,20),Titles[mode],EditorStyles.boldLabel);
+            string detail=_tick==0?"Ready":
+                $"{state}  ·  A {frame.ProgressA:F2} m / B {frame.ProgressB:F2} m  ·  Tick min {frame.Separation:F3} m";
+            if(mode==2&&_tick>0)detail+="  ·  "+(frame.Passing=="Active"?"Passing active":"Passing released");
+            GUI.contentColor=unsafeTick||panel.FirstUnsafe>0&&_tick>=panel.FirstUnsafe?Unsafe:original;
+            GUI.Label(new Rect(rect.x+10,rect.y+25,rect.width-20,20),detail);
+            GUI.contentColor=original;
+            if(Event.current.type!=EventType.Repaint) continue;
+            float scale=Mathf.Min((rect.width-28)/11.4f,(rect.height-53)/3f);
+            Vector2 origin=new Vector2(rect.center.x,rect.y+48+(rect.height-53)*.5f);
+            Vector2 Map(Vector2 v)=>origin+new Vector2(v.x-5.5f,6.5f-v.y)*scale;
+            Vector2 a=Map(_tick==0?frame.StartA:frame.EndA),b=Map(_tick==0?frame.StartB:frame.EndB);
+            Handles.BeginGUI();
+            Color old=Handles.color;
+            Handles.color=new Color(.30f,.34f,.42f);
+            Handles.DrawLine(Map(new Vector2(.1f,6.5f)),Map(new Vector2(10.9f,6.5f)));
+            Arrow(Map(new Vector2(3.35f,7.55f)),Map(new Vector2(4.15f,7.55f)),Color.gray);
+            Arrow(Map(new Vector2(7.65f,7.55f)),Map(new Vector2(6.85f,7.55f)),Color.gray);
+            Disc(a,scale*.35f,new Color(.35f,.71f,1f),unsafeTick);
+            Disc(b,scale*.35f,new Color(1f,.62f,.40f),unsafeTick);
+            if(_arrows&&_tick>0)
+            {
+                Vector2 preA=Map(frame.StartA),preB=Map(frame.StartB);
+                Vector2 Display(Vector2 v)=>new Vector2(v.x,-v.y)*scale*.75f;
+                Arrow(preA,preA+Display(frame.RawA),Raw);
+                Arrow(preB,preB+Display(frame.RawB),Raw);
+                if(mode==2){Arrow(preA,preA+Display(frame.AdjustedA),Adjusted);Arrow(preB,preB+Display(frame.AdjustedB),Adjusted);}
+                if(mode!=0){Arrow(preA,preA+Display(frame.ResolvedA),Resolved);Arrow(preB,preB+Display(frame.ResolvedB),Resolved);}
+            }
+            Handles.color=old;
+            Handles.EndGUI();
+        }
+    }
+
+    private static void Disc(Vector2 center,float radius,Color color,bool unsafeTick)
+    {
+        Handles.color=new Color(color.r,color.g,color.b,.24f);
+        Handles.DrawSolidDisc(center,Vector3.forward,radius);
+        Handles.color=unsafeTick?Unsafe:color;
+        Handles.DrawWireDisc(center,Vector3.forward,radius);
+    }
+
+    private static void Arrow(Vector2 start,Vector2 end,Color color)
+    {
+        if((end-start).sqrMagnitude<1f)return;
+        Handles.color=color;
+        Vector2 forward=(end-start).normalized,side=new Vector2(-forward.y,forward.x);
+        Handles.DrawAAPolyLine(2f,start,end);
+        Handles.DrawAAPolyLine(2f,end-forward*6+side*3,end,end-forward*6-side*3);
+    }
+}

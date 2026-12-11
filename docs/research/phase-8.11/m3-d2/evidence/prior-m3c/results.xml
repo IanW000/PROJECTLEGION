@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Failed(Child)" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.4316934">
+  <test-suite type="TestSuite" id="1663" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="516" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.431693" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1616" name="ProjectLegion.Gameplay.PlayMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/M3C-S1-0c9bf6a/PROJECTLEGION/Library/ScriptAssemblies/ProjectLegion.Gameplay.PlayMode.Tests.dll" runstate="Runnable" testcasecount="491" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.406117" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="11632" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1617" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="491" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.391845" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1618" name="Gameplay" fullname="ProjectLegion.Gameplay" runstate="Runnable" testcasecount="491" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.373054" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1619" name="Tests" fullname="ProjectLegion.Gameplay.Tests" runstate="Runnable" testcasecount="491" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.356328" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1025" name="RtsUnitNavigationTests" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="163" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.343278" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="ParameterizedMethod" id="1148" name="ExperimentalOrcaPairS1ZeroSeed" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairS1ZeroSeed" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.327641" total="2" passed="0" failed="2" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1146" name="ExperimentalOrcaPairS1ZeroSeed(False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairS1ZeroSeed(False)" methodname="ExperimentalOrcaPairS1ZeroSeed" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="13603602" result="Failed" start-time="2026-12-11 16:09:29Z" end-time="2026-12-11 16:09:30Z" duration="0.217440" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Movement continuous separation
+  Expected: greater than or equal to 0.69997999999999994d
+  But was:  0.64059924941984303d
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairS1ZeroSeed (System.Boolean orca) [0x00698] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3C-S1-0c9bf6a\PROJECTLEGION\Assets\Tests\PlayMode\Gameplay\RtsExperimentalOrcaPairTests.cs:798
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S1 legacy steps=180 minApply=0.640599249419843 minOverlap=0.640599249419843 firstUnsafeApply=36 firstUnsafeOverlap=36 progress=5.800336/5.8003335 pass=81/81 accepted=0 rejected=0 firstRejected=-1 fallback=0 overlapChanges=16 candidateDifferences=0 maxPreferredDifference=0.023472929373383522 maxResolveToCandidate=0 maxCandidateToApply=0 outcomes=[Off, 180]
+]]></output>
+                </test-case>
+                <test-case id="1147" name="ExperimentalOrcaPairS1ZeroSeed(True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairS1ZeroSeed(True)" methodname="ExperimentalOrcaPairS1ZeroSeed" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1701236075" result="Failed" start-time="2026-12-11 16:09:30Z" end-time="2026-12-11 16:09:30Z" duration="0.085298" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  A direction progress at 180
+  Expected: greater than or equal to 2.5f
+  But was:  1.09417391f
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairS1ZeroSeed (System.Boolean orca) [0x006e0] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3C-S1-0c9bf6a\PROJECTLEGION\Assets\Tests\PlayMode\Gameplay\RtsExperimentalOrcaPairTests.cs:800
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S1 orca steps=180 minApply=0.81165218353271484 minOverlap=0.81165218353271484 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=1.09417391/1.09417391 pass=-1/-1 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=106 maxPreferredDifference=0 maxResolveToCandidate=0 maxCandidateToApply=2.3399479687213898E-07 outcomes=[Applied, 180]
+Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

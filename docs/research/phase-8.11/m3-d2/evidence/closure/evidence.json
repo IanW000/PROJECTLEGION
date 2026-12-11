@@ -1,0 +1,68 @@
+﻿{
+    "branch":  "feature/rts-gameplay",
+    "formalWorkingFiles":  [
+                               {
+                                   "Path":  "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\PHASE-8.9-HANDOFF.md",
+                                   "Hash":  "61EC4AB42AC4A6F62BEC5E21A95A5C6AE8E267CB7A8658A48DBBE81967137358"
+                               },
+                               {
+                                   "Path":  "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\PROJECTLEGION\\Assets\\Gameplay\\Commands\\UnitMovementSystem.cs",
+                                   "Hash":  "0335D66EF92A9C029EB873CBF503C9ACA56A205CFD6BD41DFB269A7223EF730B"
+                               },
+                               {
+                                   "Path":  "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\PROJECTLEGION\\Assets\\Tests\\PlayMode\\Gameplay\\RtsExperimentalOrcaGroupTests.cs",
+                                   "Hash":  "E709F2BFE9FDC47E6382ED9A8F8E218DB4BA61CD0E5A65D1591E11BBAED72B66"
+                               }
+                           ],
+    "d2Evidence":  [
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PlayMode.xml",
+                           "sha256":  "24EAC699398B41D85C3E7872CCB4583B060B9F54DA487EBA5DF6F8BAA656E4AF"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PlayMode.log",
+                           "sha256":  "1EC074E716A3A282390BF2AAA0ABC8C70EC02B0F5B5F2819896490368D76E08F"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PairRetry.xml",
+                           "sha256":  "C36B051990D8444D730F37B30A5F02DE6259F17E9993699F784428AEBB7BE9C5"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PairRetry.log",
+                           "sha256":  "C3E8F27D75ABE85C4C867CB459C4D61611EFBB5782FBD78C9C7BA070103E4B7C"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/EditMode.xml",
+                           "sha256":  "D16D4D943D14E573102D9F2336E19840A210F502716D6D63FBF1723151AE0716"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/EditMode.log",
+                           "sha256":  "1C705788827A7C3FF475E8B1942C1331524D851AEA0E9B5DCAE80D79E1A291BE"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/source.json",
+                           "sha256":  "B6B22517F6B837ED70314F18A35DBFB3D8926078227DE94ACF753B6A08B13E41"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/legacy-steps.csv",
+                           "sha256":  "5C1E14810BAB744D283901F7127E933DFC01174AD2EE35FE70A0991A18F5A3B0"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/pure-steps.csv",
+                           "sha256":  "56E74BA6497F9605C0C2B4ECF460B7F4A458FF1CD46EEF7FE9B54EA5344773C0"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/coordinated-steps.csv",
+                           "sha256":  "F4ECEF1C53B6AA13B050F503230724B972EB9D9B2DE6D6090D80C954DA8219A2"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PROJECTLEGION/Assets/Gameplay/Commands/UnitMovementSystem.ExperimentalPair.cs",
+                           "sha256":  "605D0C8EFC099B5F76B63E593A8273777524002ADA8FBE0EE8FDD47C9F20FB5D"
+                       },
+                       {
+                           "relative":  "../M3D2-0c9bf6a/PROJECTLEGION/Assets/Tests/PlayMode/Gameplay/RtsExperimentalOrcaPairTests.cs",
+                           "sha256":  "1F97D1644F940B02DAC8F34D9AB67F841F9F657080770C10896747A9DFA45F13"
+                       }
+                   ],
+    "baseline":  "0c9bf6a65995801de42c48662555a08b731b2861"
+}

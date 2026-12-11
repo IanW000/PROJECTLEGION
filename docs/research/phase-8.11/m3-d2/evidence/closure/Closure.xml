@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.5803793">
+  <test-suite type="TestSuite" id="1678" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="529" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.580379" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1631" name="ProjectLegion.Gameplay.PlayMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/M3D2-Closure/PROJECTLEGION/Library/ScriptAssemblies/ProjectLegion.Gameplay.PlayMode.Tests.dll" runstate="Runnable" testcasecount="504" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.506786" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="30444" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1632" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="504" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.418877" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1633" name="Gameplay" fullname="ProjectLegion.Gameplay" runstate="Runnable" testcasecount="504" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.359840" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1634" name="Tests" fullname="ProjectLegion.Gameplay.Tests" runstate="Runnable" testcasecount="504" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.342813" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1025" name="RtsUnitNavigationTests" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="176" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.327254" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1162" name="ExperimentalOrcaPairClosureDisableAndRestoreDoesNotLeakIntent" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairClosureDisableAndRestoreDoesNotLeakIntent" methodname="ExperimentalOrcaPairClosureDisableAndRestoreDoesNotLeakIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="164267608" result="Passed" start-time="2026-12-11 21:01:33Z" end-time="2026-12-11 21:01:34Z" duration="0.180450" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[cancel tick=0 result=AbortedOwner passing=InvalidPair side=float2(0f, 0f)
+cancel tick=1 result=CoordinationRejected passing=InvalidPair side=float2(0f, 0f)
+cancel tick=2 result=StaleObservation passing=InvalidPair side=float2(0f, 0f)
+cancel tick=3 result=MissingHistory passing=InvalidPair side=float2(0f, 0f)
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1161" name="ExperimentalOrcaPairClosureNaturalRelease" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairClosureNaturalRelease" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 21:01:34Z" end-time="2026-12-11 21:01:34Z" duration="0.078047" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1159" name="ExperimentalOrcaPairClosureNaturalRelease(False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairClosureNaturalRelease(False)" methodname="ExperimentalOrcaPairClosureNaturalRelease" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="936125810" result="Passed" start-time="2026-12-11 21:01:34Z" end-time="2026-12-11 21:01:34Z" duration="0.065071" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[release=151 status=Expired raw=float2(0.9999635f, -0.008542203f)/float2(-0.9999703f, 0.007705314f) adjusted=float2(0.9999635f, -0.008542203f)/float2(-0.9999703f, 0.007705314f)
+release=151 reason=Expired minimum=4.6319169191074385
+]]></output>
+                </test-case>
+                <test-case id="1160" name="ExperimentalOrcaPairClosureNaturalRelease(True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairClosureNaturalRelease(True)" methodname="ExperimentalOrcaPairClosureNaturalRelease" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1800310132" result="Passed" start-time="2026-12-11 21:01:34Z" end-time="2026-12-11 21:01:34Z" duration="0.007897" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[release=17 status=AlignmentLost raw=float2(0.9988755f, -0.04741115f)/float2(-0.9988755f, 0.04741115f) adjusted=float2(0.9988755f, -0.04741115f)/float2(-0.9988755f, 0.04741115f)
+release=17 reason=AlignmentLost minimum=1.7973631254137425
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1163" name="ExperimentalOrcaPairClosureReplayArchive" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairClosureReplayArchive" methodname="ExperimentalOrcaPairClosureReplayArchive" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1608139435" result="Passed" start-time="2026-12-11 21:01:34Z" end-time="2026-12-11 21:01:34Z" duration="0.028768" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.3076085">
+  <test-suite type="TestSuite" id="1673" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="525" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.307609" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1626" name="ProjectLegion.Gameplay.PlayMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/M3D2-0c9bf6a/RetryProject/Library/ScriptAssemblies/ProjectLegion.Gameplay.PlayMode.Tests.dll" runstate="Runnable" testcasecount="500" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.216068" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="28504" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1627" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="500" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.200379" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1628" name="Gameplay" fullname="ProjectLegion.Gameplay" runstate="Runnable" testcasecount="500" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.186375" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1629" name="Tests" fullname="ProjectLegion.Gameplay.Tests" runstate="Runnable" testcasecount="500" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.173089" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1025" name="RtsUnitNavigationTests" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="172" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.160311" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1123" name="ExperimentalOrcaPairC12RealCollisionCourse" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12RealCollisionCourse" methodname="ExperimentalOrcaPairC12RealCollisionCourse" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1191696355" result="Passed" start-time="2026-12-11 16:31:29Z" end-time="2026-12-11 16:31:42Z" duration="13.128719" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[course gap=1 units=Entity(101:1)/Entity(102:1) ids=1/2 initial=float2(4.5f, 8.5f)/float2(8.5f, 4.5f) commands=1/2 targets=1/1 requests=1/2 slots=0:1/1:1 original=float2(13.5f, 8.5f)/float2(8.5f, 13.5f) seed=float2(0.9374999f, 0f)/float2(0f, 0.9374999f)
+conflict gap=1 tick=52 epoch=53 ttc=1.923210 start=float2(6.218334f, 8.500445f)/float2(8.500416f, 6.187054f) preferred=float2(0.9375f, 0f)/float2(0f, 0.9375f) actual=float2(0.927515f, 0.01070022f)/float2(0.009984969f, 0.9267997f) source=Observed/Observed resolved=float2(0.9201861f, 0.01863736f)/float2(0.0173139f, 0.9188626f) candidate=float2(0.03067303f, 0.000620842f)/float2(0.000576973f, 0.03062868f) applied=float2(0.03067303f, 0.000620842f)/float2(0.000576973f, 0.03062868f) postOverlap=float2(6.249007f, 8.501066f)/float2(8.500993f, 6.217683f) minimum=3.207067302
+rounded tick=75 epoch=76 step=float2(0.03057609f, 0.006454886f)/float2(-0.001911446f, 0.02529126f) observed=float2(0.9172868f, 0.193634f)/float2(-0.0573349f, 0.7587432f) accepted=float2(0.9172825f, 0.1936466f)/float2(-0.0573349f, 0.7587432f)
+course gap=1 last=174 passage=True applied=175 conflicts=85 avoidance=83 clipped=13 rounded=18 minApply=0.723451579 minOverlap=0.723460922 final=float2(9.981584f, 8.935742f)/float2(8.347796f, 9.519534f) outcomes=[Applied, 175]
+Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

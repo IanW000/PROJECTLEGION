@@ -1,0 +1,497 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="47" result="Failed(Child)" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.1784901">
+  <test-suite type="TestSuite" id="1673" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="525" result="Failed" site="Child" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.178490" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1626" name="ProjectLegion.Gameplay.PlayMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/M3D2-0c9bf6a/PROJECTLEGION/Library/ScriptAssemblies/ProjectLegion.Gameplay.PlayMode.Tests.dll" runstate="Runnable" testcasecount="500" result="Failed" site="Child" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.152586" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="16640" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1627" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="500" result="Failed" site="Child" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.136889" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1628" name="Gameplay" fullname="ProjectLegion.Gameplay" runstate="Runnable" testcasecount="500" result="Failed" site="Child" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.124705" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1629" name="Tests" fullname="ProjectLegion.Gameplay.Tests" runstate="Runnable" testcasecount="500" result="Failed" site="Child" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:54Z" duration="14.111720" total="47" passed="44" failed="3" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1304" name="RtsLocalAvoidanceTests" fullname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests" classname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:41Z" duration="0.140718" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="ParameterizedMethod" id="1307" name="NormalSpacingAndSingleUnitKeepTheirStraightPath" fullname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests.NormalSpacingAndSingleUnitKeepTheirStraightPath" classname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:41Z" duration="0.131956" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1305" name="NormalSpacingAndSingleUnitKeepTheirStraightPath(False)" fullname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests.NormalSpacingAndSingleUnitKeepTheirStraightPath(False)" methodname="NormalSpacingAndSingleUnitKeepTheirStraightPath" classname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests" runstate="Runnable" seed="1116755928" result="Passed" start-time="2026-12-11 16:25:40Z" end-time="2026-12-11 16:25:40Z" duration="0.092487" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1306" name="NormalSpacingAndSingleUnitKeepTheirStraightPath(True)" fullname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests.NormalSpacingAndSingleUnitKeepTheirStraightPath(True)" methodname="NormalSpacingAndSingleUnitKeepTheirStraightPath" classname="ProjectLegion.Gameplay.Tests.RtsLocalAvoidanceTests" runstate="Runnable" seed="171047771" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.018773" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+            </test-suite>
+            <test-suite type="TestFixture" id="1025" name="RtsUnitNavigationTests" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="172" result="Failed" site="Child" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:54Z" duration="13.954557" total="45" passed="42" failed="3" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-case id="1104" name="ExperimentalOrcaGroupOffAndIndependentWorlds" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaGroupOffAndIndependentWorlds" methodname="ExperimentalOrcaGroupOffAndIndependentWorlds" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="874015369" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.107733" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1126" name="ExperimentalOrcaPairBothExecute" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairBothExecute" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.097346" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1124" name="ExperimentalOrcaPairBothExecute(False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairBothExecute(False)" methodname="ExperimentalOrcaPairBothExecute" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1929438497" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.031910" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[A/B enabled=False active=0/105 min=0.640035543 overlapChanges=16 apply=float2(7.295703f, 6.217932f)/float2(3.70547f, 6.707974f) final=float2(7.295703f, 6.217932f)/float2(3.70547f, 6.707974f)
+]]></output>
+                </test-case>
+                <test-case id="1125" name="ExperimentalOrcaPairBothExecute(True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairBothExecute(True)" methodname="ExperimentalOrcaPairBothExecute" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1740518882" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.047295" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[A/B enabled=True active=105/105 min=0.700003172 overlapChanges=0 apply=float2(7.407263f, 6.77289f)/float2(3.603109f, 6.297478f) final=float2(7.407263f, 6.77289f)/float2(3.603109f, 6.297478f)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1119" name="ExperimentalOrcaPairC12History" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.033924" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1114" name="ExperimentalOrcaPairC12History(&quot;normal&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History(&quot;normal&quot;)" methodname="ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1300074159" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.013086" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history=normal epoch=1/1 outcome=Applied start=float2(4f, 5.5f)/float2(6f, 5.5f) postApply=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) postOverlap=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) appliedVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) prediction=float2(1f, 0f)/float2(1f, 0f) source=Seed/Seed
+history=normal epoch=2/2 outcome=Applied start=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) postApply=float2(4.066667f, 5.5f)/float2(6.066667f, 5.5f) postOverlap=float2(4.066667f, 5.5f)/float2(6.066667f, 5.5f) appliedVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) prediction=float2(0.999999f, 0f)/float2(0.999999f, 0f) source=Observed/Observed
+]]></output>
+                </test-case>
+                <test-case id="1115" name="ExperimentalOrcaPairC12History(&quot;one&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History(&quot;one&quot;)" methodname="ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1988650766" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.007397" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history=one epoch=1/1 outcome=SolverRejected start=float2(4f, 5.5f)/float2(4.6f, 5.5f) postApply=float2(4f, 5.5f)/float2(4.6f, 5.5f) postOverlap=float2(3.925f, 5.5f)/float2(4.6f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(-0.07500005f, 0f)/float2(0f, 0f) netVelocity=float2(-2.250001f, 0f)/float2(0f, 0f) prediction=float2(1f, 0f)/float2(1f, 0f) source=Seed/Seed
+history=one epoch=2/2 outcome=KnownCorrectedHistory start=float2(3.925f, 5.5f)/float2(4.6f, 5.5f) postApply=float2(3.925f, 5.5f)/float2(4.6f, 5.5f) postOverlap=float2(3.90625f, 5.5f)/float2(4.6f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(-0.01874995f, 0f)/float2(0f, 0f) netVelocity=float2(-0.5624986f, 0f)/float2(0f, 0f) prediction=float2(0f, 0f)/float2(0f, 0f) source=Unavailable/Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1116" name="ExperimentalOrcaPairC12History(&quot;both&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History(&quot;both&quot;)" methodname="ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="2018616834" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.003017" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history=both epoch=1/1 outcome=SolverRejected start=float2(4f, 5.5f)/float2(4.6f, 5.5f) postApply=float2(4f, 5.5f)/float2(4.6f, 5.5f) postOverlap=float2(3.9625f, 5.5f)/float2(4.6375f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(-0.03750014f, 0f)/float2(0.0374999f, 0f) netVelocity=float2(-1.125004f, 0f)/float2(1.124997f, 0f) prediction=float2(1f, 0f)/float2(1f, 0f) source=Seed/Seed
+history=both epoch=2/2 outcome=KnownCorrectedHistory start=float2(3.9625f, 5.5f)/float2(4.6375f, 5.5f) postApply=float2(3.9625f, 5.5f)/float2(4.6375f, 5.5f) postOverlap=float2(3.953125f, 5.5f)/float2(4.646875f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(-0.009375095f, 0f)/float2(0.009375095f, 0f) netVelocity=float2(-0.2812529f, 0f)/float2(0.2812529f, 0f) prediction=float2(0f, 0f)/float2(0f, 0f) source=Unavailable/Unavailable
+history=both epoch=3/3 outcome=KnownCorrectedHistory start=float2(3.953125f, 5.5f)/float2(4.646875f, 5.5f) postApply=float2(3.953125f, 5.5f)/float2(4.646875f, 5.5f) postOverlap=float2(3.950781f, 5.5f)/float2(4.649219f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(-0.002343655f, 0f)/float2(0.002343655f, 0f) netVelocity=float2(-0.07030964f, 0f)/float2(0.07030964f, 0f) prediction=float2(0f, 0f)/float2(0f, 0f) source=Unavailable/Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1117" name="ExperimentalOrcaPairC12History(&quot;external&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History(&quot;external&quot;)" methodname="ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="112273490" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.002552" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history=external epoch=1/1 outcome=Applied start=float2(4f, 5.5f)/float2(6f, 5.5f) postApply=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) postOverlap=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) appliedVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) prediction=float2(1f, 0f)/float2(1f, 0f) source=Seed/Seed
+history=external epoch=2/2 outcome=ExternalDiscontinuity start=float2(4.033333f, 5.625f)/float2(6.033333f, 5.5f) postApply=float2(4.033333f, 5.625f)/float2(6.033333f, 5.5f) postOverlap=float2(4.033333f, 5.625f)/float2(6.033333f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0f, 0f)/float2(0f, 0f) prediction=float2(0f, 0f)/float2(0f, 0f) source=Unavailable/Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1118" name="ExperimentalOrcaPairC12History(&quot;stale&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12History(&quot;stale&quot;)" methodname="ExperimentalOrcaPairC12History" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1068824521" result="Passed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:41Z" duration="0.003940" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history=stale epoch=1/1 outcome=Applied start=float2(4f, 5.5f)/float2(6f, 5.5f) postApply=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) postOverlap=float2(4.033333f, 5.5f)/float2(6.033333f, 5.5f) appliedVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0.999999f, 0f)/float2(0.999999f, 0f) prediction=float2(1f, 0f)/float2(1f, 0f) source=Seed/Seed
+history=stale epoch=3/3 outcome=StaleObservation start=float2(4.066667f, 5.5f)/float2(6.066667f, 5.5f) postApply=float2(4.066667f, 5.5f)/float2(6.066667f, 5.5f) postOverlap=float2(4.066667f, 5.5f)/float2(6.066667f, 5.5f) appliedVelocity=float2(0f, 0f)/float2(0f, 0f) corrected=float2(0f, 0f)/float2(0f, 0f) netVelocity=float2(0f, 0f)/float2(0f, 0f) prediction=float2(0f, 0f)/float2(0f, 0f) source=Unavailable/Unavailable
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1123" name="ExperimentalOrcaPairC12RealCollisionCourse" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12RealCollisionCourse" methodname="ExperimentalOrcaPairC12RealCollisionCourse" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="122430851" result="Failed" start-time="2026-12-11 16:25:41Z" end-time="2026-12-11 16:25:54Z" duration="12.843805" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <failure>
+                  <message><![CDATA[Unhandled log message: '[Error] Error while executing command: "C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\PROJECTLEGION\Library\PackageCache\com.unity.burst@6bb9aca3ef38\.Runtime\burst-lld-19-hostwin" -flavor link /dll /DEBUG /pdb:"C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotjn4tc5o3.swz\\b0b8366c81c6b3dda3e4e347aeee7348.pdb" /noentry /nodefaultlib /out:"C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotjn4tc5o3.swz\\b0b8366c81c6b3dda3e4e347aeee7348.dll" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Library\\PackageCache\\com.unity.burst@6bb9aca3ef38\\.Runtime\\libs\\burstRTL_w64.lib" /threads:1 /threads:1 "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotur1c5kpd.van\\lib_burst_generated_part_ded71426fd44f312aa36beab0f98d9d7.obj" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotur1c5kpd.van\\lib_burst_generated_part_7ed20e4e7689532f35614c60adf71380.obj" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotur1c5kpd.van\\lib_burst_generated_part_b64c86f0403a38855e2956b64ecefc4b.obj" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotur1c5kpd.van\\lib_burst_generated_part_159ab864079c64e879369b909e914270.obj" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotjn4tc5o3.swz\\lib_burst_generated_part_ded71426fd44f312aa36beab0f98d9d7_globals.obj" "C:\\Users\\IAN\\Documents\\GitHub\\PROJECTLEGION\\.utmp\\M3D2-0c9bf6a\\PROJECTLEGION\\Temp\\Burst\\burst-aotjn4tc5o3.swz\\lib_burst_generated_part_ded71426fd44f312aa36beab0f98d9d7_merged.obj" /threads:1 /threads:1
+
+
+While compiling job:
+Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Numerics.Linear.Dense.Primitives.QR+Job, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Numerics.Linear.Dense.Primitives.QR+Job&, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)
+Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Numerics.Linear.Dense.Primitives.LU+Job, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Numerics.Linear.Dense.Primitives.LU+Job&, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)
+Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Numerics.Linear.Dense.Primitives.LQ+Job, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Numerics.Linear.Dense.Primitives.LQ+Job&, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)
+Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Numerics.Linear.Dense.Primitives.GolubKahanLanczos+Job, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Numerics.Linear.Dense.Primitives.GolubKahanLanczos+Job&, Unity.Numerics.Linear.Solvers.Lowlevel, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)'. Use UnityEngine.TestTools.LogAssert.Expect]]></message>
+                  <stack-trace><![CDATA[
+]]></stack-trace>
+                </failure>
+                <output><![CDATA[course gap=1 units=Entity(101:15)/Entity(102:1) ids=1/2 initial=float2(4.5f, 8.5f)/float2(8.5f, 4.5f) commands=1/2 targets=1/1 requests=1/2 slots=0:1/1:1 original=float2(13.5f, 8.5f)/float2(8.5f, 13.5f) seed=float2(0.9374999f, 0f)/float2(0f, 0.9374999f)
+conflict gap=1 tick=52 epoch=53 ttc=1.923210 start=float2(6.218334f, 8.500445f)/float2(8.500416f, 6.187054f) preferred=float2(0.9375f, 0f)/float2(0f, 0.9375f) actual=float2(0.927515f, 0.01070022f)/float2(0.009984969f, 0.9267997f) source=Observed/Observed resolved=float2(0.9201861f, 0.01863736f)/float2(0.0173139f, 0.9188626f) candidate=float2(0.03067303f, 0.000620842f)/float2(0.000576973f, 0.03062868f) applied=float2(0.03067303f, 0.000620842f)/float2(0.000576973f, 0.03062868f) postOverlap=float2(6.249007f, 8.501066f)/float2(8.500993f, 6.217683f) minimum=3.207067302
+rounded tick=75 epoch=76 step=float2(0.03057609f, 0.006454886f)/float2(-0.001911446f, 0.02529126f) observed=float2(0.9172868f, 0.193634f)/float2(-0.0573349f, 0.7587432f) accepted=float2(0.9172825f, 0.1936466f)/float2(-0.0573349f, 0.7587432f)
+course gap=1 last=174 passage=True applied=175 conflicts=85 avoidance=83 clipped=13 rounded=18 minApply=0.723451579 minOverlap=0.723460922 final=float2(9.981584f, 8.935742f)/float2(8.347796f, 9.519534f) outcomes=[Applied, 175]
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1122" name="ExperimentalOrcaPairC12SharedValidatorMatchesB4" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12SharedValidatorMatchesB4" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.021462" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1120" name="ExperimentalOrcaPairC12SharedValidatorMatchesB4(False,0.71966668d)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12SharedValidatorMatchesB4(False,0.71966668d)" methodname="ExperimentalOrcaPairC12SharedValidatorMatchesB4" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="145977650" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002226" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[B4 stopped=False candidate=float2(0.03016667f, 0f)/float2(0.7498333f, 0f) safe=True minimum=0.719666675
+]]></output>
+                </test-case>
+                <test-case id="1121" name="ExperimentalOrcaPairC12SharedValidatorMatchesB4(True,0.689833364d)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC12SharedValidatorMatchesB4(True,0.689833364d)" methodname="ExperimentalOrcaPairC12SharedValidatorMatchesB4" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="349744896" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000506" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[B4 stopped=True candidate=float2(0.03016667f, 0f)/float2(0.72f, 0f) safe=False minimum=0.689833358
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1113" name="ExperimentalOrcaPairC13RepeatedLegalStepsAtIncreasingMagnitude" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13RepeatedLegalStepsAtIncreasingMagnitude" methodname="ExperimentalOrcaPairC13RepeatedLegalStepsAtIncreasingMagnitude" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1007357995" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.021078" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[N8 ticks=2048 rounded=239 final=float2(69.26595f, 3f)
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1112" name="ExperimentalOrcaPairC13SpeedBoundary" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.029640" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1105" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N1-exact&quot;,True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N1-exact&quot;,True)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="154573276" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.004085" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N1-exact accepted=True dt=0.0333333351 max=0.9375 step=float2(0.03125f, 0f) replay=float2(8.03125f, 4f) endpoint=float2(8.03125f, 4f) current=float2(8.03125f, 4f) observed=float2(0.9374999f, 0f) prediction=float2(0.9374999f, 0f) source=Observed
+]]></output>
+                </test-case>
+                <test-case id="1106" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N2-rounding&quot;,True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N2-rounding&quot;,True)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="2021653060" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000394" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N2-rounding accepted=True dt=0.0333333351 max=1 step=float2(0.03333334f, 0f) replay=float2(8.033334f, 4f) endpoint=float2(8.033334f, 4f) current=float2(8.033334f, 4f) observed=float2(1.000013f, 0f) prediction=float2(1f, 0f) source=ObservedRoundedAtSpeedLimit
+]]></output>
+                </test-case>
+                <test-case id="1107" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N3-overspeed&quot;,False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N3-overspeed&quot;,False)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1551830634" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000425" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N3-overspeed accepted=False dt=0.0333333351 max=1 step=float2(0.034f, 0f) replay=float2(8.034f, 4f) endpoint=float2(8.034f, 4f) current=float2(8.034f, 4f) observed=float2(1.020012f, 0f) prediction=float2(0f, 0f) source=Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1108" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N4-external-ulp&quot;,False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N4-external-ulp&quot;,False)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1887429966" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000428" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N4-external-ulp accepted=False dt=0.0333333351 max=1 step=float2(0.03333334f, 0f) replay=float2(8.033334f, 4f) endpoint=float2(8.033334f, 4f) current=float2(8.033335f, 4f) observed=float2(1.000042f, 0f) prediction=float2(0f, 0f) source=Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1109" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N7-zero-dt&quot;,False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N7-zero-dt&quot;,False)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="635978344" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000330" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N7-zero-dt accepted=False dt=0 max=1 step=float2(0.03333334f, 0f) replay=float2(8.033334f, 4f) endpoint=float2(8.033334f, 4f) current=float2(8.033334f, 4f) observed=float2(0f, 0f) prediction=float2(0f, 0f) source=Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1110" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N7-nonfinite-dt&quot;,False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N7-nonfinite-dt&quot;,False)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1900470328" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.000514" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N7-nonfinite-dt accepted=False dt=NaN max=1 step=float2(0.03333334f, 0f) replay=float2(8.033334f, 4f) endpoint=float2(8.033334f, 4f) current=float2(8.033334f, 4f) observed=float2(0f, 0f) prediction=float2(0f, 0f) source=Unavailable
+]]></output>
+                </test-case>
+                <test-case id="1111" name="ExperimentalOrcaPairC13SpeedBoundary(&quot;N10-unreplayable&quot;,False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairC13SpeedBoundary(&quot;N10-unreplayable&quot;,False)" methodname="ExperimentalOrcaPairC13SpeedBoundary" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="434772043" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.001903" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[N10-unreplayable accepted=False dt=0.0333333351 max=1 step=float2(0.03333334f, 0f) replay=float2(8.033334f, 4f) endpoint=float2(8.033335f, 4f) current=float2(8.033335f, 4f) observed=float2(1.000042f, 0f) prediction=float2(0f, 0f) source=Unavailable
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1158" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.055462" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1153" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;command&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;command&quot;)" methodname="ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1719546992" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.015178" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[command tick=0 passing=InvalidPair outcome=CoordinationRejected command=2/1 apply=float2(0f, 0f)/float2(0f, 0f)
+command tick=1 passing=InvalidPair outcome=StaleObservation command=2/1 apply=float2(0f, 0f)/float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1154" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;cancel&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;cancel&quot;)" methodname="ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="201490767" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.007620" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[cancel tick=0 passing=InvalidPair outcome=AbortedOwner command=1/0 apply=float2(0f, 0f)/float2(0f, 0f)
+cancel tick=1 passing=InvalidPair outcome=AbortedOwner command=1/0 apply=float2(0f, 0f)/float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1155" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;third&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;third&quot;)" methodname="ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="554244559" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.006522" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[third tick=0 passing=InvalidPair outcome=AbortedIncomplete command=0/0 apply=float2(0f, 0f)/float2(0f, 0f)
+third tick=1 passing=InvalidPair outcome=AbortedIncomplete command=0/0 apply=float2(0f, 0f)/float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1156" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;destroy&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;destroy&quot;)" methodname="ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="76579143" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.006316" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[destroy tick=0 passing=InvalidPair outcome=AbortedIncomplete command=0/0 apply=float2(0f, 0f)/float2(0f, 0f)
+destroy tick=1 passing=InvalidPair outcome=AbortedIncomplete command=0/0 apply=float2(0f, 0f)/float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1157" name="ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;stale&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2RejectsInvalidatedIntent(&quot;stale&quot;)" methodname="ExperimentalOrcaPairD2RejectsInvalidatedIntent" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1122149699" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.006647" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[stale tick=0 passing=Stale outcome=CoordinationRejected command=1/1 apply=float2(0f, 0f)/float2(0f, 0f)
+stale tick=1 passing=InvalidPair outcome=StaleObservation command=1/1 apply=float2(0f, 0f)/float2(0f, 0f)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1152" name="ExperimentalOrcaPairD2S1" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.551435" total="6" passed="4" failed="2" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1146" name="ExperimentalOrcaPairD2S1(&quot;legacy&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;legacy&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1038706046" result="Failed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.203620" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Movement continuous separation
+  Expected: greater than or equal to 0.69997999999999994d
+  But was:  0.64059924941984303d
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1 (System.String mode) [0x00a67] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\PROJECTLEGION\Assets\Tests\PlayMode\Gameplay\RtsExperimentalOrcaPairTests.cs:833
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S1 legacy steps=180 minApply=0.640599249419843 minOverlap=0.640599249419843 firstUnsafeApply=36 firstUnsafeOverlap=36 progress=5.800336/5.8003335 pass=81/81 accepted=0 rejected=0 firstRejected=-1 fallback=0 overlapChanges=16 candidateDifferences=0 maxPreferredDifference=0.023472929373383522 maxResolveToCandidate=0 maxCandidateToApply=0 activate=-1 release=-1 sideReversals=0 solverFailures=0 unsafeTicks=17 outcomes=[Off, 180]
+]]></output>
+                </test-case>
+                <test-case id="1147" name="ExperimentalOrcaPairD2S1(&quot;pure&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;pure&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="661476308" result="Failed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.064994" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  A direction progress at 180
+  Expected: greater than or equal to 2.5f
+  But was:  1.09417391f
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1 (System.String mode) [0x00aaf] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\PROJECTLEGION\Assets\Tests\PlayMode\Gameplay\RtsExperimentalOrcaPairTests.cs:835
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S1 pure steps=180 minApply=0.81165218353271484 minOverlap=0.81165218353271484 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=1.09417391/1.09417391 pass=-1/-1 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=106 maxPreferredDifference=0 maxResolveToCandidate=0 maxCandidateToApply=2.3399479687213898E-07 activate=-1 release=-1 sideReversals=0 solverFailures=0 unsafeTicks=0 outcomes=[Applied, 180]
+]]></output>
+                </test-case>
+                <test-case id="1148" name="ExperimentalOrcaPairD2S1(&quot;coordinated&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;coordinated&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1591737971" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.082377" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S1 coordinated steps=180 minApply=0.96212920507167488 minOverlap=0.96223608514086212 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=5.88188934/5.881899 pass=79/79 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=173 maxPreferredDifference=0.043562274426221848 maxResolveToCandidate=0 maxCandidateToApply=4.26720589530305E-07 activate=1 release=62 sideReversals=0 solverFailures=0 unsafeTicks=0 outcomes=[Applied, 180]
+]]></output>
+                </test-case>
+                <test-case id="1149" name="ExperimentalOrcaPairD2S1(&quot;reverse-create&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;reverse-create&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1922578183" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.060631" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S1 reverse-create steps=180 minApply=0.96212920507167488 minOverlap=0.96223608514086212 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=5.88188934/5.881899 pass=79/79 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=173 maxPreferredDifference=0.043562274426221848 maxResolveToCandidate=0 maxCandidateToApply=4.26720589530305E-07 activate=1 release=62 sideReversals=0 solverFailures=0 unsafeTicks=0 outcomes=[Applied, 180]
+]]></output>
+                </test-case>
+                <test-case id="1150" name="ExperimentalOrcaPairD2S1(&quot;reverse-id&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;reverse-id&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1696955075" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.066951" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S1 reverse-id steps=180 minApply=0.96212920507167488 minOverlap=0.96223608514086212 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=5.88188934/5.881899 pass=79/79 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=173 maxPreferredDifference=0.043562274426221848 maxResolveToCandidate=0 maxCandidateToApply=4.26720589530305E-07 activate=1 release=62 sideReversals=0 solverFailures=0 unsafeTicks=0 outcomes=[Applied, 180]
+]]></output>
+                </test-case>
+                <test-case id="1151" name="ExperimentalOrcaPairD2S1(&quot;repeat&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairD2S1(&quot;repeat&quot;)" methodname="ExperimentalOrcaPairD2S1" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1556356508" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.060518" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S1 repeat steps=180 minApply=0.96212920507167488 minOverlap=0.96223608514086212 firstUnsafeApply=-1 firstUnsafeOverlap=-1 progress=5.88188934/5.881899 pass=79/79 accepted=180 rejected=0 firstRejected=-1 fallback=0 overlapChanges=0 candidateDifferences=173 maxPreferredDifference=0.043562274426221848 maxResolveToCandidate=0 maxCandidateToApply=4.26720589530305E-07 activate=1 release=62 sideReversals=0 solverFailures=0 unsafeTicks=0 outcomes=[Applied, 180]
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1134" name="ExperimentalOrcaPairInvalidatesHistoryAfterZeroDelta" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairInvalidatesHistoryAfterZeroDelta" methodname="ExperimentalOrcaPairInvalidatesHistoryAfterZeroDelta" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="2002914807" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.007172" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1133" name="ExperimentalOrcaPairInvalidatesObservedPositionChange" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairInvalidatesObservedPositionChange" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.012273" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1131" name="ExperimentalOrcaPairInvalidatesObservedPositionChange(True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairInvalidatesObservedPositionChange(True)" methodname="ExperimentalOrcaPairInvalidatesObservedPositionChange" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1260266123" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.004282" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history overlap=True apply=float2(4f, 5.5f) postOverlap=float2(3.9625f, 5.5f) applyDelta=float2(0f, 0f) correction=float2(-0.03750014f, 0f) net=float2(-0.03750014f, 0f) applyMin=0.599999905 correctionMin=0.599999905 nextStart=float2(3.9625f, 5.5f) nextEpoch=2 outcome=MissingHistory nextApply=float2(3.9625f, 5.5f)
+]]></output>
+                </test-case>
+                <test-case id="1132" name="ExperimentalOrcaPairInvalidatesObservedPositionChange(False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairInvalidatesObservedPositionChange(False)" methodname="ExperimentalOrcaPairInvalidatesObservedPositionChange" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="86372758" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002672" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[history overlap=False apply=float2(4.02925f, 5.510929f) postOverlap=float2(4.02925f, 5.510929f) applyDelta=float2(0.02925014f, 0.01092863f) correction=float2(0f, 0f) net=float2(0.02925014f, 0.01092863f) applyMin=1.941622740 correctionMin=1.941622740 nextStart=float2(4.02925f, 5.635929f) nextEpoch=2 outcome=MissingHistory nextApply=float2(4.02925f, 5.635929f)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1145" name="ExperimentalOrcaPairRejectsUnsupportedBatch" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.028988" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1138" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;epoch&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;epoch&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1364671720" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.006373" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control epoch epoch=1 outcome=Stale solved=True applyA=float2(0f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1139" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;history&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;history&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1614896946" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002650" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control history epoch=1 outcome=MissingHistory solved=False applyA=float2(0f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1140" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;solver&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;solver&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="175442939" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002102" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control solver epoch=1 outcome=SolverRejected solved=False applyA=float2(0f, 0f) postOverlapA=float2(-0.03750014f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1141" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;infeasible&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;infeasible&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="926720608" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002560" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control infeasible epoch=1 outcome=Infeasible solved=False applyA=float2(0f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1142" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;third&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;third&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="508661116" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.004846" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control third epoch=1 outcome=IncompleteLegacy solved=False applyA=float2(0.0333333f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1143" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;identity&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;identity&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="945636465" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002193" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control identity epoch=1 outcome=IncompleteLegacy solved=False applyA=float2(0.0333333f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+                <test-case id="1144" name="ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;locked&quot;)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairRejectsUnsupportedBatch(&quot;locked&quot;)" methodname="ExperimentalOrcaPairRejectsUnsupportedBatch" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1853668519" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002191" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[D/control locked epoch=1 outcome=ExcludedLegacy solved=False applyA=float2(0.0333333f, 0f) postOverlapA=float2(0f, 0f)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1137" name="ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.011181" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1135" name="ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy(False)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy(False)" methodname="ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="322875862" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.005185" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1136" name="ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy(True)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy(True)" methodname="ExperimentalOrcaPairStrictIneligibilityDoesNotRunLegacy" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="971999812" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.003571" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1129" name="ExperimentalOrcaPairUsesActualNavigationClipping" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairUsesActualNavigationClipping" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.010940" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1127" name="ExperimentalOrcaPairUsesActualNavigationClipping(5.99f)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairUsesActualNavigationClipping(5.99f)" methodname="ExperimentalOrcaPairUsesActualNavigationClipping" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1525090212" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.005507" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[C resolved=float2(0.9049994f, 0f)/float2(1f, 0f) candidate=float2(0.01000023f, 0f)/float2(0.009895802f, 0f) applied=float2(0.01000023f, 0f)/float2(0.009895802f, 0f) min=0.719895840 overlap=float2(0f, 0f)/float2(0f, 0f) final=float2(5.28f, 3.5f)/float2(5.999896f, 3.5f)
+]]></output>
+                </test-case>
+                <test-case id="1128" name="ExperimentalOrcaPairUsesActualNavigationClipping(5.99999f)" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairUsesActualNavigationClipping(5.99999f)" methodname="ExperimentalOrcaPairUsesActualNavigationClipping" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="342890751" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.002809" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[C resolved=float2(0.9049993f, 0f)/float2(1f, 0f) candidate=float2(0.009999752f, 0f)/float2(0f, 0f) applied=float2(0.009999752f, 0f)/float2(0f, 0f) min=0.710000038 overlap=float2(0f, 0f)/float2(0f, 0f) final=float2(5.28999f, 3.5f)/float2(5.99999f, 3.5f)
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1130" name="ExperimentalOrcaPairUsesRealSpawnSelectionAndCommandReplacement" fullname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests.ExperimentalOrcaPairUsesRealSpawnSelectionAndCommandReplacement" methodname="ExperimentalOrcaPairUsesRealSpawnSelectionAndCommandReplacement" classname="ProjectLegion.Gameplay.Tests.RtsUnitNavigationTests" runstate="Runnable" seed="1667776636" result="Passed" start-time="2026-12-11 16:25:54Z" end-time="2026-12-11 16:25:54Z" duration="0.044596" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[real identities=Entity(100:71)/Entity(101:35) ids=1/2 command=1 targets=1/1 requests=1/2 slots=0:1/1:1 original=float2(17.5f, 4.95f)/float2(17.5f, 4.05f) owner=NormalFollowing planned=float2(0.9375f, 0f)/float2(0.9375f, 0f) actual=float2(0.9375f, 0f)/float2(0.9375f, 0f) resolved=float2(0.9375f, 0f)/float2(0.9375f, 0f) candidate=float2(0.03125f, 0f)/float2(0.03125f, 0f) apply=float2(0.03125f, 0f)/float2(0.03125f, 0f)
+real world=0 applied=24/24 minApply=2.000000000 minOverlap=2.000000000
+replacement command=1->2 requests=3/4 states=Following/Following targets=2/2 slots=0:2/1:2 source=Observed completedApply=float2(0.03125f, 0f)/float2(0.03125f, 0f)
+real identities=Entity(100:73)/Entity(101:37) ids=1/2 command=1 targets=1/1 requests=1/2 slots=0:1/1:1 original=float2(17.5f, 4.95f)/float2(17.5f, 4.05f) owner=NormalFollowing planned=float2(0.9375f, 0f)/float2(0.9375f, 0f) actual=float2(0.9375f, 0f)/float2(0.9375f, 0f) resolved=float2(0.9375f, 0f)/float2(0.9375f, 0f) candidate=float2(0.03125f, 0f)/float2(0.03125f, 0f) apply=float2(0.03125f, 0f)/float2(0.03125f, 0f)
+real world=1 applied=24/24 minApply=2.000000000 minOverlap=2.000000000
+replacement command=1->2 requests=3/4 states=Following/Following targets=2/2 slots=0:2/1:2 source=Observed completedApply=float2(0.03125f, 0f)/float2(0.03125f, 0f)
+Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+              </test-case>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

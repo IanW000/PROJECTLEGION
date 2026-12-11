@@ -1,0 +1,1093 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="85" result="Failed(Child)" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.8933549">
+  <test-suite type="TestSuite" id="1000" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="163" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.893355" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1197" name="ProjectLegion.MovementBenchmark.EditMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/M3D2-0c9bf6a/EditProject/Library/ScriptAssemblies/ProjectLegion.MovementBenchmark.EditMode.Tests.dll" runstate="Runnable" testcasecount="143" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.874352" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="45828" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1198" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="143" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.868550" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1199" name="MovementBenchmark" fullname="ProjectLegion.MovementBenchmark" runstate="Runnable" testcasecount="143" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.862465" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestSuite" id="1200" name="Tests" fullname="ProjectLegion.MovementBenchmark.Tests" runstate="Runnable" testcasecount="143" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.858014" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-suite type="TestFixture" id="1071" name="OrcaSolverTests" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="85" result="Failed" site="Child" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:56Z" duration="10.851762" total="85" passed="83" failed="2" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <failure>
+                <message><![CDATA[One or more child tests had errors]]></message>
+              </failure>
+              <test-suite type="ParameterizedMethod" id="1154" name="BasicPairsPassSafely" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.090311" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1149" name="BasicPairsPassSafely(2)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(2)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1377187670" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.060778" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T2 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.06017 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.416362f, 0.3511114f) progress=5.91636 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0f)->float2(-4.416362f, -0.3511114f) progress=5.91636 passStep=78 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1150" name="BasicPairsPassSafely(3)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(3)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="855090332" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.004153" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T3 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.07698 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.430436f, 0.4983177f) progress=5.93044 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, -1.5f)->float2(-0.1848314f, 4.122492f) progress=5.62249 passStep=87 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1151" name="BasicPairsPassSafely(5)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(5)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="978037869" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.004350" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T5 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.06555 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.145524f, 0.7005175f) progress=5.64552 passStep=86 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, 0f)->float2(0f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+]]></output>
+                </test-case>
+                <test-case id="1152" name="BasicPairsPassSafely(6)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(6)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1564074865" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000452" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T6 N=2 steps=180 min=1.00000000 initialOverlap=0 violations=0 wall=0 meanDeviation=0.00000 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=0 scratch=40
+id=1 float2(-1f, 0f)->float2(-1f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+id=2 float2(0f, 0f)->float2(0f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+]]></output>
+                </test-case>
+                <test-case id="1153" name="BasicPairsPassSafely(8)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(8)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1252482983" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.005960" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T8 N=2 steps=180 min=0.80000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.05829 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.421051f, -0.3406718f) progress=5.92105 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0.12f)->float2(-2.321054f, 0.4606717f) progress=3.82105 passStep=120 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1144" name="BasicT1SpeedDiskAndZeroPreference" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT1SpeedDiskAndZeroPreference" methodname="BasicT1SpeedDiskAndZeroPreference" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="175203974" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000981" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1147" name="BasicT7OverlapAndCoincidence" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.004230" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1145" name="BasicT7OverlapAndCoincidence(-0.1f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence(-0.1f)" methodname="BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="828516982" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.001691" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1146" name="BasicT7OverlapAndCoincidence(0.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence(0.0f)" methodname="BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1158440578" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000201" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1159" name="GroupT10InfeasibleIsNotAnImplicitSafeStop" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT10InfeasibleIsNotAnImplicitSafeStop" methodname="GroupT10InfeasibleIsNotAnImplicitSafeStop" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2040455981" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.002301" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1157" name="GroupT4MirroredAndAsymmetric" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.151220" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1155" name="GroupT4MirroredAndAsymmetric(0.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric(0.0f)" methodname="GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="718240713" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.034923" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T4/0 N=6 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.15249 stagnation=1 lateral=0 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(2.904191f, 0.3501757f) progress=4.65419 passStep=116 firstMovement=1 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(3.649784f, 0.5433117f) progress=5.39978 passStep=94 firstMovement=1 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(4.248655f, 0.9065715f) progress=5.99866 passStep=76 firstMovement=0 firstAvoidance=0
+id=4 float2(1.75f, -0.9f)->float2(-4.248655f, -0.9065715f) progress=5.99866 passStep=76 firstMovement=0 firstAvoidance=0
+id=5 float2(1.75f, 0f)->float2(-3.649784f, -0.5433117f) progress=5.39978 passStep=94 firstMovement=1 firstAvoidance=0
+id=6 float2(1.75f, 0.9f)->float2(-2.904191f, -0.3501757f) progress=4.65419 passStep=116 firstMovement=1 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1156" name="GroupT4MirroredAndAsymmetric(0.14f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric(0.14f)" methodname="GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1425722528" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.112547" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T4/0.14 N=6 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.15381 stagnation=1 lateral=0 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(4.248605f, -0.9083881f) progress=5.99861 passStep=76 firstMovement=0 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(3.6739f, -0.5023828f) progress=5.42390 passStep=93 firstMovement=1 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(2.823215f, -0.2807095f) progress=4.57322 passStep=118 firstMovement=1 firstAvoidance=0
+id=4 float2(1.75f, -0.76f)->float2(-2.823216f, 0.4207066f) progress=4.57322 passStep=118 firstMovement=1 firstAvoidance=0
+id=5 float2(1.75f, 0.14f)->float2(-3.673901f, 0.6423804f) progress=5.42390 passStep=93 firstMovement=1 firstAvoidance=0
+id=6 float2(1.75f, 1.04f)->float2(-4.248605f, 1.048387f) progress=5.99861 passStep=76 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1158" name="GroupT9StaticWallIsCheckedBySeparateOracle" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT9StaticWallIsCheckedBySeparateOracle" methodname="GroupT9StaticWallIsCheckedBySeparateOracle" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="478106077" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.006163" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[T9 corridor N=2 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.03367 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, -0.15f)->float2(4.472955f, -0.3501922f) progress=5.97296 passStep=76 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0.15f)->float2(-4.472955f, 0.3501922f) progress=5.97296 passStep=76 firstMovement=0 firstAvoidance=0
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1094" name="LifecycleBypassPassageAndBlocked" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassPassageAndBlocked" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.045785" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1091" name="LifecycleBypassPassageAndBlocked(1)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassPassageAndBlocked(1)" methodname="LifecycleBypassPassageAndBlocked" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="631076801" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.022995" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary bypass-side-1 horizon=2 pass=1 steps=93/0 progress=5.091177 min=0.89442776 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=60.21673 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+bypass state=Passed side=1 geometry=1 activated=1 release=117 waypoint=3 changed=117
+]]></output>
+                </test-case>
+                <test-case id="1092" name="LifecycleBypassPassageAndBlocked(-1)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassPassageAndBlocked(-1)" methodname="LifecycleBypassPassageAndBlocked" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="784072897" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.005076" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary bypass-side--1 horizon=2 pass=1 steps=93/0 progress=5.091177 min=0.89442776 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=60.21673 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+bypass state=Passed side=-1 geometry=1 activated=1 release=117 waypoint=3 changed=117
+]]></output>
+                </test-case>
+                <test-case id="1093" name="LifecycleBypassPassageAndBlocked(0)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassPassageAndBlocked(0)" methodname="LifecycleBypassPassageAndBlocked" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1488136649" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.014515" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary bypass-side-0 horizon=2 pass=0 steps=0/0/0/0 progress=0.761164 min=0.73883581 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=157.16507 neighbors=3 statuses=[Solved, 180]/[Locked, 540]
+bypass state=Blocked side=0 geometry=1 activated=0 release=0 waypoint=0 changed=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1102" name="LifecycleBypassRejectsStaleCertificate" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.008437" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1095" name="LifecycleBypassRejectsStaleCertificate(&quot;wall&quot;,InvalidGeometry)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;wall&quot;,InvalidGeometry)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1926660692" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.003649" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/1 geometry=2 outcome=InvalidGeometry tick=1
+]]></output>
+                </test-case>
+                <test-case id="1096" name="LifecycleBypassRejectsStaleCertificate(&quot;new-obstacle&quot;,InvalidGeometry)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;new-obstacle&quot;,InvalidGeometry)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="520105393" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000555" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/1 geometry=2 outcome=InvalidGeometry tick=1
+]]></output>
+                </test-case>
+                <test-case id="1097" name="LifecycleBypassRejectsStaleCertificate(&quot;obstacle-gone&quot;,NoObstacle)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;obstacle-gone&quot;,NoObstacle)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="927965172" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000316" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/1 geometry=2 outcome=NoObstacle tick=1
+]]></output>
+                </test-case>
+                <test-case id="1098" name="LifecycleBypassRejectsStaleCertificate(&quot;command&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;command&quot;,Stale)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="874423717" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000309" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/2/1 geometry=1 outcome=Stale tick=1
+]]></output>
+                </test-case>
+                <test-case id="1099" name="LifecycleBypassRejectsStaleCertificate(&quot;target&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;target&quot;,Stale)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="474180221" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000223" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/2 geometry=1 outcome=Stale tick=1
+]]></output>
+                </test-case>
+                <test-case id="1100" name="LifecycleBypassRejectsStaleCertificate(&quot;waypoint&quot;,InvalidGeometry)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;waypoint&quot;,InvalidGeometry)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="844196072" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000204" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/1 geometry=2 outcome=InvalidGeometry tick=1
+]]></output>
+                </test-case>
+                <test-case id="1101" name="LifecycleBypassRejectsStaleCertificate(&quot;timeout&quot;,Unresolved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleBypassRejectsStaleCertificate(&quot;timeout&quot;,Unresolved)" methodname="LifecycleBypassRejectsStaleCertificate" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="151454394" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.000240" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass prior command=1:1/1/1 geometry=1 side=1
+bypass next command=1:1/1/1 geometry=1 outcome=Unresolved tick=150
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1074" name="LifecycleKnownLimitationRemainsSafeAndBelowPassage" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleKnownLimitationRemainsSafeAndBelowPassage" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.018125" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaKnownLimitations" />
+                </properties>
+                <test-case id="1072" name="LifecycleKnownLimitationRemainsSafeAndBelowPassage(&quot;symmetric&quot;,1.094174f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleKnownLimitationRemainsSafeAndBelowPassage(&quot;symmetric&quot;,1.094174f)" methodname="LifecycleKnownLimitationRemainsSafeAndBelowPassage" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="867724033" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.008317" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary symmetric horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1073" name="LifecycleKnownLimitationRemainsSafeAndBelowPassage(&quot;locked&quot;,0.761164f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleKnownLimitationRemainsSafeAndBelowPassage(&quot;locked&quot;,0.761164f)" methodname="LifecycleKnownLimitationRemainsSafeAndBelowPassage" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="16602602" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.007978" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary locked horizon=2 pass=0 steps=0/0 progress=0.761164 min=0.73883581 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=157.16507 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1081" name="LifecycleMultiConflictOrdering" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:46Z" duration="0.582719" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1075" name="LifecycleMultiConflictOrdering(&quot;three&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;three&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="83221905" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.037603" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.3221 side=float2(0.9993148f, 0.03701162f)
+trace multi-three-0 t=0 pos=float2(-1.4f, 0f) actual=float2(0f, 0f) pref=float2(1f, 0f) resolved=float2(0.4941872f, 0.0536006f) relativeP=double2(2.5, 0.850000023841858) relativeV=double2(0, 0) linePoint=double2(0.459314611187835, 0.156166972184229) normal=double2(-0.946772742067917, -0.32190274133222) n=2 status=Solved currentTtcMin=2.64054919 unilateralMin=1.68426904 forwardSpeed=0.4941872 lateralSpeed=0.0536006 stagnant=0
+trace multi-three-0 t=1 pos=float2(-1.383527f, 0.001786687f) actual=float2(0.4941872f, 0.0536006f) pref=float2(1f, 0f) resolved=float2(0.4918106f, 0.05219679f) relativeP=double2(2.46848165988922, 0.842228017514572) relativeV=double2(0.945548176765442, 0.233160499483347) linePoint=double2(0.491876171954323, 0.0520960175343819) normal=double2(-0.838041096073147, -0.545607112575083) n=2 status=Solved currentTtcMin=0.68897016 unilateralMin=0.69448546 forwardSpeed=0.4918106 lateralSpeed=0.0521968 stagnant=0
+trace multi-three-0 t=2 pos=float2(-1.367133f, 0.00352658f) actual=float2(0.4918106f, 0.05219679f) pref=float2(1f, 0f) resolved=float2(0.486484f, 0.04654352f) relativeP=double2(2.43709242343903, 0.834594714920968) relativeV=double2(0.941676080226898, 0.228999488055706) linePoint=double2(0.48553971524377, 0.0479320257181204) normal=double2(-0.826890143686378, -0.562363485900641) n=2 status=Solved currentTtcMin=0.66966606 unilateralMin=0.68484160 forwardSpeed=0.4864840 lateralSpeed=0.0465435 stagnant=0
+trace multi-three-0 t=30 pos=float2(-0.5997411f, 0.1857666f) actual=float2(0.8813587f, 0.2140864f) pref=float2(1f, 0f) resolved=float2(0.8813587f, 0.2140864f) relativeP=double2(1.24744272232056, 0.0151617825031281) relativeV=double2(1.34767651557922, 0.937662437558174) linePoint=double2(0.881358734882601, 0.214086379935752) normal=double2(-0.571125387894545, 0.820862833427306) n=2 status=Solved currentTtcMin=0.70000045 unilateralMin=0.70000045 forwardSpeed=0.8813587 lateralSpeed=0.2140864 stagnant=0
+trace multi-three-0 t=60 pos=float2(0.3193867f, 0.3222466f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-0.206736445426941, -0.892003089189529) relativeV=double2(1.59366047382355, 0.804715573787689) linePoint=double2(0.29624452415772, -0.526716633093028) normal=double2(0.800600243640154, 0.59919884002168) n=2 status=Solved currentTtcMin=0.91564702 unilateralMin=0.91564702 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+pair release tick=73 2:1/1/1/3:1/1/1 Passed
+trace multi-three-0 t=90 pos=float2(1.319387f, 0.3222466f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.91238433122635, -1.58720025420189) relativeV=double2(1.79128497838974, 0.611447513103485) linePoint=double2(-0.217930326600641, -0.622844173629939) normal=double2(0.89033202561205, 0.455311853754702) n=2 status=Solved currentTtcMin=2.48524012 unilateralMin=2.48524012 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-three-0 t=120 pos=float2(2.319386f, 0.3222466f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-3.70366823673248, -2.19864735007286) relativeV=double2(1.79128497838974, 0.611447513103485) linePoint=double2(-0.663155138170069, -0.781000515278733) normal=double2(0.905166623068943, 0.425056919108448) n=2 status=Solved currentTtcMin=4.30711140 unilateralMin=4.30711140 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-three-0 t=150 pos=float2(3.319385f, 0.3222466f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-5.49495196342468, -2.81009730696678) relativeV=double2(1.79128497838974, 0.611447513103485) linePoint=double2(-1.10945353950137, -0.937195197850199) normal=double2(0.913866160134772, 0.406015567879519) n=2 status=Solved currentTtcMin=6.17180233 unilateralMin=6.17180233 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-three-0 t=179 pos=float2(4.286051f, 0.3222466f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-7.22652888298035, -3.40116629004478) relativeV=double2(1.79128497838974, 0.611447513103485) linePoint=double2(-1.54137857040186, -1.08718501991305) normal=double2(0.919403822098585, 0.39331490171428) n=2 status=Solved currentTtcMin=7.98690502 unilateralMin=7.98690502 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+summary multi-three-0 horizon=2 pass=3 steps=84/87/81 progress=5.719384 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=57.08756 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=147 opposed=23 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.3221 side=float2(0.9993148f, 0.03701162f)
+pair release tick=73 2:1/1/1/3:1/1/1 Passed
+summary multi-three-1 horizon=2 pass=3 steps=84/87/81 progress=5.719384 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=57.08756 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=147 opposed=23 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.3221 side=float2(0.9993148f, 0.03701162f)
+pair release tick=73 2:1/1/1/3:1/1/1 Passed
+summary multi-three-2 horizon=2 pass=3 steps=84/87/81 progress=5.719384 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=57.08756 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=147 opposed=23 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1076" name="LifecycleMultiConflictOrdering(&quot;third&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;third&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1045577078" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.031262" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.2673 side=float2(0.5174193f, -0.855732f)
+trace multi-third-0 t=0 pos=float2(-1.4f, 0f) actual=float2(0f, 0f) pref=float2(1f, 0f) resolved=float2(0.4501961f, 0.1707541f) relativeP=double2(2.54999995231628, 0.5) relativeV=double2(0, 0) linePoint=double2(0.465769917255214, 0.0913274364637015) normal=double2(-0.981313748997777, -0.192414464185853) n=2 status=Solved currentTtcMin=2.59855725 unilateralMin=1.65720416 forwardSpeed=0.4501961 lateralSpeed=0.1707541 stagnant=0
+trace multi-third-0 t=1 pos=float2(-1.384993f, 0.005691805f) actual=float2(0.4501961f, 0.1707541f) pref=float2(1f, 0f) resolved=float2(0.6829062f, 0.264223f) relativeP=double2(2.52575254440308, 0.480400374624878) relativeV=double2(0.727422922849655, 0.587988629937172) linePoint=double2(0.571162877350925, 0.0921836038383115) normal=double2(-0.838626946224241, 0.544706200686759) n=2 status=Solved currentTtcMin=1.27697626 unilateralMin=1.07011961 forwardSpeed=0.6829062 lateralSpeed=0.2642230 stagnant=0
+trace multi-third-0 t=2 pos=float2(-1.36223f, 0.01449924f) actual=float2(0.6829062f, 0.264223f) pref=float2(1f, 0f) resolved=float2(0.9848856f, 0.1732062f) relativeP=double2(2.49224805831909, 0.447878666222095) relativeV=double2(1.00513625144958, 0.975650817155838) linePoint=double2(0.778128232904848, 0.0710111834981942) normal=double2(-0.442066685843694, 0.896982187820457) n=2 status=Solved currentTtcMin=1.41448360 unilateralMin=1.02595599 forwardSpeed=0.9848856 lateralSpeed=0.1732062 stagnant=0
+trace multi-third-0 t=30 pos=float2(-0.4425537f, 0.1735823f) actual=float2(0.9853846f, 0.1703441f) pref=float2(1f, 0f) resolved=float2(0.9853848f, 0.1703436f) relativeP=double2(1.0268160700798, -0.46820655465126) relativeV=double2(1.57477992773056, 0.978188917040825) linePoint=double2(1.05391054349623, -0.108128666794335) normal=double2(-0.238949207404527, 0.971032067586209) n=2 status=Solved currentTtcMin=0.93952364 unilateralMin=0.93952347 forwardSpeed=0.9853848 lateralSpeed=0.1703436 stagnant=0
+trace multi-third-0 t=60 pos=float2(0.5545382f, 0.2189399f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-0.664404019713402, -1.2302133589983) relativeV=double2(1.72546297311783, 0.688260972499847) linePoint=double2(0.119005108890356, -0.558040425506382) normal=double2(0.844785701124485, 0.535104774016838) n=2 status=Solved currentTtcMin=1.39816223 unilateralMin=1.39816223 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+pair release tick=65 2:1/1/1/3:1/1/1 Passed
+trace multi-third-0 t=90 pos=float2(1.554538f, 0.2189399f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-2.54953974485397, -1.67719574272633) relativeV=double2(1.91707003116608, 0.398726105690002) linePoint=double2(-0.432750893776756, -0.555409133151921) normal=double2(0.932393624609451, 0.36144450305358) n=2 status=Solved currentTtcMin=3.05174351 unilateralMin=3.05174351 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-third-0 t=120 pos=float2(2.554537f, 0.2189399f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-4.46660757064819, -2.0759222060442) relativeV=double2(1.91707003116608, 0.398726105690002) linePoint=double2(-0.909814295003122, -0.661098467262124) normal=double2(0.944984711612369, 0.327114498026132) n=2 status=Solved currentTtcMin=4.92544782 unilateralMin=4.92544782 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-third-0 t=150 pos=float2(3.554536f, 0.2189399f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-6.38367867469788, -2.47464855015278) relativeV=double2(1.91707003116608, 0.398726105690002) linePoint=double2(-1.38779141519224, -0.764653817914855) normal=double2(0.95235922612838, 0.304978531061045) n=2 status=Solved currentTtcMin=6.84654941 unilateralMin=6.84654941 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-third-0 t=179 pos=float2(4.521202f, 0.2189399f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-8.23684787750244, -2.86008413136005) relativeV=double2(1.91707003116608, 0.398726105690002) linePoint=double2(-1.85026589285374, -0.86363694020291) normal=double2(0.957031859105185, 0.289982793726928) n=2 status=Solved currentTtcMin=8.71927429 unilateralMin=8.71927429 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+summary multi-third-0 horizon=2 pass=3 steps=77/83/100 progress=5.954535 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=65.83279 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=144 opposed=0 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.2673 side=float2(0.5174193f, -0.855732f)
+pair release tick=65 2:1/1/1/3:1/1/1 Passed
+summary multi-third-1 horizon=2 pass=3 steps=77/83/100 progress=5.954535 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=65.83279 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=144 opposed=0 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+pair start tick=0 2:1/1/1/3:1/1/1 projectedClosest=1.2673 side=float2(0.5174193f, -0.855732f)
+pair release tick=65 2:1/1/1/3:1/1/1 Passed
+summary multi-third-2 horizon=2 pass=3 steps=77/83/100 progress=5.954535 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=65.83279 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=1 rejected=144 opposed=0 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1077" name="LifecycleMultiConflictOrdering(&quot;groups&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;groups&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1349934522" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:45Z" duration="0.141929" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+trace multi-groups-0 t=0 pos=float2(-1.5f, -0.85f) actual=float2(0f, 0f) pref=float2(0.9438583f, 0.3303504f) resolved=float2(0.5749998f, 0.03749983f) relativeP=double2(0, 0.850000023841858) relativeV=double2(0, 0) linePoint=double2(0, 0.0374998261531192) normal=double2(0, -1) n=5 status=Solved currentTtcMin=0.85000002 unilateralMin=0.84819813 forwardSpeed=0.5749998 lateralSpeed=0.0374998 stagnant=0
+trace multi-groups-0 t=1 pos=float2(-1.480833f, -0.8487501f) actual=float2(0.5749998f, 0.03749983f) pref=float2(0.9438583f, 0.3303504f) resolved=float2(0.6679024f, 0.03944973f) relativeP=double2(0, 0.850000049103983) relativeV=double2(0, 0) linePoint=double2(0.574999809265137, 0.0749996611549721) normal=double2(0, -1) n=5 status=Solved currentTtcMin=0.85000005 unilateralMin=0.84981289 forwardSpeed=0.6679024 lateralSpeed=0.0394497 stagnant=0
+trace multi-groups-0 t=2 pos=float2(-1.45857f, -0.8474351f) actual=float2(0.6679024f, 0.03944973f) pref=float2(0.9438583f, 0.3303504f) resolved=float2(0.6965342f, 0.008341721f) relativeP=double2(-0.00267612934112549, 0.852538703475147) relativeV=double2(0.0802843570709229, -0.0761598199605942) linePoint=double2(0.655153063604747, 0.117928698745282) normal=double2(0.16035335058983, -0.987059675477939) n=5 status=Solved currentTtcMin=0.85254290 unilateralMin=0.85254290 forwardSpeed=0.6965342 lateralSpeed=0.0083417 stagnant=0
+trace multi-groups-0 t=30 pos=float2(-0.8686691f, -0.8689419f) actual=float2(0.5728179f, -0.0376608f) pref=float2(0.9438583f, 0.3303504f) resolved=float2(0.5724627f, -0.0377449f) relativeP=double2(-0.14395397901535, 0.957476459443569) relativeV=double2(0.186135560274124, -0.116148076951504) linePoint=double2(0.513417621658533, 0.0992423653855589) normal=double2(0.398033865527098, -0.917370722169373) n=5 status=Solved currentTtcMin=0.96823753 unilateralMin=0.96823753 forwardSpeed=0.5724627 lateralSpeed=-0.0377449 stagnant=0
+trace multi-groups-0 t=60 pos=float2(-0.2575771f, -0.9050489f) actual=float2(0.9587731f, -0.02136292f) pref=float2(0.9438583f, 0.3303504f) resolved=float2(0.9587731f, -0.02136292f) relativeP=double2(-0.43669980764389, 1.06910388171673) relativeV=double2(0.689881831407547, -0.0947862062603235) linePoint=double2(0.6484992455326, 0.193634148039345) normal=double2(0.821953949017956, -0.569553953277288) n=5 status=Solved currentTtcMin=1.15485490 unilateralMin=1.15485490 forwardSpeed=0.9587731 lateralSpeed=-0.0213629 stagnant=0
+pair release tick=72 3:1/1/1/6:1/1/1 Passed
+pair release tick=72 1:1/1/1/4:1/1/1 Passed
+trace multi-groups-0 t=90 pos=float2(0.7258536f, -0.9217855f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.05226990580559, 1.19932800531387) relativeV=double2(0.0561416745185852, -0.330350399017334) linePoint=double2(0.801728243772518, 0.316680388758531) normal=double2(0.530665690311055, -0.847581220371648) n=5 status=Solved currentTtcMin=1.59551234 unilateralMin=1.59551234 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+pair release tick=114 2:1/1/1/5:1/1/1 Passed
+trace multi-groups-0 t=120 pos=float2(1.725853f, -0.9217855f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.09718251228333, 1.46360844373703) relativeV=double2(0, 0) linePoint=double2(0.830672420128139, 0.225877894409982) normal=double2(0.599816709703907, -0.800137434919763) n=5 status=Solved currentTtcMin=1.82919631 unilateralMin=1.82919631 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-groups-0 t=150 pos=float2(2.725852f, -0.9217855f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.09718191623688, 1.46360844373703) relativeV=double2(0, 0) linePoint=double2(0.830672604135423, 0.225877771658326) normal=double2(0.599816501087196, -0.800137591307591) n=5 status=Solved currentTtcMin=1.82919595 unilateralMin=1.82919595 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-groups-0 t=179 pos=float2(3.692518f, -0.9217855f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.09718179702759, 1.46360844373703) relativeV=double2(0, 0) linePoint=double2(0.830672695756316, 0.225877673980453) normal=double2(0.59981645936384, -0.800137622585157) n=5 status=Solved currentTtcMin=1.82919588 unilateralMin=1.82919588 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+summary multi-groups-0 horizon=2 pass=6 steps=99/132/81/81/132/99 progress=5.225851 min=0.70000043 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=232.40936 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=311 opposed=0 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair release tick=72 3:1/1/1/6:1/1/1 Passed
+pair release tick=72 1:1/1/1/4:1/1/1 Passed
+pair release tick=114 2:1/1/1/5:1/1/1 Passed
+summary multi-groups-1 horizon=2 pass=6 steps=99/132/81/81/132/99 progress=5.225851 min=0.70000043 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=232.40936 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=311 opposed=0 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+pair release tick=72 3:1/1/1/6:1/1/1 Passed
+pair release tick=72 1:1/1/1/4:1/1/1 Passed
+pair release tick=114 2:1/1/1/5:1/1/1 Passed
+summary multi-groups-2 horizon=2 pass=6 steps=99/132/81/81/132/99 progress=5.225851 min=0.70000043 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=232.40936 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=311 opposed=0 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1078" name="LifecycleMultiConflictOrdering(&quot;groups-offset&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;groups-offset&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1398332585" result="Passed" start-time="2026-12-11 16:28:45Z" end-time="2026-12-11 16:28:46Z" duration="0.184726" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+trace multi-groups-offset-0 t=0 pos=float2(-1.5f, -0.85f) actual=float2(0f, 0f) pref=float2(0.9422554f, 0.3348949f) resolved=float2(0.5746927f, 0.03749983f) relativeP=double2(0, 0.850000023841858) relativeV=double2(0, 0) linePoint=double2(0, 0.0374998261531192) normal=double2(0, -1) n=5 status=Solved currentTtcMin=0.85000002 unilateralMin=0.84819621 forwardSpeed=0.5746927 lateralSpeed=0.0374998 stagnant=0
+trace multi-groups-offset-0 t=1 pos=float2(-1.480844f, -0.8487501f) actual=float2(0.5746927f, 0.03749983f) pref=float2(0.9422554f, 0.3348949f) resolved=float2(0.6722336f, 0.07499966f) relativeP=double2(0, 0.850000049103983) relativeV=double2(0, 0) linePoint=double2(0.574692726135254, 0.07499966115375) normal=double2(0, -1) n=5 status=Solved currentTtcMin=0.85000005 unilateralMin=0.79917615 forwardSpeed=0.6722336 lateralSpeed=0.0749997 stagnant=0
+trace multi-groups-offset-0 t=2 pos=float2(-1.458436f, -0.8462501f) actual=float2(0.6722336f, 0.07499966f) pref=float2(0.9422554f, 0.3348949f) resolved=float2(0.6936429f, 0.04755391f) relativeP=double2(-0.00348222255706787, 0.852845101617277) relativeV=double2(0.104467868804932, -0.0853518396615982) linePoint=double2(0.654689387629331, 0.15953770631628) normal=double2(0.203201148050683, -0.979137014636299) n=5 status=Solved currentTtcMin=0.85285221 unilateralMin=0.85285221 forwardSpeed=0.6936429 lateralSpeed=0.0475539 stagnant=0
+trace multi-groups-offset-0 t=30 pos=float2(-0.8737884f, -0.8374403f) actual=float2(0.5550404f, -0.01174518f) pref=float2(0.9422554f, 0.3348949f) resolved=float2(0.5518826f, -0.01265171f) relativeP=double2(-0.141950488090515, 0.94996690005064) relativeV=double2(0.172023713588715, -0.107945975847542) linePoint=double2(0.500875050914708, 0.118191947440568) normal=double2(0.384766078046587, -0.923014119710336) n=5 status=Solved currentTtcMin=0.96051395 unilateralMin=0.96051395 forwardSpeed=0.5518826 lateralSpeed=-0.0126517 stagnant=0
+trace multi-groups-offset-0 t=60 pos=float2(-0.2985254f, -0.8497679f) actual=float2(0.9691565f, 0.02131755f) pref=float2(0.9422554f, 0.3348949f) resolved=float2(0.9691565f, 0.02131753f) relativeP=double2(-0.40392991900444, 1.05109263956547) relativeV=double2(0.705894827842712, -0.0630911625921726) linePoint=double2(0.662062987765531, 0.220430620470959) normal=double2(0.839064458496903, -0.544032016049882) n=5 status=Solved currentTtcMin=1.12603513 unilateralMin=1.12603513 forwardSpeed=0.9691565 lateralSpeed=0.0213175 stagnant=0
+pair release tick=73 3:1/1/1/6:1/1/1 Passed
+pair release tick=73 1:1/1/1/4:1/1/1 Passed
+trace multi-groups-offset-0 t=90 pos=float2(0.6881092f, -0.8405301f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.00977110862732, 1.17259287834167) relativeV=double2(0.057744562625885, -0.334894865751266) linePoint=double2(0.80990096297691, 0.31124814457551) normal=double2(0.521234062080792, -0.853413763966083) n=5 status=Solved currentTtcMin=1.54745331 unilateralMin=1.54745331 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+pair release tick=113 2:1/1/1/5:1/1/1 Passed
+trace multi-groups-offset-0 t=120 pos=float2(1.688109f, -0.8405301f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.05404132604599, 1.42934590578079) relativeV=double2(0, 0) linePoint=double2(0.840353199751117, 0.216491037559934) normal=double2(0.59350520706897, -0.804830149275) n=5 status=Solved currentTtcMin=1.77595969 unilateralMin=1.77595969 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-groups-offset-0 t=150 pos=float2(2.688108f, -0.8405301f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.05404078960419, 1.42934590578079) relativeV=double2(0, 0) linePoint=double2(0.840353370372591, 0.216490916367031) normal=double2(0.59350501141075, -0.804830293559037) n=5 status=Solved currentTtcMin=1.77595938 unilateralMin=1.77595938 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+trace multi-groups-offset-0 t=179 pos=float2(3.654774f, -0.8405301f) actual=float2(1f, 0f) pref=float2(1f, 0f) resolved=float2(1f, 0f) relativeP=double2(-1.0540406703949, 1.42934590578079) relativeV=double2(0, 0) linePoint=double2(0.84035346095883, 0.21649081801092) normal=double2(0.593504967931131, -0.804830325622157) n=5 status=Solved currentTtcMin=1.77595931 unilateralMin=1.77595931 forwardSpeed=1.0000000 lateralSpeed=0.0000000 stagnant=0
+summary multi-groups-offset-0 horizon=2 pass=6 steps=100/131/82/82/131/100 progress=5.188107 min=0.70000068 violations=0 static=0 applyRejected=0 failure=0 lateral=4 stagnant=0 deviationSum=239.42160 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=266 opposed=3 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair release tick=73 3:1/1/1/6:1/1/1 Passed
+pair release tick=73 1:1/1/1/4:1/1/1 Passed
+pair release tick=113 2:1/1/1/5:1/1/1 Passed
+summary multi-groups-offset-1 horizon=2 pass=6 steps=100/131/82/82/131/100 progress=5.188107 min=0.70000068 violations=0 static=0 applyRejected=0 failure=0 lateral=4 stagnant=0 deviationSum=239.42160 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=266 opposed=3 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+pair start tick=0 1:1/1/1/4:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 2:1/1/1/5:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair start tick=0 3:1/1/1/6:1/1/1 projectedClosest=1.5000 side=float2(-0.04661593f, 0.9989128f)
+pair release tick=73 3:1/1/1/6:1/1/1 Passed
+pair release tick=73 1:1/1/1/4:1/1/1 Passed
+pair release tick=113 2:1/1/1/5:1/1/1 Passed
+summary multi-groups-offset-2 horizon=2 pass=6 steps=100/131/82/82/131/100 progress=5.188107 min=0.70000068 violations=0 static=0 applyRejected=0 failure=0 lateral=4 stagnant=0 deviationSum=239.42160 neighbors=5 statuses=[Solved, 1080]
+pairs peakCandidates=5 peakActive=3 activated=3 rejected=266 opposed=3 reactivated=0 stale=0 timeout=0 terminal=3 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1079" name="LifecycleMultiConflictOrdering(&quot;opposite-sides&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;opposite-sides&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1137361154" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.076107" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.7667 side=float2(0f, 1f)
+trace multi-opposite-sides-0 t=0 pos=float2(0f, 0f) actual=float2(0f, 0f) pref=float2(0.4719292f, 0.1651752f) resolved=float2(0.1124999f, 0.1651752f) relativeP=double2(1.14999997615814, 0) relativeV=double2(0, 0) linePoint=double2(0.112499855955444, 0) normal=double2(-1, 0) n=2 status=Solved currentTtcMin=1.14999998 unilateralMin=0.98222038 forwardSpeed=0.1124999 lateralSpeed=0.1651752 stagnant=0
+trace multi-opposite-sides-0 t=1 pos=float2(0.003749995f, 0.00550584f) actual=float2(0.1124999f, 0.1651752f) pref=float2(0.4719292f, 0.1651752f) resolved=float2(0.4204138f, 0.233659f) relativeP=double2(1.14250001404434, -0.0165175208821893) relativeV=double2(0.224999710917473, 0.495525598526001) linePoint=double2(0.190870509461424, 0.0609903609562347) normal=double2(-0.601138423879678, 0.799144915103298) n=2 status=Solved currentTtcMin=1.04711178 unilateralMin=0.84178152 forwardSpeed=0.4204138 lateralSpeed=0.2336590 stagnant=0
+trace multi-opposite-sides-0 t=2 pos=float2(0.01776379f, 0.01329448f) actual=float2(0.4204138f, 0.233659f) pref=float2(0.4719292f, 0.1651752f) resolved=float2(0.4271149f, 0.224852f) relativeP=double2(1.1116115488112, -0.0406358372420073) relativeV=double2(0.926655530929565, 0.723549410700798) linePoint=double2(0.427058947113982, 0.224810004438117) normal=double2(-0.600485557253733, 0.799635601714727) n=2 status=Solved currentTtcMin=0.71615075 unilateralMin=0.70810726 forwardSpeed=0.4271149 lateralSpeed=0.2248520 stagnant=0
+trace multi-opposite-sides-0 t=30 pos=float2(0.4337996f, 0.2108262f) actual=float2(0.4850974f, 0.1837541f) pref=float2(0.4719292f, 0.1651752f) resolved=float2(0.4850974f, 0.1837541f) relativeP=double2(0.0122506618499756, -0.828588739037514) relativeV=double2(1.25890323519707, 0.817176923155785) linePoint=double2(0.131080822387341, -0.393695227008167) normal=double2(0.522665103558613, 0.852538086845429) n=2 status=Solved currentTtcMin=0.82867930 unilateralMin=0.82867930 forwardSpeed=0.4850974 lateralSpeed=0.1837541 stagnant=0
+pair release tick=49 1:1/1/1/2:1/1/1 Passed
+pair start tick=50 1:1/1/1/3:1/1/1 projectedClosest=0.9297 side=float2(0.7508721f, -0.6604476f)
+trace multi-opposite-sides-0 t=60 pos=float2(0.966665f, 0.3607238f) actual=float2(0.6187407f, 0.0890312f) pref=float2(0.491828f, -0.09002918f) resolved=float2(0.6187406f, 0.08903126f) relativeP=double2(-1.42084223031998, -1.30339193344116) relativeV=double2(1.6187407374382, 0.0890312045812607) linePoint=double2(-0.3790704184174, -0.228295748951773) normal=double2(0.952969483889992, 0.303066267958745) n=2 status=Solved currentTtcMin=1.92811389 unilateralMin=1.92811389 forwardSpeed=0.6187406 lateralSpeed=0.0890313 stagnant=0
+trace multi-opposite-sides-0 t=90 pos=float2(1.562234f, 0.4518908f) actual=float2(0.5585001f, 0.08828525f) pref=float2(0.491828f, -0.09002918f) resolved=float2(0.5551869f, 0.087192f) relativeP=double2(-3.01641154289246, -1.3945589363575) relativeV=double2(1.55850005149841, 0.0882852524518967) linePoint=double2(-0.805326264458566, -0.261071321259089) normal=double2(0.968722366543265, 0.24814708654106) n=2 status=Solved currentTtcMin=3.32318119 unilateralMin=3.32318119 forwardSpeed=0.5551869 lateralSpeed=0.0871920 stagnant=0
+trace multi-opposite-sides-0 t=120 pos=float2(2.071064f, 0.4950861f) actual=float2(0.4771704f, -0.03060683f) pref=float2(0.491828f, -0.09002918f) resolved=float2(0.477465f, -0.03761842f) relativeP=double2(-4.52523994445801, -1.43775421380997) relativeV=double2(1.47717040777206, -0.0306068267673254) linePoint=double2(-1.22061495279287, -0.343066907946878) normal=double2(0.983483089886817, 0.181000032891377) n=2 status=Solved currentTtcMin=4.74815056 unilateralMin=4.74815056 forwardSpeed=0.4774650 lateralSpeed=-0.0376184 stagnant=0
+trace multi-opposite-sides-0 t=150 pos=float2(2.56035f, 0.4125936f) actual=float2(0.491828f, -0.09002918f) pref=float2(0.491828f, -0.09002918f) resolved=float2(0.491828f, -0.09002918f) relativeP=double2(-6.0145251750946, -1.35526171326637) relativeV=double2(1.49182799458504, -0.0900291800498962) linePoint=double2(-1.58419059574597, -0.36116664261648) normal=double2(0.991578808273904, 0.129504698687364) n=2 status=Solved currentTtcMin=6.16532622 unilateralMin=6.16532622 forwardSpeed=0.4918280 lateralSpeed=-0.0900292 stagnant=0
+trace multi-opposite-sides-0 t=179 pos=float2(3.035787f, 0.3255653f) actual=float2(0.491828f, -0.09002918f) pref=float2(0.491828f, -0.09002918f) resolved=float2(0.491828f, -0.09002918f) relativeP=double2(-7.45662808418274, -1.26823344826698) relativeV=double2(1.49182799458504, -0.0900291800498962) linePoint=double2(-1.94418538632813, -0.343931186635848) normal=double2(0.994612070120625, 0.103666918399097) n=2 status=Solved currentTtcMin=7.56371063 unilateralMin=7.56371063 forwardSpeed=0.4918280 lateralSpeed=-0.0900292 stagnant=0
+summary multi-opposite-sides-0 horizon=2 pass=3 steps=147/87/92 progress=3.052181 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=91.55244 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=180 opposed=49 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=1
+pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.7667 side=float2(0f, 1f)
+pair release tick=49 1:1/1/1/2:1/1/1 Passed
+pair start tick=50 1:1/1/1/3:1/1/1 projectedClosest=0.9297 side=float2(0.7508721f, -0.6604476f)
+summary multi-opposite-sides-1 horizon=2 pass=3 steps=147/87/92 progress=3.052181 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=91.55244 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=180 opposed=49 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=1
+pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.7667 side=float2(0f, 1f)
+pair release tick=49 1:1/1/1/2:1/1/1 Passed
+pair start tick=50 1:1/1/1/3:1/1/1 projectedClosest=0.9297 side=float2(0.7508721f, -0.6604476f)
+summary multi-opposite-sides-2 horizon=2 pass=3 steps=147/87/92 progress=3.052181 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=91.55244 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=180 opposed=49 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=1
+]]></output>
+                </test-case>
+                <test-case id="1080" name="LifecycleMultiConflictOrdering(&quot;opposite-sides-low-speed&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleMultiConflictOrdering(&quot;opposite-sides-low-speed&quot;)" methodname="LifecycleMultiConflictOrdering" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1799832527" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.103251" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.8214 side=float2(0f, 1f)
+trace multi-opposite-sides-low-speed-0 t=0 pos=float2(0f, 0f) actual=float2(0f, 0f) pref=float2(0.3775433f, 0.1321402f) resolved=float2(0.1124999f, 0.1321402f) relativeP=double2(1.14999997615814, 0) relativeV=double2(0, 0) linePoint=double2(0.112499855955444, 0) normal=double2(-1, 0) n=2 status=Solved currentTtcMin=1.14999998 unilateralMin=0.96201330 forwardSpeed=0.1124999 lateralSpeed=0.1321402 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=1 pos=float2(0.003749995f, 0.004404673f) actual=float2(0.1124999f, 0.1321402f) pref=float2(0.3775433f, 0.1321402f) resolved=float2(0.3519098f, 0.1661481f) relativeP=double2(1.14250001404434, -0.0154163534753025) relativeV=double2(0.224999710917473, 0.462490573525429) linePoint=double2(0.182892477570634, 0.0387507180722536) normal=double2(-0.601916564146447, 0.798558983298126) n=2 status=Solved currentTtcMin=1.03411658 unilateralMin=0.84491374 forwardSpeed=0.3519098 lateralSpeed=0.1661481 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=2 pos=float2(0.01548032f, 0.009942941f) actual=float2(0.3519098f, 0.1661481f) pref=float2(0.3775433f, 0.1321402f) resolved=float2(0.3542224f, 0.1630982f) relativeP=double2(1.1138950176537, -0.0372843034565449) relativeV=double2(0.858151495456696, 0.656038463115692) linePoint=double2(0.354212737392973, 0.163090919402206) normal=double2(-0.601690892032343, 0.798729034432405) n=2 status=Solved currentTtcMin=0.70612906 unilateralMin=0.70306922 forwardSpeed=0.3542224 lateralSpeed=0.1630982 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=30 pos=float2(0.3540944f, 0.1563893f) actual=float2(0.3842469f, 0.1414284f) pref=float2(0.3775433f, 0.1321402f) resolved=float2(0.3842469f, 0.1414284f) relativeP=double2(0.0993943512439728, -0.784254565834999) relativeV=double2(1.14117816090584, 0.794922858476639) linePoint=double2(0.184290693591918, -0.394354544063342) normal=double2(0.349647523050492, 0.936881320992502) n=2 status=Solved currentTtcMin=0.79052796 unilateralMin=0.79052796 forwardSpeed=0.3842469 lateralSpeed=0.1414284 stagnant=0
+pair release tick=53 1:1/1/1/2:1/1/1 Passed
+pair start tick=54 1:1/1/1/3:1/1/1 projectedClosest=0.6687 side=float2(0.8194884f, -0.5730957f)
+trace multi-opposite-sides-low-speed-0 t=60 pos=float2(0.7590395f, 0.2802577f) actual=float2(0.4684987f, 0.06142402f) pref=float2(0.3952274f, -0.06160615f) resolved=float2(0.4634745f, 0.05973423f) relativeP=double2(-1.17450204491615, -1.31552004814148) relativeV=double2(1.4684986770153, 0.0614240206778049) linePoint=double2(-0.394192618102534, -0.240380141157239) normal=double2(0.943905355377594, 0.330216111190078) n=2 status=Solved currentTtcMin=1.76353283 unilateralMin=1.76353283 forwardSpeed=0.4634745 lateralSpeed=0.0597342 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=90 pos=float2(1.179685f, 0.29101f) actual=float2(0.3952274f, -0.06160615f) pref=float2(0.3952274f, -0.06160615f) resolved=float2(0.3952274f, -0.06160615f) relativeP=double2(-2.59514772891998, -1.32627230882645) relativeV=double2(1.39522737264633, -0.0616061501204967) linePoint=double2(-0.780382485323865, -0.324219147012648) normal=double2(0.975946256776549, 0.218011247149872) n=2 status=Solved currentTtcMin=2.91441074 unilateralMin=2.91441074 forwardSpeed=0.3952274 lateralSpeed=-0.0616062 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=120 pos=float2(1.574914f, 0.2294039f) actual=float2(0.3952274f, -0.06160615f) pref=float2(0.3952274f, -0.06160615f) resolved=float2(0.3952274f, -0.06160615f) relativeP=double2(-3.99037575721741, -1.26466627418995) relativeV=double2(1.39522737264633, -0.0616061501204967) linePoint=double2(-1.12740795836555, -0.317919613318734) normal=double2(0.986125769631673, 0.165999899000996) n=2 status=Solved currentTtcMin=4.18598608 unilateralMin=4.18598608 forwardSpeed=0.3952274 lateralSpeed=-0.0616062 stagnant=0
+trace multi-opposite-sides-low-speed-0 t=150 pos=float2(1.970143f, 0.1677976f) actual=float2(0.3952274f, -0.06160615f) pref=float2(0.3952274f, -0.06160615f) resolved=float2(0.3952274f, -0.06160615f) relativeP=double2(-5.38560366630554, -1.20305995643139) relativeV=double2(1.39522737264633, -0.0616061501204967) linePoint=double2(-1.47529346124874, -0.308653986211246) normal=double2(0.991390653544538, 0.130937282943147) n=2 status=Solved currentTtcMin=5.51834034 unilateralMin=5.51834034 forwardSpeed=0.3952274 lateralSpeed=-0.0616062 stagnant=0
+pair release tick=158 1:1/1/1/3:1/1/1 Passed
+trace multi-opposite-sides-low-speed-0 t=179 pos=float2(2.355537f, 0.1513693f) actual=float2(0.4f, 0f) pref=float2(0.4f, 0f) resolved=float2(0.4f, 0f) relativeP=double2(-6.73766374588013, -1.18663160502911) relativeV=double2(1.40000000596046, 0) linePoint=double2(-1.81075431796511, -0.275051733667917) normal=double2(0.99234912083088, 0.123463445546361) n=2 status=Solved currentTtcMin=6.84136005 unilateralMin=6.84136005 forwardSpeed=0.4000000 lateralSpeed=0.0000000 stagnant=0
+summary multi-opposite-sides-low-speed-0 horizon=2 pass=2 steps=0/89/93 progress=2.368870 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=87.17177 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=159 opposed=53 reactivated=0 stale=0 timeout=0 terminal=2 activeEnd=0
+pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.8214 side=float2(0f, 1f)
+pair release tick=53 1:1/1/1/2:1/1/1 Passed
+pair start tick=54 1:1/1/1/3:1/1/1 projectedClosest=0.6687 side=float2(0.8194884f, -0.5730957f)
+pair release tick=158 1:1/1/1/3:1/1/1 Passed
+summary multi-opposite-sides-low-speed-1 horizon=2 pass=2 steps=0/89/93 progress=2.368870 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=87.17177 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=159 opposed=53 reactivated=0 stale=0 timeout=0 terminal=2 activeEnd=0
+pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=0.8214 side=float2(0f, 1f)
+pair release tick=53 1:1/1/1/2:1/1/1 Passed
+pair start tick=54 1:1/1/1/3:1/1/1 projectedClosest=0.6687 side=float2(0.8194884f, -0.5730957f)
+pair release tick=158 1:1/1/1/3:1/1/1 Passed
+summary multi-opposite-sides-low-speed-2 horizon=2 pass=2 steps=0/89/93 progress=2.368870 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=2 stagnant=0 deviationSum=87.17177 neighbors=2 statuses=[Solved, 540]
+pairs peakCandidates=3 peakActive=1 activated=2 rejected=159 opposed=53 reactivated=0 stale=0 timeout=0 terminal=2 activeEnd=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1090" name="LifecyclePassingLeaseEndsForExplicitReason" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.007403" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1082" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;separated&quot;,Passed)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;separated&quot;,Passed)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1247883449" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.002501" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=separated before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Passed
+lease after=1:1/1/1/2:1/1/1 tick=150 release=Passed
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=0 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1083" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;vanished&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;vanished&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1578618110" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000442" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=vanished before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/1/1 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1084" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;reused&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;reused&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="969800588" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000261" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=reused before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/1/1/2:2/1/1 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1085" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;command-a&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;command-a&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="154764499" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000255" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=command-a before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/2/1/2:1/1/1 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1086" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;command-b&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;command-b&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="963966529" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000298" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=command-b before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/1/1/2:1/2/1 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1087" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;target&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;target&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1242411566" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000243" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=target before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/1/1/2:1/1/2 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1088" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;locked&quot;,Stale)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;locked&quot;,Stale)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="984296754" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000217" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=locked before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Stale
+lease after=1:1/1/1/2:1/1/1 tick=150 release=Stale
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=1 timeout=0 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+                <test-case id="1089" name="LifecyclePassingLeaseEndsForExplicitReason(&quot;timeout&quot;,Unresolved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecyclePassingLeaseEndsForExplicitReason(&quot;timeout&quot;,Unresolved)" methodname="LifecyclePassingLeaseEndsForExplicitReason" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="275645235" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000200" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[pair start tick=0 1:1/1/1/2:1/1/1 projectedClosest=1.5000 side=float2(0f, 1f)
+lease input=timeout before=1:1/1/1/2:1/1/1 tick=149
+pair release tick=150 1:1/1/1/2:1/1/1 Unresolved
+lease after=1:1/1/1/2:1/1/1 tick=150 release=Unresolved
+pairs peakCandidates=1 peakActive=1 activated=1 rejected=1 opposed=0 reactivated=0 stale=0 timeout=1 terminal=1 activeEnd=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1103" name="LifecycleWallChangeRevokesIntentBeforeNextIntegratedStep" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.LifecycleWallChangeRevokesIntentBeforeNextIntegratedStep" methodname="LifecycleWallChangeRevokesIntentBeforeNextIntegratedStep" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1676724906" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.005733" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[moving wall test tick=8 pos=float2(-1.349176f, 0.2155453f) actual=float2(0.589245f, 0.8079544f) command=1:1/1/1 geometry=1->2
+summary bypass-wall-live horizon=2 pass=0 steps=0/0 progress=0.610970 min=0.97448541 violations=0 static=0 applyRejected=156 failure=0 lateral=0 stagnant=156 deviationSum=133.78570 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+bypass state=InvalidGeometry side=1 geometry=2 activated=1 release=8 waypoint=0 changed=8
+]]></output>
+              </test-case>
+              <test-case id="1115" name="PairedContinuousOracleDetectsInteriorCrossingAndWall" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedContinuousOracleDetectsInteriorCrossingAndWall" methodname="PairedContinuousOracleDetectsInteriorCrossingAndWall" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="939182930" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.004132" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1104" name="PairedE1BothExecuteAndPass" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE1BothExecuteAndPass" methodname="PairedE1BothExecuteAndPass" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="936326840" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.019886" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[E1 order=0 min=0.700000464 final=float2(4.416362f, 0.3511114f)/float2(-4.416362f, -0.3511114f)
+E1 order=1 min=0.700000464 final=float2(4.416362f, 0.3511114f)/float2(-4.416362f, -0.3511114f)
+E1 order=2 min=0.700000464 final=float2(4.416362f, 0.3511114f)/float2(-4.416362f, -0.3511114f)
+]]></output>
+              </test-case>
+              <test-case id="1105" name="PairedE2WallRejectionBreaksCooperativeExecution" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE2WallRejectionBreaksCooperativeExecution" methodname="PairedE2WallRejectionBreaksCooperativeExecution" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="13753156" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.002683" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[E2 order=0 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=1.070000022649765 planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=WallRejected plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=0
+E2 order=1 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=1.070000022649765 planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=WallRejected plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=0
+E2 order=2 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=1.070000022649765 planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=WallRejected plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=0
+]]></output>
+              </test-case>
+              <test-case id="1106" name="PairedE3CommandRevocationBreaksCooperativeExecution" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE3CommandRevocationBreaksCooperativeExecution" methodname="PairedE3CommandRevocationBreaksCooperativeExecution" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="901369848" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000936" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[E3 order=0 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=Revoked plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=1/entity=0/snap=0/owner=0
+E3 order=1 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=Revoked plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=1/entity=0/snap=0/owner=0
+E3 order=2 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=Revoked plannedMin=0.719666680 candidateMin=0.689833364 result=UnsafeBatch final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=1/entity=0/snap=0/owner=0
+]]></output>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1109" name="PairedE4OwnerChangeRequiresKnownValidatedDisplacement" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE4OwnerChangeRequiresKnownValidatedDisplacement" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.002586" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                </properties>
+                <test-case id="1107" name="PairedE4OwnerChangeRequiresKnownValidatedDisplacement(False)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE4OwnerChangeRequiresKnownValidatedDisplacement(False)" methodname="PairedE4OwnerChangeRequiresKnownValidatedDisplacement" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="401329741" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000732" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E4-unknown order=0 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=NaN result=UnknownOwner final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+E4-unknown order=1 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=NaN result=UnknownOwner final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+E4-unknown order=2 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=NaN result=UnknownOwner final=float2(0f, 0f)/float2(0.72f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+]]></output>
+                </test-case>
+                <test-case id="1108" name="PairedE4OwnerChangeRequiresKnownValidatedDisplacement(True)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE4OwnerChangeRequiresKnownValidatedDisplacement(True)" methodname="PairedE4OwnerChangeRequiresKnownValidatedDisplacement" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="856156671" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000413" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E4-known order=0 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0.025f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=0.714833340 result=Applied final=float2(0.03016667f, 0f)/float2(0.745f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+E4-known order=1 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0.025f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=0.714833340 result=Applied final=float2(0.03016667f, 0f)/float2(0.745f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+E4-known order=2 pair=1/2 initial=float2(0f, 0f)/float2(0.72f, 0f) wall=Infinity planned=float2(0.03016667f, 0f)/float2(0.02983334f, 0f) candidates=float2(0.03016667f, 0f)/float2(0.025f, 0f) source=ChangedOwner plannedMin=0.719666680 candidateMin=0.714833340 result=Applied final=float2(0.03016667f, 0f)/float2(0.745f, 0f) plannedStamp=geo=0/cmd=0/entity=0/snap=0/owner=0 currentStamp=geo=0/cmd=0/entity=0/snap=0/owner=1
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1114" name="PairedE5StaleTokensRejectEntireBatch" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE5StaleTokensRejectEntireBatch" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.003401" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaExecutionSafety" />
+                </properties>
+                <test-case id="1110" name="PairedE5StaleTokensRejectEntireBatch(&quot;geometry&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE5StaleTokensRejectEntireBatch(&quot;geometry&quot;)" methodname="PairedE5StaleTokensRejectEntireBatch" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="355867009" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000757" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E5 geometry order=0 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=1/cmd=0/entity=0/snap=0/owner=0 result=StaleBatch
+E5 geometry order=1 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=1/cmd=0/entity=0/snap=0/owner=0 result=StaleBatch
+E5 geometry order=2 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=1/cmd=0/entity=0/snap=0/owner=0 result=StaleBatch
+]]></output>
+                </test-case>
+                <test-case id="1111" name="PairedE5StaleTokensRejectEntireBatch(&quot;command&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE5StaleTokensRejectEntireBatch(&quot;command&quot;)" methodname="PairedE5StaleTokensRejectEntireBatch" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1406689867" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000282" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E5 command order=0 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=1/entity=0/snap=0/owner=0 result=StaleBatch
+E5 command order=1 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=1/entity=0/snap=0/owner=0 result=StaleBatch
+E5 command order=2 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=1/entity=0/snap=0/owner=0 result=StaleBatch
+]]></output>
+                </test-case>
+                <test-case id="1112" name="PairedE5StaleTokensRejectEntireBatch(&quot;identity&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE5StaleTokensRejectEntireBatch(&quot;identity&quot;)" methodname="PairedE5StaleTokensRejectEntireBatch" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2103372779" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000320" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E5 identity order=0 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=1/snap=0/owner=0 result=StaleBatch
+E5 identity order=1 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=1/snap=0/owner=0 result=StaleBatch
+E5 identity order=2 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=1/snap=0/owner=0 result=StaleBatch
+]]></output>
+                </test-case>
+                <test-case id="1113" name="PairedE5StaleTokensRejectEntireBatch(&quot;snapshot&quot;)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PairedE5StaleTokensRejectEntireBatch(&quot;snapshot&quot;)" methodname="PairedE5StaleTokensRejectEntireBatch" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1496839476" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:46Z" duration="0.000284" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[E5 snapshot order=0 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=0/snap=1/owner=0 result=StaleBatch
+E5 snapshot order=1 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=0/snap=1/owner=0 result=StaleBatch
+E5 snapshot order=2 planned=geo=0/cmd=0/entity=0/snap=0/owner=0 current=geo=0/cmd=0/entity=0/snap=1/owner=0 result=StaleBatch
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1161" name="PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" methodname="PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="255939449" result="Passed" start-time="2026-12-11 16:28:46Z" end-time="2026-12-11 16:28:55Z" duration="9.599952" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Scratch=40 bytes per constraint; managed hot loop=0 bytes
+]]></output>
+              </test-case>
+              <test-case id="1142" name="PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" methodname="PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="384953674" result="Passed" start-time="2026-12-11 16:28:55Z" end-time="2026-12-11 16:28:55Z" duration="0.002155" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1141" name="PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" methodname="PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1309845870" result="Passed" start-time="2026-12-11 16:28:55Z" end-time="2026-12-11 16:28:55Z" duration="0.000482" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1148" name="PrimitiveEpochFiniteAndCapacityGuards" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveEpochFiniteAndCapacityGuards" methodname="PrimitiveEpochFiniteAndCapacityGuards" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="521376609" result="Passed" start-time="2026-12-11 16:28:55Z" end-time="2026-12-11 16:28:56Z" duration="0.001770" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1143" name="PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" methodname="PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="955102830" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.002513" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1160" name="PrimitiveReferenceAndNeighborPermutations" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveReferenceAndNeighborPermutations" methodname="PrimitiveReferenceAndNeighborPermutations" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="436816985" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.001687" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1135" name="ProgressCooperativePassing" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressCooperativePassing" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.023328" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1132" name="ProgressCooperativePassing(False,False)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressCooperativePassing(False,False)" methodname="ProgressCooperativePassing" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1750677882" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.008537" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary A-S1 horizon=2 pass=2 steps=79/79 progress=5.873548 min=0.99917473 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=41.28702 neighbors=1 statuses=[Solved, 360]
+passing start=0 release=61 transitions=2 changedSamples=122
+]]></output>
+                </test-case>
+                <test-case id="1133" name="ProgressCooperativePassing(True,False)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressCooperativePassing(True,False)" methodname="ProgressCooperativePassing" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1121590806" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004583" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary A-S1-swapped horizon=2 pass=2 steps=79/79 progress=5.873548 min=0.99917473 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=41.28702 neighbors=1 statuses=[Solved, 360]
+passing start=0 release=61 transitions=2 changedSamples=122
+]]></output>
+                </test-case>
+                <test-case id="1134" name="ProgressCooperativePassing(False,True)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressCooperativePassing(False,True)" methodname="ProgressCooperativePassing" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1469464530" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.005248" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary A-T2-moving horizon=2 pass=2 steps=79/79 progress=5.885843 min=0.99105125 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=40.88061 neighbors=1 statuses=[Solved, 360]
+passing start=0 release=61 transitions=2 changedSamples=122
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1140" name="ProgressLockedBypass" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressLockedBypass" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.025539" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                </properties>
+                <test-case id="1137" name="ProgressLockedBypass(&quot;locked&quot;,False,1)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressLockedBypass(&quot;locked&quot;,False,1)" methodname="ProgressLockedBypass" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1986633646" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.006888" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass activated
+summary B-S3 horizon=2 pass=1 steps=93/0 progress=5.091177 min=0.89442776 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=60.21673 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+bypass transitions=4 release=117 changedSamples=117
+]]></output>
+                </test-case>
+                <test-case id="1138" name="ProgressLockedBypass(&quot;locked&quot;,True,1)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressLockedBypass(&quot;locked&quot;,True,1)" methodname="ProgressLockedBypass" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1355182931" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004454" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass activated
+summary B-T5-moving horizon=2 pass=1 steps=92/0 progress=5.091947 min=0.89587731 violations=0 static=0 applyRejected=0 failure=0 lateral=1 stagnant=0 deviationSum=60.21162 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+bypass transitions=4 release=117 changedSamples=117
+]]></output>
+                </test-case>
+                <test-case id="1139" name="ProgressLockedBypass(&quot;blocked&quot;,False,0)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressLockedBypass(&quot;blocked&quot;,False,0)" methodname="ProgressLockedBypass" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2090451345" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.011906" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[bypass rejected by geometry
+summary B-blocked horizon=2 pass=0 steps=0/0/0/0 progress=0.761164 min=0.73883581 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=157.16507 neighbors=3 statuses=[Solved, 180]/[Locked, 540]
+bypass transitions=1 release=-1 changedSamples=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1136" name="ProgressPassingCancelsWhenCommandOrPairChanges" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressPassingCancelsWhenCommandOrPairChanges" methodname="ProgressPassingCancelsWhenCommandOrPairChanges" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1118232739" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.001075" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaCoordination" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1131" name="ProgressSensitivity" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.083559" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaKnownLimitations" />
+                </properties>
+                <test-case id="1116" name="ProgressSensitivity(&quot;symmetric&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;symmetric&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1677207452" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.005097" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[trace symmetric t=0 pos=float2(-1.5f, 0f) actual=float2(0f, 0f) pref=float2(1f, 0f) resolved=float2(0.5749998f, 0f) relativeP=double2(3, 0) relativeV=double2(0, 0) linePoint=double2(0.574999820192655, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=3.00000000 unilateralMin=1.85000038 forwardSpeed=0.5749998 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=1 pos=float2(-1.480833f, 0f) actual=float2(0.5749998f, 0f) pref=float2(1f, 0f) resolved=float2(0.5654165f, 0f) relativeP=double2(2.96166658401489, 0) relativeV=double2(1.14999961853027, 0) linePoint=double2(0.565416468481228, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.66166735 unilateralMin=0.68083405 forwardSpeed=0.5654165 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=2 pos=float2(-1.461986f, 0f) actual=float2(0.5654165f, 0f) pref=float2(1f, 0f) resolved=float2(0.5559928f, 0f) relativeP=double2(2.92397212982178, 0) relativeV=double2(1.13083291053772, 0) linePoint=double2(0.555992857179713, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.66230631 unilateralMin=0.68115354 forwardSpeed=0.5559928 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=30 pos=float2(-1.044577f, 0f) actual=float2(0.3531749f, 0f) pref=float2(1f, 0f) resolved=float2(0.3472886f, 0f) relativeP=double2(2.08915495872498, 0) relativeV=double2(0.706349730491638, 0) linePoint=double2(0.347288614164494, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.67645550 unilateralMin=0.68822801 forwardSpeed=0.3472886 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=60 pos=float2(-0.7695112f, 0f) actual=float2(0.2133107f, 0f) pref=float2(1f, 0f) resolved=float2(0.2097555f, 0f) relativeP=double2(1.53902244567871, 0) relativeV=double2(0.426621347665787, 0) linePoint=double2(0.20975549519062, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.68577975 unilateralMin=0.69289011 forwardSpeed=0.2097555 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=90 pos=float2(-0.6033766f, 0f) actual=float2(0.1288355f, 0f) pref=float2(1f, 0f) resolved=float2(0.1266882f, 0f) relativeP=double2(1.20675325393677, 0) relativeV=double2(0.257670909166336, 0) linePoint=double2(0.126688197255135, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69141144 unilateralMin=0.69570595 forwardSpeed=0.1266882 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=120 pos=float2(-0.5030347f, 0f) actual=float2(0.07781412f, 0f) pref=float2(1f, 0f) resolved=float2(0.07651721f, 0f) relativeP=double2(1.0060693025589, 0) relativeV=double2(0.155628234148026, 0) linePoint=double2(0.0765172094106674, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69481283 unilateralMin=0.69740665 forwardSpeed=0.0765172 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=150 pos=float2(-0.44243f, 0f) actual=float2(0.04699817f, 0f) pref=float2(1f, 0f) resolved=float2(0.04621486f, 0f) relativeP=double2(0.884859919548035, 0) relativeV=double2(0.0939963459968567, 0) linePoint=double2(0.0462148636579514, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69686723 unilateralMin=0.69843385 forwardSpeed=0.0462149 lateralSpeed=0.0000000 stagnant=0
+trace symmetric t=179 pos=float2(-0.4067722f, 0f) actual=float2(0.02886708f, 0f) pref=float2(1f, 0f) resolved=float2(0.02838597f, 0f) relativeP=double2(0.81354433298111, 0) relativeV=double2(0.0577341616153717, 0) linePoint=double2(0.0283859670162201, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69807601 unilateralMin=0.69903824 forwardSpeed=0.0283860 lateralSpeed=0.0000000 stagnant=0
+summary symmetric horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1117" name="ProgressSensitivity(&quot;offset+&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;offset+&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2035106351" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004608" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary offset+ horizon=2 pass=2 steps=80/80 progress=5.863980 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=23.89607 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1118" name="ProgressSensitivity(&quot;offset-&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;offset-&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="336264263" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.003874" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary offset- horizon=2 pass=2 steps=80/80 progress=5.863980 min=0.70000046 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=23.89607 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1119" name="ProgressSensitivity(&quot;radius&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;radius&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1852760628" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.008606" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary radius horizon=2 pass=0 steps=0/0 progress=1.089417 min=0.82116657 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.63502 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1120" name="ProgressSensitivity(&quot;max-speed&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;max-speed&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1060490032" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004078" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary max-speed horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1121" name="ProgressSensitivity(&quot;preferred-speed&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;preferred-speed&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1008961876" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.003871" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary preferred-speed horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=285.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1122" name="ProgressSensitivity(&quot;swapped&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;swapped&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1130754089" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.006338" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary swapped horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1123" name="ProgressSensitivity(&quot;reversed&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;reversed&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1891123856" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004095" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary reversed horizon=2 pass=0 steps=0/0 progress=1.094174 min=0.81165195 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=294.34957 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1124" name="ProgressSensitivity(&quot;symmetric&quot;,0.5f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;symmetric&quot;,0.5f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="850533050" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004405" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary symmetric horizon=0.5 pass=0 steps=0/0 progress=1.149992 min=0.70001602 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=93 deviationSum=291.00046 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1125" name="ProgressSensitivity(&quot;symmetric&quot;,4.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;symmetric&quot;,4.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1407816548" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.003780" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary symmetric horizon=4 pass=0 steps=0/0 progress=0.895008 min=1.20998406 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=306.29954 neighbors=1 statuses=[Solved, 360]
+]]></output>
+                </test-case>
+                <test-case id="1126" name="ProgressSensitivity(&quot;locked&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;locked&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1587235235" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.005505" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[trace locked t=0 pos=float2(-1.5f, 0f) actual=float2(0f, 0f) pref=float2(1f, 0f) resolved=float2(0.3999996f, 0f) relativeP=double2(1.5, 0) relativeV=double2(0, 0) linePoint=double2(0.399999640385309, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=1.50000000 unilateralMin=0.70000070 forwardSpeed=0.3999996 lateralSpeed=0.0000000 stagnant=0
+trace locked t=1 pos=float2(-1.486667f, 0f) actual=float2(0.3999996f, 0f) pref=float2(1f, 0f) resolved=float2(0.393333f, 0f) relativeP=double2(1.48666667938232, 0) relativeV=double2(0.399999648332596, 0) linePoint=double2(0.393332983255383, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.68666738 unilateralMin=0.70000070 forwardSpeed=0.3933330 lateralSpeed=0.0000000 stagnant=0
+trace locked t=2 pos=float2(-1.473556f, 0f) actual=float2(0.393333f, 0f) pref=float2(1f, 0f) resolved=float2(0.3867774f, 0f) relativeP=double2(1.47355556488037, 0) relativeV=double2(0.393332988023758, 0) linePoint=double2(0.38677742913034, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.68688959 unilateralMin=0.70000070 forwardSpeed=0.3867774 lateralSpeed=0.0000000 stagnant=0
+trace locked t=30 pos=float2(-1.183185f, 0f) actual=float2(0.2456867f, 0f) pref=float2(1f, 0f) resolved=float2(0.241592f, 0f) relativeP=double2(1.18318450450897, 0) relativeV=double2(0.245686739683151, 0) linePoint=double2(0.241591968174496, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69181103 unilateralMin=0.70000055 forwardSpeed=0.2415920 lateralSpeed=0.0000000 stagnant=0
+trace locked t=60 pos=float2(-0.9918345f, 0f) actual=float2(0.1483902f, 0f) pref=float2(1f, 0f) resolved=float2(0.145917f, 0f) relativeP=double2(0.99183452129364, 0) relativeV=double2(0.148390203714371, 0) linePoint=double2(0.145917022188221, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69505411 unilateralMin=0.70000046 forwardSpeed=0.1459170 lateralSpeed=0.0000000 stagnant=0
+trace locked t=90 pos=float2(-0.8762625f, 0f) actual=float2(0.08962479f, 0f) pref=float2(1f, 0f) resolved=float2(0.08813104f, 0f) relativeP=double2(0.876262545585632, 0) relativeV=double2(0.0896247923374176, 0) linePoint=double2(0.0881310403347015, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69701296 unilateralMin=0.70000046 forwardSpeed=0.0881310 lateralSpeed=0.0000000 stagnant=0
+trace locked t=120 pos=float2(-0.8064592f, 0f) actual=float2(0.0541316f, 0f) pref=float2(1f, 0f) resolved=float2(0.05322939f, 0f) relativeP=double2(0.806459248065948, 0) relativeV=double2(0.0541315972805023, 0) linePoint=double2(0.0532293915748596, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69819605 unilateralMin=0.70000046 forwardSpeed=0.0532294 lateralSpeed=0.0000000 stagnant=0
+trace locked t=150 pos=float2(-0.7642994f, 0f) actual=float2(0.03269437f, 0f) pref=float2(1f, 0f) resolved=float2(0.03214946f, 0f) relativeP=double2(0.764299392700195, 0) relativeV=double2(0.0326943695545197, 0) linePoint=double2(0.032149463891983, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69891065 unilateralMin=0.70000046 forwardSpeed=0.0321495 lateralSpeed=0.0000000 stagnant=0
+trace locked t=179 pos=float2(-0.739494f, 0f) actual=float2(0.02008146f, 0f) pref=float2(1f, 0f) resolved=float2(0.01974678f, 0f) relativeP=double2(0.739494025707245, 0) relativeV=double2(0.0200814604759216, 0) linePoint=double2(0.0197467803955078, 0) normal=double2(-1, 0) n=1 status=Solved currentTtcMin=0.69933110 unilateralMin=0.70000046 forwardSpeed=0.0197468 lateralSpeed=0.0000000 stagnant=0
+summary locked horizon=2 pass=0 steps=0/0 progress=0.761164 min=0.73883581 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=157.16507 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+]]></output>
+                </test-case>
+                <test-case id="1127" name="ProgressSensitivity(&quot;locked-left&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;locked-left&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="818312940" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.003956" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary locked-left horizon=2 pass=1 steps=88/0 progress=5.566947 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=25.33543 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+]]></output>
+                </test-case>
+                <test-case id="1128" name="ProgressSensitivity(&quot;locked-right&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;locked-right&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="385312816" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.004076" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary locked-right horizon=2 pass=1 steps=88/0 progress=5.566947 min=0.70000045 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=25.33543 neighbors=1 statuses=[Solved, 180]/[Locked, 180]
+]]></output>
+                </test-case>
+                <test-case id="1129" name="ProgressSensitivity(&quot;gap&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;gap&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="297425157" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.006403" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary gap horizon=2 pass=1 steps=76/0/0 progress=5.987058 min=0.89999998 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=0.38817 neighbors=2 statuses=[Solved, 180]/[Locked, 360]
+]]></output>
+                </test-case>
+                <test-case id="1130" name="ProgressSensitivity(&quot;blocked&quot;,2.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.ProgressSensitivity(&quot;blocked&quot;,2.0f)" methodname="ProgressSensitivity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1083249205" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.008816" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[summary blocked horizon=2 pass=0 steps=0/0/0/0 progress=0.761164 min=0.73883581 violations=0 static=0 applyRejected=0 failure=0 lateral=0 stagnant=0 deviationSum=157.16507 neighbors=3 statuses=[Solved, 180]/[Locked, 540]
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1167" name="StaticStartAndCommandChange" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="5" result="Failed" site="Child" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.121249" total="5" passed="3" failed="2" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <failure>
+                  <message><![CDATA[One or more child tests had errors]]></message>
+                </failure>
+                <test-case id="1162" name="StaticStartAndCommandChange(1)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(1)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Explicit" seed="184128715" result="Failed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.019434" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaHistoricalProgress" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: greater than or equal to 2.5f
+  But was:  1.09417403f
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.Simulate (System.String label, ProjectLegion.Benchmarks.Orca.OrcaAgentInput[] agents, System.Int32 steps, System.Single requiredProgress, System.Single wallHalfWidth, System.Boolean auditOrders, System.Boolean mirrorPair, System.Int32 changeAt) [0x0097d] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\EditProject\Assets\Tests\EditMode\MovementBenchmark\OrcaSolverTests.cs:457
+at ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange (System.Int32 scenario) [0x001a8] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\EditProject\Assets\Tests\EditMode\MovementBenchmark\OrcaSolverTests.cs:315
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S1 N=2 steps=180 min=0.81165195 initialOverlap=0 violations=0 wall=0 meanDeviation=0.81764 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(-0.405826f, 0f) progress=1.09417 passStep=-1 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0f)->float2(0.405826f, 0f) progress=1.09417 passStep=-1 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1163" name="StaticStartAndCommandChange(2)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(2)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="891692682" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.016922" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S2 N=2 steps=180 min=0.76899757 initialOverlap=0 violations=0 wall=0 meanDeviation=0.59441 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(1.978119f, 2.521882f) progress=3.47812 passStep=124 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, -1.5f)->float2(2.521882f, 1.978119f) progress=3.47812 passStep=124 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1164" name="StaticStartAndCommandChange(3)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(3)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Explicit" seed="1908697660" result="Failed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.011546" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaHistoricalProgress" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <failure>
+                    <message><![CDATA[  Expected: greater than or equal to 2.5f
+  But was:  0.761164188f
+]]></message>
+                    <stack-trace><![CDATA[at ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.Simulate (System.String label, ProjectLegion.Benchmarks.Orca.OrcaAgentInput[] agents, System.Int32 steps, System.Single requiredProgress, System.Single wallHalfWidth, System.Boolean auditOrders, System.Boolean mirrorPair, System.Int32 changeAt) [0x0097d] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\EditProject\Assets\Tests\EditMode\MovementBenchmark\OrcaSolverTests.cs:457
+at ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange (System.Int32 scenario) [0x001a8] in C:\Users\IAN\Documents\GitHub\PROJECTLEGION\.utmp\M3D2-0c9bf6a\EditProject\Assets\Tests\EditMode\MovementBenchmark\OrcaSolverTests.cs:315
+]]></stack-trace>
+                  </failure>
+                  <output><![CDATA[S3 N=2 steps=180 min=0.73883581 initialOverlap=0 violations=0 wall=0 meanDeviation=0.43657 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(-0.7388358f, 0f) progress=0.76116 passStep=-1 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, 0f)->float2(0f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+]]></output>
+                </test-case>
+                <test-case id="1165" name="StaticStartAndCommandChange(4)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(4)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="240304967" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.052861" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S4 N=6 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.25004 stagnation=0 lateral=2 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(4.135211f, -1.432194f) progress=5.88521 passStep=79 firstMovement=0 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(1.866008f, -0.2814613f) progress=3.61601 passStep=147 firstMovement=0 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(2.91636f, 0.9955831f) progress=4.66636 passStep=116 firstMovement=0 firstAvoidance=0
+id=4 float2(1.75f, -0.76f)->float2(-2.91636f, -0.8555828f) progress=4.66636 passStep=116 firstMovement=0 firstAvoidance=0
+id=5 float2(1.75f, 0.14f)->float2(-1.866007f, 0.4214619f) progress=3.61601 passStep=147 firstMovement=0 firstAvoidance=0
+id=6 float2(1.75f, 1.04f)->float2(-4.135211f, 1.572194f) progress=5.88521 passStep=79 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1166" name="StaticStartAndCommandChange(5)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(5)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1384628738" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.015736" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[command changed at 15; actual=float2(0f, 1f)/float2(0f, 1f)
+S5 N=2 steps=180 min=0.70000050 initialOverlap=0 violations=0 wall=0 meanDeviation=0.04116 stagnation=0 lateral=0 reversals=1 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(3.958137f, 0.3457335f) progress=5.45814 passStep=92 firstMovement=0 firstAvoidance=15
+id=2 float2(1.5f, 0.25f)->float2(-3.927263f, 1.047592f) progress=5.42726 passStep=93 firstMovement=0 firstAvoidance=15
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1171" name="StaticStartContactBoundary" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.003566" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1168" name="StaticStartContactBoundary(0.69999f,InitialOverlap)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.69999f,InitialOverlap)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="112824099" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.001183" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1169" name="StaticStartContactBoundary(0.7f,Solved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.7f,Solved)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="124423547" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.000227" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1170" name="StaticStartContactBoundary(0.70001f,Solved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.70001f,Solved)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1493524882" result="Passed" start-time="2026-12-11 16:28:56Z" end-time="2026-12-11 16:28:56Z" duration="0.000152" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

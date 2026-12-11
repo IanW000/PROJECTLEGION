@@ -1,0 +1,79 @@
+﻿{
+  "codec": "avc1.640028",
+  "width": 1920,
+  "height": 1080,
+  "count": 960,
+  "timescale": 15360,
+  "durationSeconds": 32,
+  "frameRate": 30,
+  "bytes": 4621853,
+  "playback": {
+    "duration": 32,
+    "advancedSeconds": 1.0029,
+    "width": 1920,
+    "height": 1080
+  },
+  "decoded": 960,
+  "formats": [
+    "I420"
+  ],
+  "blanks": [],
+  "comparisons": [
+    {
+      "index": 0,
+      "meanAbsoluteRgbError": 0.9380833654835391,
+      "tick": 0,
+      "approvedB2RgbError": 0.9380833654835391
+    },
+    {
+      "index": 263,
+      "meanAbsoluteRgbError": 0.8709958526234568,
+      "tick": 35
+    },
+    {
+      "index": 264,
+      "meanAbsoluteRgbError": 0.9140964184670782,
+      "tick": 36,
+      "approvedB2RgbError": 0.9140970614711934
+    },
+    {
+      "index": 367,
+      "meanAbsoluteRgbError": 0.9288872813786008,
+      "tick": 61
+    },
+    {
+      "index": 368,
+      "meanAbsoluteRgbError": 0.9334783307613169,
+      "tick": 62,
+      "approvedB2RgbError": 0.9334776877572016
+    },
+    {
+      "index": 435,
+      "meanAbsoluteRgbError": 0.9349123906893004,
+      "tick": 78
+    },
+    {
+      "index": 436,
+      "meanAbsoluteRgbError": 0.9686873070987654,
+      "tick": 79,
+      "approvedB2RgbError": 0.968687628600823
+    },
+    {
+      "index": 839,
+      "meanAbsoluteRgbError": 0.985092271090535,
+      "tick": 179
+    },
+    {
+      "index": 840,
+      "meanAbsoluteRgbError": 1.0209559863683129,
+      "tick": 180,
+      "approvedB2RgbError": 1.0209559863683129
+    },
+    {
+      "index": 959,
+      "meanAbsoluteRgbError": 1.0772013245884773,
+      "tick": 180,
+      "approvedB2RgbError": 1.0772013245884773
+    }
+  ]
+}
