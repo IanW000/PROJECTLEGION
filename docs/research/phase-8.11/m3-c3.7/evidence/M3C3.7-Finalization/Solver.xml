@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="24" result="Passed" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.406425">
+  <test-suite type="TestSuite" id="1000" name="PROJECTLEGION" fullname="PROJECTLEGION" runstate="Runnable" testcasecount="163" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.406425" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1197" name="ProjectLegion.MovementBenchmark.EditMode.Tests.dll" fullname="C:/Users/IAN/Documents/GitHub/PROJECTLEGION/.utmp/Stage1-Verified-5e39663/Library/ScriptAssemblies/ProjectLegion.MovementBenchmark.EditMode.Tests.dll" runstate="Runnable" testcasecount="143" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.399203" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="33608" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1198" name="ProjectLegion" fullname="ProjectLegion" runstate="Runnable" testcasecount="143" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.397133" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1199" name="MovementBenchmark" fullname="ProjectLegion.MovementBenchmark" runstate="Runnable" testcasecount="143" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.395613" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestSuite" id="1200" name="Tests" fullname="ProjectLegion.MovementBenchmark.Tests" runstate="Runnable" testcasecount="143" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.394148" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="TestFixture" id="1071" name="OrcaSolverTests" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="85" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.392084" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-suite type="ParameterizedMethod" id="1154" name="BasicPairsPassSafely" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.140789" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1149" name="BasicPairsPassSafely(2)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(2)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="872384524" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.083430" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T2 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.06017 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.416362f, 0.3511114f) progress=5.91636 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0f)->float2(-4.416362f, -0.3511114f) progress=5.91636 passStep=78 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1150" name="BasicPairsPassSafely(3)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(3)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="82379780" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.008425" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T3 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.07698 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.430436f, 0.4983177f) progress=5.93044 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, -1.5f)->float2(-0.1848314f, 4.122492f) progress=5.62249 passStep=87 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1151" name="BasicPairsPassSafely(5)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(5)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="352508866" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.008841" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T5 N=2 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.06555 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.145524f, 0.7005175f) progress=5.64552 passStep=86 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, 0f)->float2(0f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+]]></output>
+                </test-case>
+                <test-case id="1152" name="BasicPairsPassSafely(6)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(6)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1085904333" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000376" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T6 N=2 steps=180 min=1.00000000 initialOverlap=0 violations=0 wall=0 meanDeviation=0.00000 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=0 scratch=40
+id=1 float2(-1f, 0f)->float2(-1f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+id=2 float2(0f, 0f)->float2(0f, 0f) progress=0.00000 passStep=-1 firstMovement=-1 firstAvoidance=-1
+]]></output>
+                </test-case>
+                <test-case id="1153" name="BasicPairsPassSafely(8)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicPairsPassSafely(8)" methodname="BasicPairsPassSafely" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2119527788" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.005359" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T8 N=2 steps=180 min=0.80000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.05829 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(4.421051f, -0.3406718f) progress=5.92105 passStep=78 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0.12f)->float2(-2.321054f, 0.4606717f) progress=3.82105 passStep=120 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1144" name="BasicT1SpeedDiskAndZeroPreference" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT1SpeedDiskAndZeroPreference" methodname="BasicT1SpeedDiskAndZeroPreference" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1437247517" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000931" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1147" name="BasicT7OverlapAndCoincidence" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.005251" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1145" name="BasicT7OverlapAndCoincidence(-0.1f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence(-0.1f)" methodname="BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1305969282" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.002041" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1146" name="BasicT7OverlapAndCoincidence(0.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.BasicT7OverlapAndCoincidence(0.0f)" methodname="BasicT7OverlapAndCoincidence" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="376289876" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000157" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+              </test-suite>
+              <test-case id="1159" name="GroupT10InfeasibleIsNotAnImplicitSafeStop" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT10InfeasibleIsNotAnImplicitSafeStop" methodname="GroupT10InfeasibleIsNotAnImplicitSafeStop" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="282852127" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.003115" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1157" name="GroupT4MirroredAndAsymmetric" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.057700" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1155" name="GroupT4MirroredAndAsymmetric(0.0f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric(0.0f)" methodname="GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="560392234" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.029221" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T4/0 N=6 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.15249 stagnation=1 lateral=0 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(2.904191f, 0.3501757f) progress=4.65419 passStep=116 firstMovement=1 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(3.649784f, 0.5433117f) progress=5.39978 passStep=94 firstMovement=1 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(4.248655f, 0.9065715f) progress=5.99866 passStep=76 firstMovement=0 firstAvoidance=0
+id=4 float2(1.75f, -0.9f)->float2(-4.248655f, -0.9065715f) progress=5.99866 passStep=76 firstMovement=0 firstAvoidance=0
+id=5 float2(1.75f, 0f)->float2(-3.649784f, -0.5433117f) progress=5.39978 passStep=94 firstMovement=1 firstAvoidance=0
+id=6 float2(1.75f, 0.9f)->float2(-2.904191f, -0.3501757f) progress=4.65419 passStep=116 firstMovement=1 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1156" name="GroupT4MirroredAndAsymmetric(0.14f)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT4MirroredAndAsymmetric(0.14f)" methodname="GroupT4MirroredAndAsymmetric" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1019365465" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.026592" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[T4/0.14 N=6 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.15381 stagnation=1 lateral=0 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(4.248605f, -0.9083881f) progress=5.99861 passStep=76 firstMovement=0 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(3.6739f, -0.5023828f) progress=5.42390 passStep=93 firstMovement=1 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(2.823215f, -0.2807095f) progress=4.57322 passStep=118 firstMovement=1 firstAvoidance=0
+id=4 float2(1.75f, -0.76f)->float2(-2.823216f, 0.4207066f) progress=4.57322 passStep=118 firstMovement=1 firstAvoidance=0
+id=5 float2(1.75f, 0.14f)->float2(-3.673901f, 0.6423804f) progress=5.42390 passStep=93 firstMovement=1 firstAvoidance=0
+id=6 float2(1.75f, 1.04f)->float2(-4.248605f, 1.048387f) progress=5.99861 passStep=76 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-case id="1158" name="GroupT9StaticWallIsCheckedBySeparateOracle" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.GroupT9StaticWallIsCheckedBySeparateOracle" methodname="GroupT9StaticWallIsCheckedBySeparateOracle" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="297284640" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.006367" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[T9 corridor N=2 steps=180 min=0.70000045 initialOverlap=0 violations=0 wall=0 meanDeviation=0.03367 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, -0.15f)->float2(4.472955f, -0.3501922f) progress=5.97296 passStep=76 firstMovement=0 firstAvoidance=0
+id=2 float2(1.5f, 0.15f)->float2(-4.472955f, 0.3501922f) progress=5.97296 passStep=76 firstMovement=0 firstAvoidance=0
+]]></output>
+              </test-case>
+              <test-case id="1161" name="PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" methodname="PrimitiveBurstJobMatchesReferenceAndActuallyRunsNative" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1255142225" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.016192" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+                <output><![CDATA[Scratch=40 bytes per constraint; managed hot loop=0 bytes
+]]></output>
+              </test-case>
+              <test-case id="1142" name="PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" methodname="PrimitiveCapAndLegHaveCorrectOrientationAndResponsibility" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1061466421" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.003541" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1141" name="PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" methodname="PrimitiveContinuousSweepIncludesInteriorTangencyAndZeroVelocity" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1240937173" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.003038" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1148" name="PrimitiveEpochFiniteAndCapacityGuards" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveEpochFiniteAndCapacityGuards" methodname="PrimitiveEpochFiniteAndCapacityGuards" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1964894050" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000786" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1143" name="PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" methodname="PrimitiveNearTangentAndParallelAtSupportedCoordinateBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="779760492" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.001010" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1160" name="PrimitiveReferenceAndNeighborPermutations" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.PrimitiveReferenceAndNeighborPermutations" methodname="PrimitiveReferenceAndNeighborPermutations" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1677367552" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.004044" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-suite type="ParameterizedMethod" id="1167" name="StaticStartAndCommandChange" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.129207" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties />
+                <test-case id="1163" name="StaticStartAndCommandChange(2)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(2)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="180633998" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.031891" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S2 N=2 steps=180 min=0.76899757 initialOverlap=0 violations=0 wall=0 meanDeviation=0.59441 stagnation=0 lateral=0 reversals=0 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(1.978119f, 2.521882f) progress=3.47812 passStep=124 firstMovement=0 firstAvoidance=0
+id=2 float2(0f, -1.5f)->float2(2.521882f, 1.978119f) progress=3.47812 passStep=124 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1165" name="StaticStartAndCommandChange(4)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(4)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="263326890" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.080430" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[S4 N=6 steps=180 min=0.70000046 initialOverlap=0 violations=0 wall=0 meanDeviation=0.25004 stagnation=0 lateral=2 reversals=0 failures=0 neighbors=5 constraints=5 scratch=200
+id=1 float2(-1.75f, -0.9f)->float2(4.135211f, -1.432194f) progress=5.88521 passStep=79 firstMovement=0 firstAvoidance=0
+id=2 float2(-1.75f, 0f)->float2(1.866008f, -0.2814613f) progress=3.61601 passStep=147 firstMovement=0 firstAvoidance=0
+id=3 float2(-1.75f, 0.9f)->float2(2.91636f, 0.9955831f) progress=4.66636 passStep=116 firstMovement=0 firstAvoidance=0
+id=4 float2(1.75f, -0.76f)->float2(-2.91636f, -0.8555828f) progress=4.66636 passStep=116 firstMovement=0 firstAvoidance=0
+id=5 float2(1.75f, 0.14f)->float2(-1.866007f, 0.4214619f) progress=3.61601 passStep=147 firstMovement=0 firstAvoidance=0
+id=6 float2(1.75f, 1.04f)->float2(-4.135211f, 1.572194f) progress=5.88521 passStep=79 firstMovement=0 firstAvoidance=0
+]]></output>
+                </test-case>
+                <test-case id="1166" name="StaticStartAndCommandChange(5)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartAndCommandChange(5)" methodname="StaticStartAndCommandChange" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1465167283" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.014857" asserts="0">
+                  <properties>
+                    <property name="Category" value="OrcaMathematics" />
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[command changed at 15; actual=float2(0f, 1f)/float2(0f, 1f)
+S5 N=2 steps=180 min=0.70000050 initialOverlap=0 violations=0 wall=0 meanDeviation=0.04116 stagnation=0 lateral=0 reversals=1 failures=0 neighbors=1 constraints=1 scratch=40
+id=1 float2(-1.5f, 0f)->float2(3.958137f, 0.3457335f) progress=5.45814 passStep=92 firstMovement=0 firstAvoidance=15
+id=2 float2(1.5f, 0.25f)->float2(-3.927263f, 1.047592f) progress=5.42726 passStep=93 firstMovement=0 firstAvoidance=15
+]]></output>
+                </test-case>
+              </test-suite>
+              <test-suite type="ParameterizedMethod" id="1171" name="StaticStartContactBoundary" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.002810" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+                <properties>
+                  <property name="Category" value="OrcaMathematics" />
+                </properties>
+                <test-case id="1168" name="StaticStartContactBoundary(0.69999f,InitialOverlap)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.69999f,InitialOverlap)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1569187130" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000857" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1169" name="StaticStartContactBoundary(0.7f,Solved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.7f,Solved)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="2087293177" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000130" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                </test-case>
+                <test-case id="1170" name="StaticStartContactBoundary(0.70001f,Solved)" fullname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests.StaticStartContactBoundary(0.70001f,Solved)" methodname="StaticStartContactBoundary" classname="ProjectLegion.MovementBenchmark.Tests.OrcaSolverTests" runstate="Runnable" seed="1473146955" result="Passed" start-time="2026-12-10 17:55:29Z" end-time="2026-12-10 17:55:29Z" duration="0.000107" asserts="0">
+                  <properties>
+                    <property name="retryIteration" value="0" />
+                    <property name="repeatIteration" value="0" />
+                  </properties>
+                  <output><![CDATA[Saving results to: C:/Users/IAN/AppData/LocalLow/DefaultCompany/PROJECTLEGION\TestResults.xml
+]]></output>
+                </test-case>
+              </test-suite>
+            </test-suite>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

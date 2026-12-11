@@ -1,0 +1,22 @@
+# Paths are relative to this archive root. SHA-256 preserves original bytes.
+# Proposed staging whitelist: every non-comment path below plus SHA256SUMS.
+
+# Original isolated evidence
+4700352678eb8c5a4461f3af6d1d61a4ee231bd3ff524c262e6b7dc3986c975f  evidence/M3C3.3-Rotation/Report.md
+7a59e7e471684b331254a946530e1865402240f4e7f84d90ff57cf98aab77820  evidence/M3C3.4-Negative/Report.md
+024a40f1813824962b6b405cdefdbaba212976f40249905c7084f0eedb2f7cce  evidence/M3C3.5-Determinism/Extracted-Turn-Managed.source.json
+e06fa5210f170963e1c8cffc191f69f1f48d85fb2e1b292707a3f063dd73b2da  evidence/M3C3.5-Determinism/Extracted-Turn-Managed.xml
+024a40f1813824962b6b405cdefdbaba212976f40249905c7084f0eedb2f7cce  evidence/M3C3.5-Determinism/Extracted-Turn-Sync.source.json
+969bb432c79796162a6b389fb445817c913a3215c2d1f55ddf2687467fa598a3  evidence/M3C3.5-Determinism/Extracted-Turn-Sync.xml
+07c47a0ab33b2092601a57596ce7eeb023b0ce7c8ed8e4ffb664053a1ce13483  evidence/M3C3.5-Determinism/Original-Turn-Sync.source.json
+17cb6d6fda3c005f8d76038b9dc50bf875ca51f4d4411269fb3ec1f96356cea6  evidence/M3C3.5-Determinism/Original-Turn-Sync.xml
+07c47a0ab33b2092601a57596ce7eeb023b0ce7c8ed8e4ffb664053a1ce13483  evidence/M3C3.6-Equivalence/Original-Managed.source.json
+dedc9331f4cae7dac46a7509a61349c6e150261edc589b1ea0bac66e32f4cfe0  evidence/M3C3.6-Equivalence/Original-Managed.xml
+3fdc531af92d166bc2163f727793000c27faa45e02aad026da29ffc672d37c79  evidence/M3C3.6-Equivalence/Report.md
+7077414f66c9062d90e3331d9dfd2b2f4d49e96c4e640d52640f45265578f5d6  evidence/M3C3.7-Finalization/PlayMode.xml
+87d99a2461d2eab1db5789f5509594692cf932ef40cc803f0ad4f95b97184424  evidence/M3C3.7-Finalization/Solver.xml
+16f2451f46061a6c35cc792a1bfce9bcbdf3f6f03eb1639f0a982656a9ffa41e  evidence/M3C3.7-Finalization/source.json
+
+# New archive documentation and attributes
+fd19c4530410ebade12f01f5526364ec70fe4f425053ede785d19bd81415d5e5  .gitattributes
+2e1cce08d274a7518a6a202c8cef7517c77bc37de42af5e4337d11a53c464634  M3-C3.7-ACCEPTANCE.md
