@@ -21,7 +21,50 @@ namespace ProjectLegion.Gameplay
         internal float CollisionRadius => _avoidance.CollisionRadius;
         internal bool CalculatedAvoidance { get; private set; }
 
-        protected override void OnStopRunning() => CalculatedAvoidance = false;
+#if UNITY_EDITOR
+        internal enum FinalApproachTraceStatus : byte { NotEligible, Waiting, Held, Invalid, Stationary, Moved, Completed, StaleIdentity, StaleRoute }
+
+        internal struct FinalApproachTrace : IComponentData
+        {
+            internal Entity Entity, RouteOwner;
+            internal ulong UnitId, Epoch, NavigationCommand, RouteVersion;
+            internal uint SpawnGeneration, TargetVersion, ArrivalCommand;
+            internal int RouteSlot;
+            internal NavigationMoveStatus Owner;
+            internal FinalApproachTraceStatus Status;
+            internal bool CandidateComputed, Committed, TargetEnabledAfter;
+            internal bool EndpointAvailable, RequestedStaticLegal, CandidateStaticLegal, UsedAlternativeStep;
+            internal ArrivalStatus ArrivalAfter;
+            internal float2 Start, Steering, RequestedStep, Endpoint, Displacement, TurnDirection, ActualEndpoint;
+            internal quaternion InputRotation, ActualRotation;
+        }
+
+        private Entity _finalTraceEntity;
+        private ulong _finalTraceId;
+        private uint _finalTraceSpawnGeneration;
+        internal ulong FinalTraceEpoch { get; private set; }
+
+        internal void ConfigureFinalApproachTrace(Entity entity)
+        {
+            if (_finalTraceEntity != Entity.Null || World == World.DefaultGameObjectInjectionWorld ||
+                (World.Flags & WorldFlags.Game) == WorldFlags.Game)
+                throw new System.InvalidOperationException("The trace is limited to one entity in an isolated Editor World.");
+            _finalTraceId = EntityManager.GetComponentData<UnitId>(entity).Value;
+            _finalTraceSpawnGeneration = World.GetExistingSystemManaged<UnitSpawnSystem>()?.Generation ?? 0;
+            EntityManager.AddComponent<FinalApproachTrace>(entity);
+            _finalTraceEntity = entity;
+        }
+#endif
+
+        protected override void OnStopRunning()
+        {
+            CalculatedAvoidance = false;
+#if UNITY_EDITOR
+            // Losing the final MoveTarget can stop the whole job. Invalidate the last
+            // sample even though no new chunk iteration will overwrite it.
+            if (_finalTraceEntity != Entity.Null) FinalTraceEpoch++;
+#endif
+        }
 
         internal void ConfigureAvoidance(LocalAvoidanceSettings settings) => _avoidance = settings.Validated();
 
@@ -45,6 +88,9 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnUpdate()
         {
+#if UNITY_EDITOR
+            if (_finalTraceEntity != Entity.Null) FinalTraceEpoch++;
+#endif
             CalculatedAvoidance = false;
             float deltaTime = SystemAPI.Time.DeltaTime;
             if (!(deltaTime > 0f) || !math.isfinite(deltaTime))
@@ -116,6 +162,14 @@ namespace ProjectLegion.Gameplay
                 RankBlockedSteps = respectWaiting && _avoidance.EnableLocalAvoidance,
                 Now = SystemAPI.Time.ElapsedTime,
                 ProgressFraction = detector?.Settings.ProgressFraction ?? StuckDetectionSettings.Default.ProgressFraction,
+#if UNITY_EDITOR
+                TraceHandle = GetComponentTypeHandle<FinalApproachTrace>(),
+                TraceIds = GetComponentTypeHandle<UnitId>(true),
+                TraceEntity = _finalTraceEntity, TraceId = _finalTraceId, TraceEpoch = FinalTraceEpoch,
+                TraceExpectedGeneration = _finalTraceSpawnGeneration,
+                TraceSpawnGeneration = _finalTraceEntity != Entity.Null ?
+                    World.GetExistingSystemManaged<UnitSpawnSystem>()?.Generation ?? 0 : 0,
+#endif
                 DeltaTime = deltaTime
             };
             Dependency = _pairState.IsCreated
@@ -290,6 +344,13 @@ namespace ProjectLegion.Gameplay
             public double Now;
             public float ProgressFraction;
             public float DeltaTime;
+#if UNITY_EDITOR
+            public ComponentTypeHandle<FinalApproachTrace> TraceHandle;
+            [ReadOnly] public ComponentTypeHandle<UnitId> TraceIds;
+            public Entity TraceEntity;
+            public ulong TraceId, TraceEpoch;
+            public uint TraceSpawnGeneration, TraceExpectedGeneration;
+#endif
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask,
                 in v128 chunkEnabledMask)
@@ -304,16 +365,46 @@ namespace ProjectLegion.Gameplay
                 bool useAvoidance = UseAvoidance && hasAvoidance;
                 var avoidance = hasAvoidance ? chunk.GetNativeArray(ref Avoidance) : default;
                 var arrival = hasArrival ? chunk.GetNativeArray(ref Arrival) : default;
+#if UNITY_EDITOR
+                bool hasTrace = TraceEntity != Entity.Null && chunk.Has(ref TraceHandle);
+                var traces = hasTrace ? chunk.GetNativeArray(ref TraceHandle) : default;
+                bool hasTraceIds = hasTrace && chunk.Has(ref TraceIds);
+                var traceIds = hasTraceIds ? chunk.GetNativeArray(ref TraceIds) : default;
+#endif
                 var units = new ChunkEntityEnumerator(useEnabledMask, chunkEnabledMask, chunk.Count);
                 while (units.NextEntityIndex(out int index))
                 {
                     Entity entity = entities[index];
+#if UNITY_EDITOR
+                    bool traceThis = hasTrace && entity == TraceEntity;
+                    if (traceThis)
+                    {
+                        ulong id = hasTraceIds ? traceIds[index].Value : 0;
+                        traceThis = hasTraceIds && id == TraceId && TraceSpawnGeneration == TraceExpectedGeneration;
+                        traces[index] = new FinalApproachTrace
+                        {
+                            Entity = entity, UnitId = id, Epoch = TraceEpoch, SpawnGeneration = TraceSpawnGeneration,
+                            Status = traceThis ? FinalApproachTraceStatus.NotEligible : FinalApproachTraceStatus.StaleIdentity,
+                            Start = transforms[index].Position.xz, InputRotation = transforms[index].Rotation
+                        };
+                    }
+#endif
                     if (!UnitNavigationState.TrySteer(Navigation, NavigationEnabled, entity, targets[index].DestinationXZ,
                         out var destination, out bool finalStep))
                         continue;
                     UnitNavigationState navigation = default;
                     bool constrained = NavigationEnabled && Navigation.TryGetComponent(entity, out navigation) && navigation.Active;
                     LocalTransform transform = transforms[index];
+#if UNITY_EDITOR
+                    if (traceThis && finalStep && constrained &&
+                        (!math.all(math.isfinite(transform.Position.xz) & math.isfinite(destination)) ||
+                         !math.isfinite(stats[index].MovementSpeed)))
+                    {
+                        var trace = traces[index];
+                        trace.Status = FinalApproachTraceStatus.Invalid;
+                        traces[index] = trace;
+                    }
+#endif
                     if (constrained && navigation.Recovery.OwnsSteering)
                     {
                         if (!HasGrid)
@@ -336,11 +427,24 @@ namespace ProjectLegion.Gameplay
                         transform.Position.xz.Equals(destination) && Grid.IsUnitPositionClear(entity, destination, Diameter);
                     if (!finishInPlace && RespectWaiting && Progress.TryGetComponent(entity, out var progress) &&
                         StuckProbe.IsWaiting(progress, Epoch))
+                    {
+#if UNITY_EDITOR
+                        if (traceThis)
+                        {
+                            var trace = traces[index];
+                            if (trace.Status != FinalApproachTraceStatus.Invalid)
+                                trace.Status = FinalApproachTraceStatus.Waiting;
+                            traces[index] = trace;
+                        }
+#endif
                         continue;
+                    }
                     var planned = useAvoidance && !finishInPlace ? avoidance[index] : default;
-                    if (constrained && !finishInPlace && RespectWaiting && Progress.TryGetComponent(entity, out var retry) &&
+                    UnitMovementProgress retry = default;
+                    bool retryOverride = constrained && !finishInPlace && RespectWaiting && Progress.TryGetComponent(entity, out retry) &&
                         retry.State == UnitMovementState.Retrying && retry.RetryStartedAt == Now &&
-                        math.any(retry.RetryStep != float2.zero))
+                        math.any(retry.RetryStep != float2.zero);
+                    if (retryOverride)
                         planned = new UnitAvoidanceVelocity { Mode = AvoidanceMove.Steer, Velocity = retry.RetryStep / DeltaTime };
                     if (planned.Mode == AvoidanceMove.Hold)
                     {
@@ -349,18 +453,112 @@ namespace ProjectLegion.Gameplay
                             !StuckProbe.TryNavigationStep(Grid, entity, transform.Position.xz, destination,
                                 stats[index].MovementSpeed * DeltaTime, Diameter, ProgressFraction,
                                 navigation.Constraint, out var exit, preferClearance: RankBlockedSteps))
+                        {
+#if UNITY_EDITOR
+                            if (traceThis)
+                            {
+                                var trace = traces[index];
+                                if (trace.Status != FinalApproachTraceStatus.Invalid)
+                                    trace.Status = FinalApproachTraceStatus.Held;
+                                traces[index] = trace;
+                            }
+#endif
                             continue;
+                        }
                         planned = new UnitAvoidanceVelocity { Mode = AvoidanceMove.Steer, Velocity = exit / DeltaTime };
+                    }
+                    if (constrained && finalStep && !retryOverride)
+                    {
+                        var candidate = ComputeFinalApproachCandidate(entity, transform.Position.xz, destination, navigation.Constraint,
+                            stats[index].MovementSpeed, planned, finishInPlace, useAvoidance,
+                            out var requestedStep, out bool usedAlternative);
+#if UNITY_EDITOR
+                        if (traceThis)
+                        {
+                            var trace = traces[index];
+                            trace.NavigationCommand = navigation.Command;
+                            trace.ArrivalCommand = hasArrival ? arrival[index].CommandVersion : 0;
+                            trace.TargetVersion = navigation.TargetVersion;
+                            trace.RouteOwner = navigation.Owner;
+                            trace.RouteVersion = navigation.SlotVersion;
+                            trace.RouteSlot = navigation.Slot;
+                            trace.Owner = navigation.Status;
+                            trace.Steering = destination;
+                            traceThis = navigation.Owner == entity && navigation.Command != 0 &&
+                                navigation.TargetVersion != 0 && navigation.SlotVersion != 0;
+                            bool invalidInput = trace.Status == FinalApproachTraceStatus.Invalid;
+                            trace.Status = candidate.Outcome switch
+                            {
+                                FinalApproachOutcome.Held => FinalApproachTraceStatus.Held,
+                                FinalApproachOutcome.Invalid => FinalApproachTraceStatus.Invalid,
+                                FinalApproachOutcome.Stationary => FinalApproachTraceStatus.Stationary,
+                                FinalApproachOutcome.Completed => FinalApproachTraceStatus.Completed,
+                                _ => FinalApproachTraceStatus.Moved
+                            };
+                            if (!traceThis) trace.Status = FinalApproachTraceStatus.StaleRoute;
+                            else
+                            {
+                                trace.CandidateComputed = true;
+                                if (candidate.Outcome is not (FinalApproachOutcome.Held or FinalApproachOutcome.Invalid))
+                                {
+                                    float2 endpoint = candidate.HasSecondWrite ? candidate.LastEndpoint : candidate.FirstEndpoint;
+                                    trace.EndpointAvailable = !invalidInput && math.all(math.isfinite(endpoint) &
+                                        math.isfinite(candidate.FirstEndpoint) & math.isfinite(requestedStep) &
+                                        math.isfinite(candidate.TurnDirection) & math.isfinite(endpoint - trace.Start));
+                                    if (trace.EndpointAvailable)
+                                    {
+                                        trace.RequestedStep = requestedStep;
+                                        trace.Endpoint = endpoint;
+                                        trace.Displacement = endpoint - trace.Start;
+                                        trace.TurnDirection = candidate.TurnDirection;
+                                        trace.UsedAlternativeStep = usedAlternative;
+                                        trace.RequestedStaticLegal = navigation.Constraint.Allows(trace.Start, trace.Start + requestedStep);
+                                        trace.CandidateStaticLegal = navigation.Constraint.Allows(trace.Start, candidate.FirstEndpoint) &&
+                                            (!candidate.HasSecondWrite || navigation.Constraint.Allows(candidate.FirstEndpoint, endpoint));
+                                    }
+                                    else trace.Status = FinalApproachTraceStatus.Invalid;
+                                }
+                                if (invalidInput) trace.Status = FinalApproachTraceStatus.Invalid;
+                            }
+                            // Publish the candidate before rotation, position and completion writes.
+                            traces[index] = trace;
+                        }
+#endif
+                        if (candidate.Outcome is FinalApproachOutcome.Held or FinalApproachOutcome.Invalid)
+                            continue;
+
+                        if (math.any(candidate.TurnDirection != float2.zero))
+                            Turn(ref transform, candidate.TurnDirection);
+                        transform.Position.xz = candidate.FirstEndpoint;
+                        transforms[index] = transform;
+                        if (candidate.Outcome == FinalApproachOutcome.Completed)
+                            CompleteMove(chunk, index, hasAvoidance, avoidance, hasArrival, arrival);
+                        if (candidate.HasSecondWrite)
+                        {
+                            transform.Position.xz = candidate.LastEndpoint;
+                            transforms[index] = transform;
+                        }
+#if UNITY_EDITOR
+                        if (traceThis)
+                        {
+                            var trace = traces[index];
+                            trace.Committed = true;
+                            trace.ActualEndpoint = transforms[index].Position.xz;
+                            trace.ActualRotation = transforms[index].Rotation;
+                            trace.TargetEnabledAfter = chunk.IsComponentEnabled(ref Targets, index);
+                            trace.ArrivalAfter = hasArrival ? arrival[index].Status : default;
+                            traces[index] = trace;
+                        }
+#endif
+                        continue;
                     }
                     if (planned.Mode == AvoidanceMove.Steer)
                     {
                         float2 displacement = planned.Velocity * DeltaTime;
                         if (constrained)
                         {
-                            displacement = LocalAvoidance.ClampLength(displacement,
-                                math.distance(destination, transform.Position.xz));
-                            displacement = LimitNavigationStep(entity, transform.Position.xz, displacement, navigation.Constraint,
-                                destination, finalStep, math.max(0f, stats[index].MovementSpeed) * DeltaTime);
+                            displacement = ConstrainSteering(entity, transform.Position.xz, displacement, navigation.Constraint,
+                                destination, finalStep, math.max(0f, stats[index].MovementSpeed) * DeltaTime, out _, out _);
                         }
                         if (math.any(displacement != float2.zero))
                         {
@@ -381,15 +579,8 @@ namespace ProjectLegion.Gameplay
                     if (constrained)
                     {
                         if (!(step >= 0f) || !math.isfinite(distance)) continue;
-                        float2 next = distance <= step ? destination : transform.Position.xz + offset * (step / distance);
-                        if (HasGrid)
-                        {
-                            float2 proposed = next - transform.Position.xz;
-                            float2 allowed = LimitNavigationStep(entity, transform.Position.xz, proposed, navigation.Constraint,
-                                destination, finalStep, step);
-                            if (!allowed.Equals(proposed)) next = transform.Position.xz + allowed;
-                        }
-                        else next = transform.Position.xz;
+                        float2 next = ConstrainedEndpoint(entity, transform.Position.xz, destination, offset, distance,
+                            step, navigation.Constraint, finalStep, out _, out _);
                         float2 displacement = next - transform.Position.xz;
                         if (math.any(displacement != float2.zero)) Turn(ref transform, displacement);
                         transform.Position.xz = next;
@@ -402,21 +593,7 @@ namespace ProjectLegion.Gameplay
                     if (distance <= step)
                     {
                         transform.Position.xz = destination;
-                        if (hasAvoidance)
-                            avoidance[index] = default;
-                        if (hasArrival)
-                        {
-                            var state = arrival[index];
-                            if (state.HasCommand)
-                            {
-                                state.Status = state.AlternativeIndex == 0
-                                    ? ArrivalStatus.OriginalCompleted : ArrivalStatus.AlternativeCompleted;
-                                state.AlternativeIndex = 0;
-                                state.OccupiedSince = state.QueuedSince = state.NextRequest = state.LastProgressTime = 0;
-                                arrival[index] = state;
-                            }
-                        }
-                        chunk.SetComponentEnabled(ref Targets, index, false);
+                        CompleteMove(chunk, index, hasAvoidance, avoidance, hasArrival, arrival);
                     }
                     else if (step > 0f)
                     {
@@ -431,9 +608,119 @@ namespace ProjectLegion.Gameplay
                 }
             }
 
-            private float2 LimitNavigationStep(Entity entity, float2 position, float2 step,
-                NavigationMovementConstraint constraint, float2 destination, bool finalStep, float stepLength)
+            private enum FinalApproachOutcome : byte { Held, Invalid, Stationary, Moved, Completed }
+
+            private struct FinalApproachCandidate
             {
+                internal FinalApproachOutcome Outcome;
+                internal float2 FirstEndpoint;
+                internal float2 LastEndpoint;
+                internal float2 TurnDirection;
+                internal bool HasSecondWrite;
+            }
+
+            // Uses only the current iteration's effective inputs. No candidate survives this iteration.
+            private FinalApproachCandidate ComputeFinalApproachCandidate(Entity entity, float2 position,
+                float2 destination, NavigationMovementConstraint constraint, float speed, UnitAvoidanceVelocity planned,
+                bool finishInPlace, bool useAvoidance, out float2 requestedStep, out bool usedAlternative)
+            {
+                requestedStep = default;
+                usedAlternative = false;
+                float step = math.max(0f, speed) * DeltaTime;
+                if (planned.Mode == AvoidanceMove.Steer)
+                {
+                    float2 displacement = ConstrainSteering(entity, position, planned.Velocity * DeltaTime,
+                        constraint, destination, true, step, out requestedStep, out usedAlternative);
+                    if (!math.any(displacement != float2.zero)) return default;
+                    float2 endpoint = position + displacement;
+                    return new FinalApproachCandidate
+                    {
+                        Outcome = endpoint.Equals(position) ? FinalApproachOutcome.Stationary : FinalApproachOutcome.Moved,
+                        FirstEndpoint = endpoint,
+                        TurnDirection = displacement
+                    };
+                }
+
+                float2 offset = destination - position;
+                float distance = math.length(offset);
+                if (!finishInPlace && RequireArrivalSafety && !useAvoidance && distance <= step)
+                    return default;
+                if (!(step >= 0f) || !math.isfinite(distance))
+                    return new FinalApproachCandidate { Outcome = FinalApproachOutcome.Invalid };
+
+                float2 next = ConstrainedEndpoint(entity, position, destination, offset, distance, step, constraint, true,
+                    out requestedStep, out usedAlternative);
+                float2 applied = next - position;
+                var candidate = new FinalApproachCandidate
+                {
+                    Outcome = next.Equals(position) ? FinalApproachOutcome.Stationary : FinalApproachOutcome.Moved,
+                    FirstEndpoint = next,
+                    TurnDirection = applied
+                };
+                if (!next.Equals(destination)) return candidate;
+                if (distance <= step)
+                {
+                    candidate.Outcome = FinalApproachOutcome.Completed;
+                    candidate.LastEndpoint = destination;
+                }
+                else if (step > 0f)
+                {
+                    // Preserve the original follow-up write when a rounded endpoint reached the
+                    // target even though the original distance was larger than the step.
+                    candidate.LastEndpoint = next + offset * (step / distance);
+                }
+                else return candidate;
+                candidate.HasSecondWrite = true;
+                return candidate;
+            }
+
+            private float2 ConstrainSteering(Entity entity, float2 position, float2 displacement,
+                NavigationMovementConstraint constraint, float2 destination, bool finalStep, float step,
+                out float2 requestedStep, out bool usedAlternative)
+            {
+                requestedStep = LocalAvoidance.ClampLength(displacement, math.distance(destination, position));
+                return LimitNavigationStep(entity, position, requestedStep, constraint, destination, finalStep, step,
+                    out usedAlternative);
+            }
+
+            private float2 ConstrainedEndpoint(Entity entity, float2 position, float2 destination, float2 offset,
+                float distance, float step, NavigationMovementConstraint constraint, bool finalStep,
+                out float2 requestedStep, out bool usedAlternative)
+            {
+                float2 next = distance <= step ? destination : position + offset * (step / distance);
+                requestedStep = default;
+                usedAlternative = false;
+                if (!HasGrid) return position;
+                requestedStep = next - position;
+                float2 allowed = LimitNavigationStep(entity, position, requestedStep, constraint, destination, finalStep, step,
+                    out usedAlternative);
+                return allowed.Equals(requestedStep) ? next : position + allowed;
+            }
+
+            private void CompleteMove(in ArchetypeChunk chunk, int index, bool hasAvoidance,
+                NativeArray<UnitAvoidanceVelocity> avoidance, bool hasArrival, NativeArray<UnitArrivalState> arrival)
+            {
+                if (hasAvoidance) avoidance[index] = default;
+                if (hasArrival)
+                {
+                    var state = arrival[index];
+                    if (state.HasCommand)
+                    {
+                        state.Status = state.AlternativeIndex == 0
+                            ? ArrivalStatus.OriginalCompleted : ArrivalStatus.AlternativeCompleted;
+                        state.AlternativeIndex = 0;
+                        state.OccupiedSince = state.QueuedSince = state.NextRequest = state.LastProgressTime = 0;
+                        arrival[index] = state;
+                    }
+                }
+                chunk.SetComponentEnabled(ref Targets, index, false);
+            }
+
+            private float2 LimitNavigationStep(Entity entity, float2 position, float2 step,
+                NavigationMovementConstraint constraint, float2 destination, bool finalStep, float stepLength,
+                out bool usedAlternative)
+            {
+                usedAlternative = false;
                 if (!HasGrid) return float2.zero;
                 float2 allowed = constraint.LimitStep(Grid, entity, position, step, Diameter);
                 float minimum = RankBlockedSteps
@@ -447,7 +734,10 @@ namespace ProjectLegion.Gameplay
                     float2 forward = math.normalizesafe(destination - position);
                     if (!RankBlockedSteps || math.length(alternative) + math.dot(alternative, forward) >
                         math.length(allowed) + math.dot(allowed, forward))
+                    {
+                        usedAlternative = true;
                         return alternative;
+                    }
                 }
                 return allowed;
             }

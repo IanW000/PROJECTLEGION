@@ -25,6 +25,314 @@ namespace ProjectLegion.Gameplay.Tests
 
     public sealed partial class RtsUnitNavigationTests
     {
+        [TestCase("nonfinite-steering")]
+        [TestCase("nonfinite-position")]
+        [TestCase("target-version")]
+        [TestCase("route-version")]
+        [TestCase("unverified-route-version")]
+        [TestCase("route-owner")]
+        [TestCase("missing-target")]
+        [TestCase("static-clip")]
+        [TestCase("static-edge")]
+        public void FinalApproachCandidateControlledNegative(string scenario)
+        {
+            bool staticClip = scenario.StartsWith("static", System.StringComparison.Ordinal);
+            using var rig = new Simulation(OpenGrid(10, 8, (_, z) => !staticClip || z < 4),
+                true, local: true, sortSystems: true);
+            rig.ConfigureOccupancyOptions(0, 1f / 30f);
+            var manager = rig.Manager;
+            var movement = rig.TestWorld.GetExistingSystemManaged<UnitMovementSystem>();
+            Entity unit = rig.Add(new float2(1.5f, 3.5f));
+            movement.ConfigureFinalApproachTrace(unit);
+            rig.Command(new float2(5.5f, 3.5f));
+            rig.Until(() => rig.State(unit).Status == NavigationMoveStatus.FinalApproach, unit);
+            var nav = rig.State(unit);
+            Assert.That(rig.Navigation.OwnsRoute(nav), Is.True);
+            var preceding = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+            Assert.That(preceding.Committed, Is.True);
+            var before = manager.GetComponentData<LocalTransform>(unit);
+            var input = before;
+            var originalStats = manager.GetComponentData<UnitStats>(unit);
+            var originalTarget = manager.GetComponentData<UnitMoveTarget>(unit);
+            var originalArrival = manager.GetComponentData<UnitArrivalState>(unit);
+            var invalidNav = nav;
+            // Change one input after the real route transition. Run only production Movement
+            // so Navigation cannot repair this controlled invalid snapshot before it is read.
+            switch (scenario)
+            {
+                case "nonfinite-steering": invalidNav.Steering.x = float.NaN; break;
+                case "nonfinite-position":
+                    input.Position.x = float.PositiveInfinity;
+                    manager.SetComponentData(unit, input);
+                    break;
+                case "target-version": invalidNav.TargetVersion = 0; break;
+                case "route-version": invalidNav.SlotVersion = 0; break;
+                case "unverified-route-version": invalidNav.SlotVersion++; break;
+                case "route-owner": invalidNav.Owner = Entity.Null; break;
+                case "missing-target": manager.RemoveComponent<UnitMoveTarget>(unit); break;
+                case "static-edge":
+                    input.Position.z = math.asfloat(math.asint(4f) - 1);
+                    manager.SetComponentData(unit, input);
+                    goto case "static-clip";
+                case "static-clip":
+                    invalidNav.Steering = new float2(before.Position.x, 5.5f);
+                    manager.SetComponentData(unit, new UnitStats { MovementSpeed = 30 });
+                    break;
+            }
+            manager.SetComponentData(unit, invalidNav);
+            try
+            {
+                movement.Update();
+                manager.CompleteDependencyBeforeRO<LocalTransform>();
+                var actual = manager.GetComponentData<LocalTransform>(unit);
+                var sample = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+                Assert.That(manager.GetComponentData<UnitArrivalState>(unit), Is.EqualTo(originalArrival));
+                var afterNav = rig.State(unit);
+                Assert.That(math.asint(afterNav.Steering), Is.EqualTo(math.asint(invalidNav.Steering)));
+                Assert.That((afterNav.Owner, afterNav.Command, afterNav.TargetVersion, afterNav.Slot, afterNav.SlotVersion, afterNav.Status),
+                    Is.EqualTo((invalidNav.Owner, invalidNav.Command, invalidNav.TargetVersion, invalidNav.Slot, invalidNav.SlotVersion, invalidNav.Status)));
+                if (scenario == "missing-target")
+                {
+                    Assert.That(sample.Epoch, Is.EqualTo(preceding.Epoch));
+                    Assert.That(sample.Epoch, Is.LessThan(movement.FinalTraceEpoch));
+                    Assert.That(math.asint(actual.Position), Is.EqualTo(math.asint(input.Position)));
+                }
+                else
+                {
+                    Assert.That(sample.Epoch, Is.GreaterThan(preceding.Epoch));
+                    if (scenario.StartsWith("nonfinite", System.StringComparison.Ordinal))
+                    {
+                        Assert.That(sample.Committed, Is.False);
+                        Assert.That(sample.EndpointAvailable, Is.False);
+                        Assert.That(sample.Status, Is.EqualTo(UnitMovementSystem.FinalApproachTraceStatus.Invalid));
+                        Assert.That(math.asint(actual.Position), Is.EqualTo(math.asint(input.Position)));
+                        Assert.That(math.asint(actual.Rotation.value), Is.EqualTo(math.asint(input.Rotation.value)));
+                    }
+                    else if (staticClip)
+                    {
+                        Assert.That(sample.Committed, Is.True);
+                        Assert.That(sample.EndpointAvailable, Is.True);
+                        Assert.That(sample.RequestedStaticLegal, Is.False);
+                        Assert.That(sample.CandidateStaticLegal, Is.True);
+                        Assert.That(sample.RequestedStep, Is.Not.EqualTo(sample.Displacement));
+                        if (scenario == "static-edge")
+                        {
+                            TestContext.WriteLine($"boundary requested={sample.RequestedStep} allowed={sample.Displacement} alternative={sample.UsedAlternativeStep} actual={actual.Position.xz}");
+                            Assert.That(sample.UsedAlternativeStep, Is.True);
+                            Assert.That(sample.Status, Is.EqualTo(UnitMovementSystem.FinalApproachTraceStatus.Moved));
+                        }
+                        else Assert.That(actual.Position.z, Is.GreaterThan(input.Position.z).And.LessThan(4));
+                        Assert.That(rig.Grid.TryWorldToCell(actual.Position.xz, out var cell) &&
+                            rig.Grid.AsReadOnly().IsWalkable(cell), Is.True);
+                        Assert.That(math.asint(sample.Endpoint), Is.EqualTo(math.asint(actual.Position.xz)));
+                    }
+                    else if (scenario == "unverified-route-version")
+                    {
+                        Assert.That(rig.Navigation.OwnsRoute(invalidNav), Is.False);
+                        Assert.That(actual.Position.x, Is.GreaterThan(before.Position.x));
+                    }
+                    else
+                    {
+                        Assert.That(sample.Status, Is.EqualTo(UnitMovementSystem.FinalApproachTraceStatus.StaleRoute));
+                        Assert.That(sample.CandidateComputed || sample.Committed, Is.False);
+                        Assert.That(actual.Position.x, Is.GreaterThan(before.Position.x),
+                            "The diagnostic must not alter the original Legacy write.");
+                    }
+                }
+                TestContext.WriteLine($"negative={scenario} command={invalidNav.Command} target={invalidNav.TargetVersion} owner={invalidNav.Owner} route={invalidNav.Slot}/{invalidNav.SlotVersion} epoch={preceding.Epoch}->{sample.Epoch} current={movement.FinalTraceEpoch} status={sample.Status} observedCommit={sample.Committed} input={math.asint(input.Position.xz)} apply={math.asint(actual.Position.xz)} rotation={math.asint(actual.Rotation.value)}");
+                if (sample.EndpointAvailable && sample.Epoch == movement.FinalTraceEpoch)
+                    TestContext.WriteLine($"geometry requested={sample.RequestedStep} allowed={sample.Displacement} endpoint={math.asint(sample.Endpoint)} requestedStaticLegal={sample.RequestedStaticLegal} candidateStaticLegal={sample.CandidateStaticLegal} alternative={sample.UsedAlternativeStep} overlap=not-run");
+            }
+            finally
+            {
+                manager.SetComponentData(unit, before);
+                manager.SetComponentData(unit, nav);
+                manager.SetComponentData(unit, originalStats);
+                if (!manager.HasComponent<UnitMoveTarget>(unit)) manager.AddComponentData(unit, originalTarget);
+            }
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(0, 2)]
+        [TestCase(3, 1)]
+        [TestCase(3, 2)]
+        public void FinalApproachCandidateLegacyTrace(int options, int replay) =>
+            RunFinalApproachTrace(options, replay, capture: false);
+
+        [TestCase(0)]
+        [TestCase(3)]
+        public void FinalApproachCandidatePreApplyCapture(int options) =>
+            RunFinalApproachTrace(options, 1, capture: true);
+
+        private static void RunFinalApproachTrace(int options, int replay, bool capture)
+        {
+            using var rig = new Simulation(OpenGrid(12, 10, (_, _) => true), true, local: true, sortSystems: true);
+            rig.ConfigureOccupancyOptions(options, 1f / 30f);
+            var manager = rig.Manager;
+            Entity unit = rig.Add(new float2(3.5f, 3.5f));
+            Entity other = rig.Add(new float2(3.5f, 6.5f));
+            var movement = rig.TestWorld.GetExistingSystemManaged<UnitMovementSystem>();
+            if (capture) movement.ConfigureFinalApproachTrace(unit);
+            foreach (Entity entity in new[] { unit, other })
+            {
+                manager.SetComponentData(entity, new UnitStats { MovementSpeed = .9375f });
+                float2 position = rig.Position(entity);
+                manager.AddComponentData(entity, new WorldRenderBounds
+                {
+                    Value = new AABB { Center = new float3(position.x, 0, position.y), Extents = new float3(.25f) }
+                });
+            }
+            var selection = rig.TestWorld.GetOrCreateSystemManaged<UnitSelectionSystem>();
+            SelectAt(selection, rig.Position(other), false);
+            rig.Command(new float2(10.5f, 6.5f));
+            rig.Step(unit, other);
+            SelectAt(selection, rig.Position(unit), false);
+            rig.Command(new float2(6.5f, 3.5f));
+            var observer = AddPairObserver(rig, new[] { unit, other });
+            bool following = false, arrived = false;
+            int finalTicks = 0;
+            int motionTick = 0;
+            long request = 0;
+            TestContext.WriteLine($"fixture options={options} replay={replay} dt={math.asint(1f / 30f)} speed={math.asint(.9375f)} initialPosition={math.asint(rig.Position(unit))} initialRotation={math.asint(manager.GetComponentData<LocalTransform>(unit).Rotation.value)}");
+            for (int tick = 0; tick < 220; tick++)
+            {
+                var before = manager.GetComponentData<LocalTransform>(unit);
+                var otherBefore = rig.Position(other);
+                rig.Step(unit, other);
+                var nav = rig.State(unit);
+                if (nav.RequestId != 0) request = nav.RequestId;
+                following |= nav.Status == NavigationMoveStatus.Following && rig.Navigation.OwnsRoute(nav);
+                var arrival = manager.GetComponentData<UnitArrivalState>(unit);
+                bool enabled = manager.IsComponentEnabled<UnitMoveTarget>(unit);
+                if (capture)
+                {
+                    var sample = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+                    if (nav.Status == NavigationMoveStatus.FinalApproach)
+                    {
+                        Assert.That(sample.Epoch, Is.EqualTo(movement.FinalTraceEpoch));
+                        Assert.That(sample.Entity, Is.EqualTo(unit));
+                        Assert.That(sample.UnitId, Is.EqualTo(manager.GetComponentData<UnitId>(unit).Value));
+                        Assert.That(sample.RouteOwner, Is.EqualTo(unit));
+                        Assert.That(sample.RouteVersion, Is.EqualTo(nav.SlotVersion));
+                        Assert.That(sample.RouteSlot, Is.EqualTo(nav.Slot));
+                        Assert.That(sample.NavigationCommand, Is.EqualTo(nav.Command));
+                        Assert.That(sample.TargetVersion, Is.EqualTo(nav.TargetVersion));
+                        Assert.That(sample.ArrivalCommand, Is.EqualTo(arrival.CommandVersion));
+                        Assert.That(sample.Owner, Is.EqualTo(NavigationMoveStatus.FinalApproach));
+                        Assert.That(sample.CandidateComputed && sample.Committed, Is.True);
+                        Assert.That(math.asint(sample.Start), Is.EqualTo(math.asint(before.Position.xz)));
+                        Assert.That(math.asint(sample.InputRotation.value), Is.EqualTo(math.asint(before.Rotation.value)));
+                        Assert.That(math.asint(sample.Endpoint), Is.EqualTo(math.asint(observer.Positions[0])));
+                        Assert.That(math.asint(sample.Displacement), Is.EqualTo(math.asint(observer.Positions[0] - before.Position.xz)));
+                        Assert.That(math.asint(sample.ActualEndpoint), Is.EqualTo(math.asint(observer.Positions[0])));
+                        Assert.That(sample.TargetEnabledAfter, Is.EqualTo(enabled));
+                        Assert.That(sample.ArrivalAfter, Is.EqualTo(arrival.Status));
+                        var expectedStatus = enabled ? UnitMovementSystem.FinalApproachTraceStatus.Moved :
+                            UnitMovementSystem.FinalApproachTraceStatus.Completed;
+                        Assert.That(sample.Status, Is.EqualTo(expectedStatus));
+                        TestContext.WriteLine($"candidate {finalTicks} entity={sample.Entity} id={sample.UnitId} spawn={sample.SpawnGeneration} epoch={sample.Epoch} status={sample.Status} turn={math.asint(sample.TurnDirection)} preApply={math.asint(sample.Endpoint)} actual={math.asint(sample.ActualEndpoint)} actualRotation={math.asint(sample.ActualRotation.value)} overlap={math.asint(rig.Position(unit))}");
+                    }
+                    else if (sample.Epoch == movement.FinalTraceEpoch)
+                    {
+                        Assert.That(sample.Committed, Is.False);
+                        Assert.That(sample.CandidateComputed, Is.False);
+                    }
+                    if (nav.Status == NavigationMoveStatus.Arrived)
+                        Assert.That(sample.Epoch, Is.LessThan(movement.FinalTraceEpoch));
+                }
+                if (!observer.Positions[0].Equals(before.Position.xz))
+                {
+                    var orientation = manager.GetComponentData<LocalTransform>(unit).Rotation;
+                    TestContext.WriteLine($"motion {++motionTick} owner={nav.Status} start={math.asint(before.Position.xz)} inputRotation={math.asint(before.Rotation.value)} steering={math.asint(nav.Steering)} relative={math.asint(nav.Steering - before.Position.xz)} apply={math.asint(observer.Positions[0])} actualStep={math.asint(observer.Positions[0] - before.Position.xz)} rotation={math.asint(orientation.value)} command={nav.Command}/{arrival.CommandVersion} target={nav.TargetVersion} route={nav.Slot}/{nav.SlotVersion}/{nav.Cursor}");
+                }
+                if (nav.Status == NavigationMoveStatus.FinalApproach)
+                {
+                    Assert.That(rig.Navigation.OwnsRoute(nav), Is.True);
+                    var after = manager.GetComponentData<LocalTransform>(unit);
+                    var steer = manager.GetComponentData<UnitAvoidanceVelocity>(unit);
+                    TestContext.WriteLine($"trace {finalTicks++} start={math.asint(before.Position.xz)} apply={math.asint(observer.Positions[0])} post={math.asint(after.Position.xz)} rotation={math.asint(after.Rotation.value)} command={nav.Command}/{arrival.CommandVersion} target={nav.TargetVersion} route={nav.Slot}/{nav.SlotVersion}/{nav.Cursor} goal={math.asint(nav.Steering)} arrival={arrival.Status}/{arrival.AlternativeIndex} enabled={enabled} avoidance={steer.Mode}/{math.asint(steer.Velocity)} otherMoved={!otherBefore.Equals(observer.Positions[1])}");
+                }
+                if (nav.Status == NavigationMoveStatus.Arrived)
+                {
+                    Assert.That(enabled, Is.False);
+                    Assert.That(arrival.Status, Is.EqualTo(ArrivalStatus.OriginalCompleted));
+                    Assert.That(rig.Navigation.OwnsRoute(nav), Is.False);
+                    arrived = true;
+                    break;
+                }
+                if (!following) System.Threading.Thread.Sleep(1);
+            }
+            Assert.That(request, Is.Not.Zero);
+            Assert.That(following, Is.True);
+            Assert.That(finalTicks, Is.GreaterThan(1));
+            Assert.That(arrived, Is.True);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FinalApproachCandidateDoesNotPublishHeldOrExcludedMovement(bool closeEnoughToHold)
+        {
+            using var rig = new Simulation(OpenGrid(8, 8, (_, _) => true), true, local: true, sortSystems: true);
+            rig.ConfigureOccupancyOptions(0, 1f / 30f);
+            var manager = rig.Manager;
+            var movement = rig.TestWorld.GetExistingSystemManaged<UnitMovementSystem>();
+            float2 goal = new float2(4.5f, 3.5f);
+            Entity unit = rig.Add(new float2(1.25f, 3.5f));
+            Entity blocker = rig.Add(goal);
+            if (closeEnoughToHold)
+                manager.SetComponentData(unit, new UnitStats { MovementSpeed = 30 });
+            manager.SetComponentEnabled<UnitSelected>(blocker, false);
+            movement.ConfigureFinalApproachTrace(unit);
+            rig.Command(goal);
+            int held = 0;
+            var expected = closeEnoughToHold ? UnitMovementSystem.FinalApproachTraceStatus.Held :
+                UnitMovementSystem.FinalApproachTraceStatus.Stationary;
+            for (int tick = 0; tick < 120; tick++)
+            {
+                rig.Step(unit);
+                var sample = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+                if (sample.Epoch == movement.FinalTraceEpoch &&
+                    sample.Status == expected)
+                {
+                    Assert.That(sample.Committed, Is.EqualTo(!closeEnoughToHold));
+                    if (sample.Committed)
+                    {
+                        Assert.That(sample.CandidateComputed, Is.True);
+                        Assert.That(sample.EndpointAvailable && sample.RequestedStaticLegal && sample.CandidateStaticLegal, Is.True);
+                        Assert.That(sample.RequestedStep, Is.Not.EqualTo(float2.zero));
+                        Assert.That(sample.Displacement, Is.EqualTo(float2.zero));
+                    }
+                    Assert.That(rig.Position(unit), Is.EqualTo(sample.Start));
+                    held++;
+                }
+                if (held == 3) break;
+                if (rig.Navigation.PendingCount > 0) System.Threading.Thread.Sleep(1);
+            }
+            Assert.That(held, Is.EqualTo(3));
+            Assert.That(rig.State(unit).Status, Is.EqualTo(NavigationMoveStatus.FinalApproach));
+            var blocked = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+            TestContext.WriteLine($"blocked final status={expected} windows={held} requested={blocked.RequestedStep} allowed={blocked.Displacement} requestedStaticLegal={blocked.RequestedStaticLegal} candidateStaticLegal={blocked.CandidateStaticLegal} alternative={blocked.UsedAlternativeStep}");
+            ulong finishedIntent = rig.State(unit).Command;
+            ulong previousEpoch = movement.FinalTraceEpoch;
+            rig.Command(new float2(1.5f, 3.5f));
+            rig.Step(unit);
+            var replaced = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+            Assert.That(rig.State(unit).Command, Is.Not.EqualTo(finishedIntent));
+            Assert.That(replaced.Epoch, Is.GreaterThan(previousEpoch));
+            Assert.That(replaced.Status, Is.EqualTo(UnitMovementSystem.FinalApproachTraceStatus.NotEligible));
+            Assert.That(replaced.CandidateComputed || replaced.Committed, Is.False);
+            TestContext.WriteLine($"replaced command={finishedIntent}->{rig.State(unit).Command} epoch={previousEpoch}->{replaced.Epoch} status={replaced.Status}");
+            manager.SetComponentData(unit, new UnitId { Value = 99 });
+            rig.Step(unit);
+            var invalidIdentity = manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit);
+            Assert.That(invalidIdentity.Status, Is.EqualTo(UnitMovementSystem.FinalApproachTraceStatus.StaleIdentity));
+            Assert.That(invalidIdentity.CandidateComputed || invalidIdentity.Committed, Is.False);
+            manager.SetComponentEnabled<UnitMoveTarget>(unit, false);
+            rig.Step(unit);
+            Assert.That(manager.GetComponentData<UnitMovementSystem.FinalApproachTrace>(unit).Epoch,
+                Is.LessThan(movement.FinalTraceEpoch));
+        }
+
         [TestCase(3, false)]
         [TestCase(3, true)]
         [TestCase(6, false)]
