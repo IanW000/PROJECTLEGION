@@ -192,11 +192,13 @@ namespace ProjectLegion.Gameplay
                 _scheduler.SetGrid(_grid);
             }
 
+            ulong fittedCommand = 0;
+            float2 adjustment = default;
             _submissionCount = 0;
             double now = SystemAPI.Time.ElapsedTime;
             Following = Arrived = Unreachable = InvalidEndpoints = Backpressure = CapacityFailures = Invalidated = AttachmentFailures = 0;
             foreach (var (state, target, targetEnabled, progress, transform, entity) in
-                SystemAPI.Query<RefRW<UnitNavigationState>, RefRO<UnitMoveTarget>, EnabledRefRW<UnitMoveTarget>,
+                SystemAPI.Query<RefRW<UnitNavigationState>, RefRW<UnitMoveTarget>, EnabledRefRW<UnitMoveTarget>,
                     RefRW<UnitMovementProgress>, RefRO<LocalTransform>>()
                 .WithOptions(EntityQueryOptions.IgnoreComponentEnabledState).WithEntityAccess())
             {
@@ -225,6 +227,23 @@ namespace ProjectLegion.Gameplay
                     continue;
                 }
 
+                // Preserve the original layout check on grids above the component-cache budget.
+                if (!flow && GridReady && _grid.Size.x * _grid.Size.y > SquadDestinations.MaxCells &&
+                    nav.Owner == Entity.Null && nav.Command != 0 &&
+                    nav.FormationCount is > 1 and <= MaxFittedSquad)
+                {
+                    if (fittedCommand != nav.Command)
+                    {
+                        adjustment = FitFormation(nav);
+                        fittedCommand = nav.Command;
+                    }
+                    if (math.any(adjustment != 0))
+                    {
+                        target.ValueRW.DestinationXZ += adjustment;
+                        if (SystemAPI.HasComponent<UnitArrivalState>(entity))
+                            SystemAPI.GetComponentRW<UnitArrivalState>(entity).ValueRW.OriginalSlot = target.ValueRO.DestinationXZ;
+                    }
+                }
                 float2 destination = target.ValueRO.DestinationXZ;
                 if (nav.Owner != entity || !nav.Destination.Equals(destination) || (flow && nav.Reset != _reset))
                 {
@@ -235,10 +254,20 @@ namespace ProjectLegion.Gameplay
                     nav.TargetVersion++;
                     nav.Generation = Generation;
                     nav.Status = NavigationMoveStatus.WaitingForPath;
-                    nav.RetrySince = now;
+                    nav.RetrySince = now + nav.DepartureDelay;
+                    nav.DepartureDelay = 0;
                     nav.QueueOrder = ++_queueOrder;
                     nav.RequestedAt = begin;
                     progress.ValueRW = UnitArrivalSystem.ResetProgress(progress.ValueRO);
+                }
+
+                if (nav.Assignment is DestinationKind.NoSpace or DestinationKind.InvalidStart)
+                {
+                    nav.Status = nav.Assignment == DestinationKind.NoSpace
+                        ? NavigationMoveStatus.Unreachable : NavigationMoveStatus.AttachmentFailed;
+                    if (nav.Status == NavigationMoveStatus.Unreachable) Unreachable++;
+                    else AttachmentFailures++;
+                    continue;
                 }
 
                 if (nav.Generation != Generation || _grid is not { AcceptsQueries: true })
@@ -307,7 +336,7 @@ namespace ProjectLegion.Gameplay
                         Drop(ref nav);
                         nav.Status = NavigationMoveStatus.CapacityExceeded;
                     }
-                    else if (nav.RequestId == 0)
+                    else if (nav.RequestId == 0 && now >= nav.RetrySince)
                     {
                         nav.Status = NavigationMoveStatus.Backpressure;
                         if (ObserveCapacity) _offeredForCapacity++;
@@ -821,6 +850,8 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnDestroy()
         {
+            _wallSearch?.Dispose();
+            _wallGrid?.Dispose();
             _scheduler?.Dispose();
             _flowCache?.Dispose();
             if (_nodes.IsCreated) _nodes.Dispose();

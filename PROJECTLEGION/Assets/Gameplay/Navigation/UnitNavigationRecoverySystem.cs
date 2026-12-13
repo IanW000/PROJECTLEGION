@@ -159,6 +159,7 @@ namespace ProjectLegion.Gameplay
                 return;
             }
 
+            bool wallSearchUsed = false;
             bool ready = detector is { Monitoring: true } && spatial is { Enabled: true };
             var snapshot = ready ? spatial.GetSnapshot() : default;
             float diameter = 2f * (World.GetExistingSystemManaged<UnitMovementSystem>()?.CollisionRadius ??
@@ -228,6 +229,16 @@ namespace ProjectLegion.Gameplay
                     }
                     if (recovery.Phase == NavigationRecoveryPhase.Cooldown && now >= recovery.RetryAt)
                     {
+                        if (!wallSearchUsed && !nav.WallSearchAttempted &&
+                            recovery.Outcome is LocalDetourOutcome.NoReattach or LocalDetourOutcome.NoFeasiblePath or LocalDetourOutcome.BudgetExceeded)
+                        {
+                            wallSearchUsed = navigation.TryWallRoute(ref nav, snapshot.Grid, position, diameter);
+                            if (wallSearchUsed && !nav.Recovery.Holding)
+                            {
+                                progress.ValueRW = UnitArrivalSystem.ResetProgress(progress.ValueRO);
+                                continue;
+                            }
+                        }
                         ulong occupancy = OccupancySignature(snapshot.Grid, entity, position, diameter);
                         if (occupancy != recovery.Occupancy ||
                             recovery.Outcome == LocalDetourOutcome.QueueFull && _waitingCount < QueueCapacity ||

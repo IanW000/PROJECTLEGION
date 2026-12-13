@@ -101,6 +101,8 @@ namespace ProjectLegion.Gameplay
             }
         }
 
+        public event System.Action<Vector3> MoveSubmitted;
+
         private void LateUpdate()
         {
             var world = World.DefaultGameObjectInjectionWorld;
@@ -132,8 +134,13 @@ namespace ProjectLegion.Gameplay
             float maxDistance = (_camera.farClipPlane - _camera.nearClipPlane) /
                 Vector3.Dot(ray.direction, _camera.transform.forward);
             if (TryGetGroundPoint(_ground, ray, maxDistance, out Vector3 destination))
-                world.GetExistingSystemManaged<UnitMoveCommandSystem>()?.IssueMove(
+            {
+                var commands = world.GetExistingSystemManaged<UnitMoveCommandSystem>();
+                if (commands == null) return;
+                commands.IssueMove(
                     new Unity.Mathematics.float3(destination.x, destination.y, destination.z), _formationSpacing);
+                if (MoveSubmitted != null && commands.HasRecipients) MoveSubmitted(destination);
+            }
         }
 
         private void ConfigureNavigation(UnitNavigationSystem navigation)

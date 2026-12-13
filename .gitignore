@@ -86,3 +86,18 @@ crashlytics-build.properties
 /PROJECTLEGION/[Mm]emoryCaptures/
 /PROJECTLEGION/[Rr]ecordings/
 /PROJECTLEGION/.vs/
+# Local Asset Store imports and their Unity folder GUIDs
+/PROJECTLEGION/Assets/Free Low Poly Desert Pack/
+/PROJECTLEGION/Assets/Free Low Poly Desert Pack.meta
+/PROJECTLEGION/Assets/Sci-Fi RTS pack/
+/PROJECTLEGION/Assets/Sci-Fi RTS pack.meta
+/PROJECTLEGION/Assets/FreeLowpolyScifiObjects/
+/PROJECTLEGION/Assets/FreeLowpolyScifiObjects.meta
+/PROJECTLEGION/Assets/Same Gev Dudios/Sci-Fi Robots Bundle/
+/PROJECTLEGION/Assets/Same Gev Dudios/Sci-Fi Robots Bundle.meta
+/PROJECTLEGION/Assets/ithappy/Military_Free/
+/PROJECTLEGION/Assets/ithappy/Military_Free.meta
+/PROJECTLEGION/Assets/ithappy.meta
+/PROJECTLEGION/Assets/Same Gev Dudios.meta
+/PROJECTLEGION/Assets/SceneDependencyCache/*.sceneWithBuildSettings
+/PROJECTLEGION/Assets/SceneDependencyCache/*.sceneWithBuildSettings.meta

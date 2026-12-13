@@ -1,0 +1,5 @@
+{
+    "name": "ProjectLegion.Frontier.Editor",
+    "includePlatforms": ["Editor"],
+    "references": ["ProjectLegion.Gameplay", "Unity.Entities", "Unity.Transforms", "Unity.Collections", "Unity.Mathematics", "Unity.InputSystem"]
+}

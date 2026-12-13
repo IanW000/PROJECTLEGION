@@ -144,6 +144,36 @@ namespace ProjectLegion.Gameplay
             return true;
         }
 
+        // Only used on an unpublished recovery scratch grid without scheduled readers.
+        internal void CopyFrom(NavigationGrid source)
+        {
+            _heights.CopyFrom(source._heights);
+            _costs.CopyFrom(source._costs);
+            _flags.CopyFrom(source._flags);
+            _connections.CopyFrom(source._connections);
+        }
+
+        internal void ExcludeOccupant(float2 center, float clearance, int2 start)
+        {
+            int2 min = math.max(0, (int2)math.floor((center - clearance - Origin) / CellSize));
+            int2 max = math.min(Size - 1, (int2)math.floor((center + clearance - Origin) / CellSize));
+            for (int y = min.y; y <= max.y; y++)
+            for (int x = min.x; x <= max.x; x++)
+            {
+                var cell = new int2(x, y);
+                if (cell.Equals(start) || math.distancesq(Center(cell), center) > clearance * clearance) continue;
+                int index = Index(cell);
+                for (int d = 0; d < 8; d++)
+                {
+                    int2 adjacent = cell + Offset(d);
+                    if (Contains(adjacent))
+                        _connections[Index(adjacent)] &= (byte)~(1 << (d ^ 2));
+                }
+                _flags[index] = 0;
+                _connections[index] = 0;
+            }
+        }
+
         public void Dispose()
         {
             Retire().Complete();

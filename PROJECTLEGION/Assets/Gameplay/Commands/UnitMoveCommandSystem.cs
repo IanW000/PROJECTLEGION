@@ -35,6 +35,9 @@ namespace ProjectLegion.Gameplay
         private FormationNavigationHints _hints, _analysisHints;
         private NativeReference<RectangularFormation> _preparedFormation;
         private NativeArray<int> _mapping;
+        private NativeArray<int> _regions;
+        private long _regionGeneration = -1;
+        private EntityQuery _squads;
         private readonly NavigationRequestToken[] _estimates = new NavigationRequestToken[EstimateCapacity];
         private readonly int[] _sides = new int[EstimateCapacity];
         private readonly int[] _members = new int[EstimateCapacity];
@@ -78,6 +81,8 @@ namespace ProjectLegion.Gameplay
                 .WithPresentRW<UnitMoveTarget>().Build(this);
             _units = new NativeList<FormationSlotAssignment.Unit>(1024, Allocator.Persistent);
             _preparedFormation = new NativeReference<RectangularFormation>(Allocator.Persistent);
+            _regions = new NativeArray<int>(1, Allocator.Persistent);
+            _squads = GetEntityQuery(ComponentType.ReadOnly<SquadNavigation>());
             _mapping = new NativeArray<int>(EstimateCapacity, Allocator.Persistent);
         }
 
@@ -87,7 +92,10 @@ namespace ProjectLegion.Gameplay
             _units.Dispose();
             _preparedFormation.Dispose();
             _mapping.Dispose();
+            _regions.Dispose();
         }
+
+        internal bool HasRecipients => !_recipients.IsEmpty;
 
         internal void IssueMove(float2 destination, float spacing = RectangularFormation.DefaultSpacing)
         {
@@ -182,6 +190,32 @@ namespace ProjectLegion.Gameplay
             if (!prepare) LastMappingMilliseconds = Milliseconds(_received);
         }
 
+        private SquadDestinations DestinationMap()
+        {
+            var navigation = World.GetExistingSystemManaged<UnitNavigationSystem>();
+            var map = new SquadDestinations { Regions = _regions };
+            if (_squads.IsEmptyIgnoreFilter || navigation is not { NavigationEnabled: true, GridReady: true, FlowEnabled: false })
+                return map;
+            var grid = navigation.RecoveryGrid;
+            int cells = grid.Size.x * grid.Size.y;
+            if (cells > SquadDestinations.MaxCells) return map;
+            if (_regionGeneration != grid.Generation)
+            {
+                _bufferDependency.Complete();
+                _regions.Dispose();
+                _regions = new NativeArray<int>(cells, Allocator.Persistent);
+                SquadDestinations.Label(grid, _regions);
+                _regionGeneration = grid.Generation;
+            }
+            map.Regions = _regions;
+            map.CellSize = grid.CellSize;
+            map.Size = grid.Size;
+            map.Origin = grid.Origin;
+            map.Diameter = 2f * (World.GetExistingSystemManaged<UnitMovementSystem>()?.CollisionRadius ??
+                LocalAvoidanceSettings.Default.CollisionRadius);
+            return map;
+        }
+
         private void ScheduleAssignment(JobHandle input, uint mode, bool prepare, bool prepared, bool remap)
         {
             _bufferDependency = new AssignSlotsJob
@@ -189,6 +223,7 @@ namespace ProjectLegion.Gameplay
                 Units = _units,
                 Formation = _preparedFormation,
                 Mapping = _mapping,
+                Destinations = DestinationMap(),
                 PrepareOnly = prepare,
                 Prepared = prepared,
                 Remap = remap,
@@ -196,6 +231,7 @@ namespace ProjectLegion.Gameplay
                 Progress = GetComponentLookup<UnitMovementProgress>(),
                 Arrival = GetComponentLookup<UnitArrivalState>(),
                 Navigation = GetComponentLookup<UnitNavigationState>(),
+                Squad = GetComponentLookup<SquadNavigation>(true),
                 NavigationMode = mode,
                 Click = _click,
                 HasHeightHint = _hasHeightHint,
@@ -342,11 +378,13 @@ namespace ProjectLegion.Gameplay
             public NativeList<FormationSlotAssignment.Unit> Units;
             public NativeReference<RectangularFormation> Formation;
             [ReadOnly] public NativeArray<int> Mapping;
+            [ReadOnly] public SquadDestinations Destinations;
             public bool PrepareOnly, Prepared, Remap;
             public ComponentLookup<UnitMoveTarget> Targets;
             public ComponentLookup<UnitMovementProgress> Progress;
             public ComponentLookup<UnitArrivalState> Arrival;
             public ComponentLookup<UnitNavigationState> Navigation;
+            [ReadOnly] public ComponentLookup<SquadNavigation> Squad;
             public uint NavigationMode;
             public float3 Click;
             public bool HasHeightHint;
@@ -367,13 +405,37 @@ namespace ProjectLegion.Gameplay
                         Targets.SetComponentEnabled(units[i].Entity, false);
                     return;
                 }
+                // Never shift only part of a mixed selection.
+                int squadCount = units.Length;
+                for (int i = 0; i < units.Length; i++)
+                    if (!Squad.HasComponent(units[i].Entity))
+                    {
+                        squadCount = 0;
+                        break;
+                    }
                 float spacing = math.isfinite(Spacing) ? math.max(Spacing, RectangularFormation.MinimumSpacing) :
                     RectangularFormation.DefaultSpacing;
+                var delays = new FixedList512Bytes<float>();
+                var slots = new FixedList512Bytes<float2>();
+                var kinds = new FixedList128Bytes<DestinationKind>();
+                bool resolve = squadCount is > 1 and <= SquadDestinations.MaxUnits && Destinations.CellSize > 0;
+                if (resolve)
+                {
+                    for (int i = 0; i < units.Length; i++)
+                    {
+                        slots.Add(formation.GetSlot(Remap ? Mapping[i] : i));
+                        kinds.Add(DestinationKind.Preferred);
+                        delays.Add(0);
+                    }
+                    Destinations.Resolve(units, Click.xz, spacing, ref slots, ref kinds);
+                    Destinations.Order(units, Click.xz, formation, ref slots, kinds, ref delays);
+                }
                 for (int i = 0; i < units.Length; i++)
                 {
                     Entity entity = units[i].Entity;
                     if (!Targets.HasComponent(entity)) continue;
-                    float2 slot = formation.GetSlot(Remap ? Mapping[i] : i);
+                    float2 preferred = formation.GetSlot(Remap ? Mapping[i] : i);
+                    float2 slot = resolve ? slots[i] : preferred;
                     Targets[entity] = new UnitMoveTarget { DestinationXZ = slot };
                     Targets.SetComponentEnabled(entity, true);
                     if (Navigation.TryGetComponent(entity, out var navigation))
@@ -384,6 +446,10 @@ namespace ProjectLegion.Gameplay
                             HasHeightHint = HasHeightHint,
                             FormationForward = formation.Forward,
                             FormationSpacing = spacing,
+                            FormationCount = squadCount,
+                            PreferredSlot = preferred,
+                            DepartureDelay = resolve ? delays[i] : 0,
+                            Assignment = resolve ? kinds[i] : DestinationKind.Preferred,
                             ModeVersion = NavigationMode,
                             TargetVersion = navigation.TargetVersion
                         };

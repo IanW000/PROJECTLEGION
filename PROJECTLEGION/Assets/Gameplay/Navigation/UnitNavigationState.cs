@@ -16,6 +16,11 @@ namespace ProjectLegion.Gameplay
         internal float3 CommandClick;
         internal float2 FormationForward;
         internal float FormationSpacing;
+        internal int FormationCount;
+        internal float2 PreferredSlot;
+        internal float DepartureDelay;
+        internal DestinationKind Assignment;
+        internal bool WallSearchAttempted;
         internal bool HasHeightHint;
         internal uint TargetVersion, Reset, ModeVersion;
         internal long Generation, RequestId;

@@ -5,6 +5,9 @@ namespace ProjectLegion.Gameplay
 {
     public struct UnitTag : IComponentData { }
 
+    // Only game squads opt in. Benchmark and prototype units retain their original orders.
+    public struct SquadNavigation : IComponentData { }
+
     public struct UnitSelected : IComponentData, IEnableableComponent { }
 
     public struct UnitMoveTarget : IComponentData, IEnableableComponent
