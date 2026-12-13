@@ -20,6 +20,7 @@ namespace ProjectLegion.Game
 
         private void Show(Vector3 destination)
         {
+            _marker.rotation = BasinSurface.Tilt(destination);
             _marker.position = destination + Vector3.up * 0.05f;
             _marker.gameObject.SetActive(true);
             _remaining = Duration;

@@ -135,12 +135,18 @@ namespace ProjectLegion.Gameplay
                 Vector3.Dot(ray.direction, _camera.transform.forward);
             if (TryGetGroundPoint(_ground, ray, maxDistance, out Vector3 destination))
             {
-                var commands = world.GetExistingSystemManaged<UnitMoveCommandSystem>();
-                if (commands == null) return;
-                commands.IssueMove(
-                    new Unity.Mathematics.float3(destination.x, destination.y, destination.z), _formationSpacing);
-                if (MoveSubmitted != null && commands.HasRecipients) MoveSubmitted(destination);
+                Submit(world.GetExistingSystemManaged<UnitMoveCommandSystem>(), destination);
             }
+        }
+
+        internal void Submit(UnitMoveCommandSystem commands, Vector3 destination)
+        {
+            if (commands == null) return;
+            float spacing = _formationSpacing;
+            if (_ground.TryGetComponent<BasinSurface>(out var surface))
+                spacing = surface.Spacing(destination, spacing, _localAvoidance.CollisionRadius);
+            commands.IssueMove((Unity.Mathematics.float3)destination, spacing);
+            if (MoveSubmitted != null && commands.HasRecipients) MoveSubmitted(destination);
         }
 
         private void ConfigureNavigation(UnitNavigationSystem navigation)
@@ -177,6 +183,14 @@ namespace ProjectLegion.Gameplay
             point = default;
             if (ground == null || !ground.gameObject.activeInHierarchy || ground.sharedMesh == null)
                 return false;
+
+            if (ground.TryGetComponent<BasinSurface>(out var surface))
+            {
+                if (!surface.Ground || !surface.Ground.Raycast(ray, out var hit, maxDistance) ||
+                    hit.normal.y < Mathf.Cos(30f * Mathf.Deg2Rad)) return false;
+                point = hit.point;
+                return true;
+            }
 
             // Keep the transformed direction unnormalized so t remains a world-space ray distance.
             Matrix4x4 toLocal = ground.transform.worldToLocalMatrix;

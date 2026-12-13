@@ -83,7 +83,7 @@ namespace ProjectLegion.Gameplay
             {
                 Vector3 position = transform.ValueRO.Position;
                 position.y += height;
-                matrices.Add(Matrix4x4.TRS(position, Quaternion.identity, scale));
+                matrices.Add(Matrix4x4.TRS(position, BasinSurface.Tilt(position), scale));
             }
         }
     }

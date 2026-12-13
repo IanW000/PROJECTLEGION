@@ -91,6 +91,8 @@ namespace ProjectLegion.Gameplay
             Vector2 max = Vector2.Max(_minimumXZ, _maximumXZ);
             position.x = Mathf.Clamp(position.x, min.x, max.x);
             position.z = Mathf.Clamp(position.z, min.y, max.y);
+            if (BasinSurface.Active)
+                position.y = 6f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(17f, 34f, position.z));
             return position;
         }
 

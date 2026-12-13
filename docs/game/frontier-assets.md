@@ -39,3 +39,7 @@ GitHub 仓库公开。保留五包目录、原始 meta 和 GUID，避免影响�
 | 3D Character Sci-Fi Robots Bundle | 227142 | 1.3.0 | Same Gev Dudios | Same Gev Dudios/Sci-Fi Robots Bundle |
 
 全新克隆没有这些文件。使用 Unity 6000.0.66f2 打开 PROJECTLEGION，等待 manifest 依赖解析，再从有授权的账号导入前三项。保留供应商原始 meta，避免导入演示项目设置。未恢复时 FrontierOutpost.unity 会缺少环境与建筑网格，Alloy.mat 会缺少纹理，BeaconDrone.prefab 的 Mesh 引用会失效，BattlefieldUnits.unity 可能无法烘焙。商店不一定仍提供这些确切版本，路径相同也无法保证 GUID 和 FBX 子资源 fileID 一致。恢复后请逐项检查引用并运行场景测试。未做空白克隆恢复验证。
+
+## V0.2 Kestrel Basin
+
+沿用上述模型和贴图。高地使用原场景的 Power_plant、Landscape_rock_001 和 Flat_Rock_01，未引入新包。Command Surface 在 Play Mode 的 Awake 阶段构造游戏自有网格，替换编辑时的平面，渲染和 MeshCollider 共用该网格。Walkable 旧碰撞盒保持停用。材质来自 Game/Art/Materials 下的 Sand、Dust、Ochre 和 Basalt。坡道路标由原场景的 Lane stripe 改放至坡面。
