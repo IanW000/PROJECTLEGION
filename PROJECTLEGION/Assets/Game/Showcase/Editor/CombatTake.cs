@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ProjectLegion.Gameplay;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEditor;
+using UnityEditor.Media;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace ProjectLegion.Showcase.Editor
+{
+    [InitializeOnLoad]
+    public static class CombatTake
+    {
+        private const string Key = "Kestrel.FirstContact";
+        private static string Folder => SessionState.GetString(Key,"");
+        private static DroneEncounter _battle;
+        private static World _world;
+        private static Camera _camera;
+        private static RenderTexture _rt;
+        private static Texture2D _image;
+        private static MediaEncoder _movie;
+        private static int _seen, _frame, _green, _red, _lastDeath;
+        private static readonly Dictionary<Entity,double> Last = new();
+        private static readonly Dictionary<Entity,int> Health = new();
+        private static readonly HashSet<Entity> Dead = new();
+        private static readonly FlightPlan Approach = new("Contact", 4, default, new(2,0,6.6f),
+            new(2,0,4), new(2,0,9.8f), new(45,-38,29), new(34,-53,20));
+        private static readonly FlightPlan Exchange = new("Exchange", 22, default, default,
+            Approach.LookOut, new(2,0,9.6f), Approach.Out, new(48,-112,22));
+
+        static CombatTake()
+        {
+            EditorApplication.update += Tick;
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.ExitingPlayMode && Folder.Length>0)
+                {
+                    SessionState.EraseString(Key);
+                    _movie?.Dispose();
+                    _movie = null;
+                    if (_rt) { _rt.Release(); Object.Destroy(_rt); }
+                    if (_image) Object.Destroy(_image);
+                    Time.captureFramerate = 0;
+                }
+                if (state == PlayModeStateChange.EnteredEditMode && SessionState.GetBool(Key+"Exit",false))
+                {
+                    SessionState.EraseBool(Key+"Exit");
+                    EditorApplication.Exit(SessionState.GetInt(Key+"Code",1));
+                }
+            };
+        }
+
+        [MenuItem("PROJECTLEGION/Combat/Record first contact")]
+        public static void Record() => Start(true);
+        [MenuItem("PROJECTLEGION/Combat/Check encounter")]
+        public static void Check() => Start(false);
+
+        private static void Start(bool record)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage()!=null)
+                throw new InvalidOperationException("Return to Edit Mode first.");
+            for (int i=0;i<SceneManager.sceneCount;i++)
+                if (SceneManager.GetSceneAt(i).isDirty) throw new InvalidOperationException("Save changes first.");
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/FrontierOutpost_Combat.unity");
+            var path = Path.GetFullPath("../.utmp/Showcase/V10/"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            Directory.CreateDirectory(path);
+            SessionState.SetString(Key,path);
+            SessionState.SetBool(Key+"Exit",Application.isBatchMode);
+            SessionState.SetInt(Key+"Code",1);
+            SessionState.SetBool(Key+"Record",record);
+            _battle = null;
+            _seen = -1;
+            Debug.Log("Combat: "+path);
+            EditorApplication.EnterPlaymode();
+        }
+
+        private static void Require(bool valid, string reason)
+        {
+            if (!valid) throw new InvalidOperationException(reason);
+        }
+
+        private static void Log(string line) => File.AppendAllText(Path.Combine(Folder,"combat.txt"),line+"\n");
+
+        private static void Begin()
+        {
+            _frame = _green = _red = _lastDeath = 0;
+            Last.Clear(); Health.Clear(); Dead.Clear();
+            _camera = Camera.main;
+            Object.FindFirstObjectByType<RtsCameraController>().enabled = false;
+            Object.FindFirstObjectByType<RtsCameraInput>().enabled = false;
+            Approach.Pose(_camera,0);
+            _rt = new RenderTexture(1920,1080,24);
+            _image = new Texture2D(1920,1080,TextureFormat.RGBA32,false);
+            Time.captureFramerate = 30;
+            if (SessionState.GetBool(Key+"Record",false))
+                _movie = new MediaEncoder(Path.Combine(Folder,"FirstContact.mp4"),
+                    new VideoTrackAttributes { width=1920, height=1080, frameRate=new MediaRational(30),
+                        includeAlpha=false, bitRateMode=VideoBitrateMode.High });
+            var em = _world.EntityManager;
+            var units = _battle.Units;
+            Require(units.Length==20 && _battle.pulse.shader.isSupported,"Roster or shader");
+            var selection = _world.GetOrCreateSystemManaged<UnitSelectionSystem>();
+            selection.SelectBox(_camera,_camera.pixelRect,false);
+            for (int i=0;i<20;i++)
+            {
+                var e = units[i];
+                var c = em.GetComponentData<Combatant>(e);
+                Require(c.Hostile==(i>=12) && c.Health==_battle.health,"Faction/HP");
+                Require(c.Hostile ? !em.HasComponent<UnitSelected>(e) : em.IsComponentEnabled<UnitSelected>(e),"Selection "+i);
+                Health[e] = c.Health;
+            }
+            Log("12 selected / 8 hostile excluded");
+        }
+
+        private static void Move(Vector3 goal) => Object.FindFirstObjectByType<RtsMoveCommandInput>().Submit(
+            _world.GetExistingSystemManaged<UnitMoveCommandSystem>(),goal);
+
+        private static void Observe()
+        {
+            var em = _world.EntityManager;
+            double now = _world.Time.ElapsedTime;
+            foreach (var hit in em.GetBuffer<PulseEvent>(_battle.Stream,true))
+            {
+                if (hit.Destroyed)
+                {
+                    Require(Dead.Add(hit.Target) && Health[hit.Target]==0,"Duplicate/early death");
+                    Log($"frame={_frame} death={hit.Target.Index} hostile={!hit.Hostile}");
+                    _lastDeath = _frame;
+                    continue;
+                }
+                Require(!Dead.Contains(hit.Target) && !Dead.Contains(hit.Source),"Stale target");
+                Require(Array.IndexOf(_battle.Units,hit.Target)>=12 != hit.Hostile,"Friendly fire");
+                Require(math.distance(hit.From,hit.To)<=_battle.range+.0001f,"Range");
+                Require(!Last.TryGetValue(hit.Source,out double last) || now-last>=_battle.interval-.0001,"Cooldown");
+                Last[hit.Source]=now;
+                Health[hit.Target]=Math.Max(0,Health[hit.Target]-_battle.damage);
+                if (hit.Hostile) _red++; else _green++;
+            }
+            foreach (var e in _battle.Units)
+            {
+                if (Dead.Contains(e))
+                    Require(!em.HasComponent<UnitTag>(e) && !em.HasComponent<LocalTransform>(e) &&
+                        !em.HasComponent<Combatant>(e),"Dead blocker");
+                else Require(em.GetComponentData<Combatant>(e).Health==Health[e],"Damage ledger");
+            }
+        }
+
+        private static void Tick()
+        {
+            if (!EditorApplication.isPlaying || Folder.Length==0 || Time.frameCount==_seen) return;
+            try
+            {
+                if (!_battle)
+                {
+                    Require(Time.time<30,"Initialization timeout");
+                    if (Time.time<2) return;
+                    _world=World.DefaultGameObjectInjectionWorld;
+                    var b=Object.FindFirstObjectByType<DroneEncounter>();
+                    if (!b || b.Units==null || !_world.GetExistingSystemManaged<UnitNavigationSystem>().GridReady) return;
+                    _battle=b;
+                    Begin();
+                }
+                if (_frame>0) Require(_seen+1==Time.frameCount,"Frame discontinuity");
+                _seen=Time.frameCount;
+                if (_frame<Approach.Frames) Approach.Pose(_camera,(float)_frame/Approach.Frames);
+                else Exchange.Pose(_camera,(float)(_frame-Approach.Frames)/Exchange.Frames);
+                if (_frame==18) Move(Approach.Goal);
+                if (_frame==65)
+                {
+                    Require(_battle.Units.Take(12).All(e=>_world.EntityManager.GetComponentData<LocalTransform>(e).Position.z>0),"Approach");
+                    Log("12/12 advanced");
+                }
+                Observe();
+                if (_movie!=null || _frame%90==0 || (_lastDeath>0 && _frame==_lastDeath+5)) Capture();
+                if (++_frame<780) return;
+                if (_frame==780)
+                {
+                    Log($"green={_green} red={_red} deaths={Dead.Count} last={_lastDeath} participants={Last.Count}");
+                    Require(_red>0 && _green>0 && Dead.Count>0,"Incomplete exchange");
+                    Move(new Vector3(2,0,0));
+                }
+                if (_frame<840) return;
+                var em=_world.EntityManager;
+                var survivors=_battle.Units.Take(12).Where(e=>!Dead.Contains(e)).ToArray();
+                int returned=survivors.Count(e=>em.GetComponentData<LocalTransform>(e).Position.z<4);
+                Log($"returned={returned}/{survivors.Length} enemies={20-Dead.Count-survivors.Length}");
+                Require(returned>0,"Survivor command");
+                Log("PASS");
+                SessionState.SetInt(Key+"Code",0);
+                EditorApplication.ExitPlaymode();
+            }
+            catch (Exception ex)
+            {
+                Log(ex.ToString());
+                Debug.LogException(ex);
+                _seen = Time.frameCount;
+                EditorApplication.ExitPlaymode();
+            }
+        }
+
+        private static void Capture()
+        {
+            if (_frame>=780) return;
+            var old=RenderTexture.active;
+            try
+            {
+                _camera.targetTexture=_rt;
+                _camera.Render();
+                RenderTexture.active=_rt;
+                _image.ReadPixels(new Rect(0,0,1920,1080),0,0,false);
+                _image.Apply(false);
+                if (_movie!=null) Require(_movie.AddFrame(_image),"Encoder");
+                if (_frame%90==0 || (_lastDeath>0 && _frame==_lastDeath+5))
+                    File.WriteAllBytes(Path.Combine(Folder,$"capture{_frame:D3}.jpg"),_image.EncodeToJPG(94));
+            }
+            finally { _camera.targetTexture=null; RenderTexture.active=old; }
+        }
+    }
+}

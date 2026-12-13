@@ -25,6 +25,7 @@ namespace ProjectLegion.Showcase
         private RtsSelectionController _selection;
         private BeaconPass _pass;
         private Camera _camera;
+        private DroneEncounter _encounter;
 
         private void OnEnable()
         {
@@ -50,6 +51,13 @@ namespace ProjectLegion.Showcase
             if (query.CalculateEntityCount() != 12) return;
             using var units = query.ToEntityArray(Allocator.Temp);
             var roster = units.ToArray().OrderBy(e => em.GetComponentData<UnitId>(e).Value).ToList();
+            if (TryGetComponent(out _encounter))
+            {
+                Roster = roster.ToArray();
+                _encounter.Deploy(_world, Roster);
+                _selection.ExternalIndicators = true;
+                return;
+            }
             // Instantiate the linked group, including both baked render slots.
             for (int i = 0; i < 12; i++)
             {
@@ -94,7 +102,7 @@ namespace ProjectLegion.Showcase
                 _count = _selected = 0;
                 foreach (var unit in _stage.Roster)
                 {
-                    if (!em.Exists(unit)) continue;
+                    if (!em.HasComponent<LocalToWorld>(unit)) continue;
                     var transform = em.GetComponentData<LocalToWorld>(unit);
                     _drones[_count++] = transform.Value;
                     if (!em.IsComponentEnabled<UnitSelected>(unit)) continue;
@@ -102,6 +110,7 @@ namespace ProjectLegion.Showcase
                     _rings[_selected++] = Matrix4x4.TRS(p + Vector3.up * .055f,
                         BasinSurface.Tilt(p), Vector3.one * .68f);
                 }
+                if (_stage._encounter) _stage._encounter.Gather(_stage._camera);
                 _visible.Clear();
                 GeometryUtility.CalculateFrustumPlanes(_stage._camera, _planes);
                 foreach (var filter in _stage.scenery)
@@ -130,6 +139,12 @@ namespace ProjectLegion.Showcase
             }
 
             private void Draw(RasterCommandBuffer cmd)
+            {
+                if (_count > 0) DrawFriends(cmd);
+                _stage._encounter?.Draw(cmd);
+            }
+
+            private void DrawFriends(RasterCommandBuffer cmd)
             {
                 Mask(cmd, 0);
                 var mesh = _stage.drone;
