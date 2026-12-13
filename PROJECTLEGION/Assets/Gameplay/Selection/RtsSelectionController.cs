@@ -27,6 +27,8 @@ namespace ProjectLegion.Gameplay
         private World _world;
         private UnitSelectionSystem _selection;
         private Mesh _indicatorMesh;
+        internal Mesh IndicatorMesh => _indicatorMesh;
+        internal bool ExternalIndicators { get; set; }
         private InputActionMap _actions;
         private Vector2 _pressPosition;
         private Vector2 _pointerPosition;
@@ -120,7 +122,7 @@ namespace ProjectLegion.Gameplay
             }
 
             ReadInput();
-            DrawIndicators();
+            if (!ExternalIndicators) DrawIndicators();
         }
 
         private void ReadInput()
