@@ -117,6 +117,37 @@ namespace ProjectLegion.Showcase.Editor
                 Health[e] = c.Health;
             }
             Log("12 selected / 8 hostile excluded");
+            if (_movie == null) CheckSight(em, units[0]);
+        }
+
+        private static void CheckSight(EntityManager em, Entity unit)
+        {
+            var combat = _world.GetExistingSystemManaged<DroneCombatSystem>();
+            var pose = em.GetComponentData<LocalTransform>(unit);
+            var state = em.GetComponentData<Combatant>(unit);
+            pose.Rotation = quaternion.RotateY(math.PI * .5f);
+            bool Open(float3 a, float3 b)
+            {
+                pose.Position = a - math.rotate(pose.Rotation, state.CoreLocal * pose.Scale);
+                bool clear = combat.SightLine(pose, state, b, out var muzzle, out var impact);
+                Require(math.distance(muzzle, pose.Position + math.rotate(pose.Rotation,
+                    state.MuzzleLocal * pose.Scale)) < .001f && math.distance(impact,b)<.001f, "Hardpoint");
+                return clear;
+            }
+
+            Require(Open(new float3(2,.7f,3),new float3(2,.7f,10)), "C1 road");
+            foreach (string name in new[] { "Barracks", "Landscape_rock_001" })
+            {
+                var box = combat.Cover.First(c=>c.name==name);
+                float3 center = box.bounds.center;
+                float3 span = box.transform.right * (box.size.x * math.abs(box.transform.lossyScale.x)*.5f+.45f);
+                Require(2*math.length(span)<state.Range && !Open(center-span,center+span),name);
+                Log($"Blocked {name} span={2*math.length(span):F2}");
+            }
+            Require(!combat.Cover.Any(c=>c.name is "Scree" or "pipe" or "box_001"),"Decoration");
+            Require(Open(new float3(3,1.7f,24),new float3(3,5.7f,32)), "C4 ramp");
+            Require(!Open(new float3(-14,.7f,21),new float3(-14,6.7f,28)), "C4 cliff");
+            Log($"Sight checks passed. Cover={combat.Cover.Length} scale={pose.Scale} local muzzle={state.MuzzleLocal} core={state.CoreLocal}");
         }
 
         private static void Move(Vector3 goal) => Object.FindFirstObjectByType<RtsMoveCommandInput>().Submit(
@@ -137,7 +168,7 @@ namespace ProjectLegion.Showcase.Editor
                 }
                 Require(!Dead.Contains(hit.Target) && !Dead.Contains(hit.Source),"Stale target");
                 Require(Array.IndexOf(_battle.Units,hit.Target)>=12 != hit.Hostile,"Friendly fire");
-                Require(math.distance(hit.From,hit.To)<=_battle.range+.0001f,"Range");
+                Require(hit.CenterDistance<=_battle.range+.0001f,"Range");
                 Require(!Last.TryGetValue(hit.Source,out double last) || now-last>=_battle.interval-.0001,"Cooldown");
                 Last[hit.Source]=now;
                 Health[hit.Target]=Math.Max(0,Health[hit.Target]-_battle.damage);
@@ -178,7 +209,7 @@ namespace ProjectLegion.Showcase.Editor
                     Log("12/12 advanced");
                 }
                 Observe();
-                if (_movie!=null || _frame%90==0 || (_lastDeath>0 && _frame==_lastDeath+5)) Capture();
+                if (_movie!=null) Capture();
                 if (++_frame<780) return;
                 if (_frame==780)
                 {

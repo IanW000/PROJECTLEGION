@@ -12,6 +12,7 @@ namespace ProjectLegion.Gameplay
         public bool Hostile;
         public int Health, Maximum, Damage;
         public float Range, Interval, SearchInterval;
+        public float3 MuzzleLocal, CoreLocal;
         public double NextShot, NextSearch, ShowUntil;
         public Entity Target;
     }
@@ -20,6 +21,7 @@ namespace ProjectLegion.Gameplay
     {
         public Entity Source, Target;
         public float3 From, To;
+        public float CenterDistance;
         public bool Hostile, Destroyed;
         public int Damage;
     }
@@ -52,6 +54,39 @@ namespace ProjectLegion.Gameplay
     internal partial class DroneCombatSystem : SystemBase
     {
         private EntityQuery _units;
+        internal BoxCollider[] Cover = System.Array.Empty<BoxCollider>();
+
+        // Combat uses the basin's physical surface, not inflated navigation footprints.
+        internal bool Clear(float3 from, float3 to)
+        {
+            float length = math.distance(from, to);
+            if (length < .0001f) return true;
+            var ray = new Ray(from, (to - from) / length);
+            var basin = BasinSurface.Active;
+            if (basin && basin.Ground && basin.Ground.Raycast(ray, out _, length)) return false;
+            foreach (var box in Cover)
+            {
+                if (!box || !box.enabled || !box.gameObject.activeInHierarchy) continue;
+                // Physics rays alone miss a source already inside a collider.
+                if (box.bounds.Contains(from) && box.ClosestPoint(from) == (Vector3)from) return false;
+                if (box.Raycast(ray, out _, length)) return false;
+            }
+            return true;
+        }
+
+        internal bool Visible(LocalTransform pose, Combatant state, Entity target, out float3 from, out float3 to)
+        {
+            var other = EntityManager.GetComponentData<LocalTransform>(target);
+            return SightLine(pose, state, other.TransformPoint(EntityManager.GetComponentData<Combatant>(target).CoreLocal),
+                out from, out to);
+        }
+
+        internal bool SightLine(LocalTransform pose, Combatant state, float3 core, out float3 from, out float3 to)
+        {
+            from = pose.TransformPoint(state.MuzzleLocal);
+            to = core;
+            return Clear(pose.TransformPoint(state.CoreLocal), from) && Clear(from, to);
+        }
         protected override void OnCreate()
         {
             RequireForUpdate<PulseEvent>();
@@ -70,7 +105,8 @@ namespace ProjectLegion.Gameplay
             foreach (var unit in units)
             {
                 var state = em.GetComponentData<Combatant>(unit);
-                var origin = em.GetComponentData<LocalTransform>(unit).Position;
+                var pose = em.GetComponentData<LocalTransform>(unit);
+                var origin = pose.Position;
                 if (state.Target != Entity.Null && !Valid(state.Target, state, origin))
                     state.Target = Entity.Null;
                 if (state.Target == Entity.Null && now >= state.NextSearch)
@@ -88,6 +124,7 @@ namespace ProjectLegion.Gameplay
                         float d = math.distancesq(origin, em.GetComponentData<LocalTransform>(e).Position);
                         ulong candidate = em.GetComponentData<UnitId>(e).Value;
                         if (d > best || (d == best && candidate >= id)) continue;
+                        if (!Visible(pose, state, e, out _, out _)) continue;
                         best = d;
                         id = candidate;
                         state.Target = e;
@@ -98,10 +135,19 @@ namespace ProjectLegion.Gameplay
                     state.NextShot = now + (em.GetComponentData<UnitId>(unit).Value * 7 % 19) * state.Interval / 24;
                 if (state.Target != Entity.Null && now >= state.NextShot)
                 {
-                    events.Add(new PulseEvent { Source = unit, Target = state.Target, From = origin,
-                        To = em.GetComponentData<LocalTransform>(state.Target).Position,
-                        Hostile = state.Hostile, Damage = state.Damage });
-                    state.NextShot = now + state.Interval;
+                    // Validate again on the actual damage tick, including a retained target.
+                    if (Visible(pose, state, state.Target, out var from, out var to))
+                    {
+                        events.Add(new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
+                            CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
+                            Hostile = state.Hostile, Damage = state.Damage });
+                        state.NextShot = now + state.Interval;
+                    }
+                    else
+                    {
+                        state.Target = Entity.Null;
+                        state.NextSearch = now;
+                    }
                 }
                 em.SetComponentData(unit, state);
             }

@@ -5,7 +5,7 @@ Shader "ProjectLegion/CombatPulse"
         Tags { "RenderPipeline"="UniversalPipeline" }
         Pass
         {
-            ZWrite Off ZTest Always Cull Off Blend SrcAlpha OneMinusSrcAlpha
+            ZWrite Off ZTest LEqual Cull Off Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
