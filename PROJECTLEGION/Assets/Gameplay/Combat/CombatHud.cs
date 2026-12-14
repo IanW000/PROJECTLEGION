@@ -259,15 +259,15 @@ namespace ProjectLegion.Gameplay
                     _frames[i].color=i<count && _members[i]==primary ? Gold : Ink;
                     _slots[i].color=i<count ? tint : Ink;
                     var unit = i<count ? em.GetComponentData<Combatant>(_members[i]) : default;
-                    _slots[i].rectTransform.sizeDelta=unit.Air ? new Vector2(8,21) : unit.Tank ? new Vector2(21,11) : new Vector2(13,13);
-                    _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,unit.Air ? -28 : unit.Melee || unit.Tank ? 0 : 45);
+                    _slots[i].rectTransform.sizeDelta=unit.Titan ? new Vector2(21,20) : unit.Air ? new Vector2(8,21) : unit.Tank ? new Vector2(21,11) : new Vector2(13,13);
+                    _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,unit.Air ? -28 : unit.Titan || unit.Melee || unit.Tank ? 0 : 45);
                 }
                 foreach (var mark in _portrait) mark.color=tint;
                 _heading.text=!active ? "02    /    INSPECTOR" :
                     $"02    /    {(c.Hostile ? "HOSTILE" : "FRIENDLY")}    •    {em.GetComponentData<UnitId>(primary).Value:00}";
                 _heading.color=_status.color=_bar.color=_accent.color=tint;
-                _name.text=active ? (c.Air ? "AERIAL GUNSHIP" : c.Tank ? "MISSILE TANK" : c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
-                _stats.text=active ? $"DAMAGE   {c.Damage}      /      RANGE   {c.Range:0.#} m      /      INTERVAL   {c.Interval:0.##} s" :
+                _name.text=active ? (c.Titan ? "TITAN HEAVY WALKER" : c.Air ? "AERIAL GUNSHIP" : c.Tank ? "MISSILE TANK" : c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
+                _stats.text=active ? $"DAMAGE   {c.Damage}      /      RANGE   {c.Range:0.#} m      /      {(c.Titan ? "COOLDOWN" : "INTERVAL")}   {c.Interval:0.##} s" :
                     "Select a unit to inspect its systems";
                 _action.text=hostile ? "LMB    /    Inspect another unit" : count>0 ? "RMB    /    Ground     Move" : "LMB    /    Inspect unit";
                 _alternate.color=hostile ? Red : Green;
@@ -279,7 +279,10 @@ namespace ProjectLegion.Gameplay
                 _hp.text=active ? $"{c.Health} / {c.Maximum} HP" : "";
                 _bar.rectTransform.sizeDelta=new Vector2(active ? 556f*c.Health/c.Maximum : 0,9);
             }
+            var walker=c.Titan ? em.GetComponentData<TitanWalker>(primary) : default;
             string status=!active ? "" : c.Hostile ? "INSPECT ONLY" :
+                walker.Charging!=Entity.Null ? "CHARGING" : walker.Moving ? "MARCHING" :
+                walker.Blocked ? "PATH BLOCKED" :
                 c.Air && em.GetComponentData<GunshipFlight>(primary).Blocked ? "AIR BLOCKED" :
                 c.Focus != Entity.Null && c.FocusBlocked ? (c.Target != Entity.Null ? "FALLBACK" : "FOCUS BLOCKED") :
                 c.Focus != Entity.Null ? (c.Target==c.Focus ? (c.Automatic ? "ENGAGING" : "FOCUS FIRE") : "APPROACHING") :

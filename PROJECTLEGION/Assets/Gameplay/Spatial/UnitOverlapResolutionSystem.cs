@@ -122,8 +122,10 @@ namespace ProjectLegion.Gameplay
                 MaxDistance = _settings.MaxCorrectionSpeed * deltaTime
             }.ScheduleParallel(_correctable, build);
 
+            SystemAPI.TryGetSingleton<TitanWalker>(out var heavy);
             Dependency = new ApplyCorrectionJob
             {
+                Heavy = heavy,
                 Grid = new SpatialGrid(_entries.AsReadOnly(), cellSize),
                 Diameter = 2f * radius,
                 Transforms = GetComponentTypeHandle<LocalTransform>(),
@@ -224,6 +226,7 @@ namespace ProjectLegion.Gameplay
         {
             private static readonly ProfilerMarker Marker = new ProfilerMarker("RTS.Overlap.Apply");
             internal SpatialGrid Grid;
+            internal TitanWalker Heavy;
             internal float Diameter;
             internal ComponentTypeHandle<LocalTransform> Transforms;
             [ReadOnly] internal ComponentTypeHandle<UnitOverlapCorrection> Corrections;
@@ -257,6 +260,7 @@ namespace ProjectLegion.Gameplay
                             continue;
                         next = from + navigation.MovementConstraint.LimitStep(Grid, entity, from, offset, Diameter);
                     }
+                    if (Heavy.Reject(from,next,Diameter)) continue;
                     transform.Position.xz = next;
                     transforms[index] = transform;
                 }

@@ -207,6 +207,11 @@ namespace ProjectLegion.Gameplay
                         combat.OrderAircraft(e,_focus,_click.xz,aircraft==1 ? 0 : e==left ? -1.65f : 1.65f);
                         continue;
                     }
+                    if (EntityManager.HasComponent<TitanWalker>(e))
+                    {
+                        combat.OrderTitan(e,_focus,_click.xz,_ordered.Count>1);
+                        continue;
+                    }
                     if (!combat.SetOrder(e, _focus)) continue;
                     _units.Add(new FormationSlotAssignment.Unit
                     {

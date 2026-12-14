@@ -65,7 +65,7 @@ namespace ProjectLegion.Gameplay
         public Entity Target, Focus;
         public double ApproachUntil, ProgressAt;
         public float2 ProgressPoint;
-        public bool FocusBlocked, Melee, Automatic, Tank, Air;
+        public bool FocusBlocked, Melee, Automatic, Tank, Air, Titan;
         public byte BurstIndex;
         public byte Attempts;
         public double RetryAt;
@@ -89,7 +89,7 @@ namespace ProjectLegion.Gameplay
         public Entity Source, Target;
         public float3 From, To;
         public float CenterDistance;
-        public bool Hostile, Destroyed, Melee, Air;
+        public bool Hostile, Destroyed, Melee, Air, Titan;
         public int Damage;
     }
 
@@ -196,6 +196,14 @@ namespace ProjectLegion.Gameplay
         }
         private void Halt(Entity unit)
         {
+            if (EntityManager.HasComponent<TitanWalker>(unit))
+            {
+                var body=EntityManager.GetComponentData<TitanWalker>(unit);
+                body.Moving=false;
+                body.Speed=0;
+                body.Charging=Entity.Null;
+                EntityManager.SetComponentData(unit,body);
+            }
             // Navigation releases pending requests and route ownership on a disabled target.
             if (EntityManager.HasComponent<GunshipFlight>(unit))
             {
@@ -391,6 +399,7 @@ namespace ProjectLegion.Gameplay
             using var units = _units.ToEntityArray(Allocator.Temp);
             var stream = SystemAPI.GetSingletonEntity<DroneRanks>();
             using var wing = _aircraft.IsEmptyIgnoreFilter ? default(NativeArray<Entity>) : _aircraft.ToEntityArray(Allocator.Temp);
+            var heavy = em.HasComponent<TitanStats>(stream) ? em.GetComponentData<TitanStats>(stream) : default;
             var air = em.HasComponent<AirStats>(stream) ? em.GetComponentData<AirStats>(stream) : default;
             if (wing.Length>0) FlyWing(wing,air,now,SystemAPI.Time.DeltaTime);
             DynamicBuffer<MissileFlight> flights = default;
@@ -405,6 +414,7 @@ namespace ProjectLegion.Gameplay
             foreach (var unit in units)
             {
                 var state = em.GetComponentData<Combatant>(unit);
+                if (state.Titan) Walk(unit,heavy,units,SystemAPI.Time.DeltaTime);
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 var origin = pose.Position;
                 if (state.Target != Entity.Null && !Valid(state.Target, state, origin))
@@ -436,6 +446,11 @@ namespace ProjectLegion.Gameplay
                             {
                                 if (em.IsComponentEnabled<UnitMoveTarget>(unit) && now >= state.ApproachUntil)
                                     Halt(unit);
+                            }
+                            else if (state.Titan)
+                            {
+                                if (!em.GetComponentData<TitanWalker>(unit).Moving)
+                                    BlockApproach(unit,ref state);
                             }
                             else if (state.Air)
                             {
@@ -509,7 +524,8 @@ namespace ProjectLegion.Gameplay
                 // Stable first-contact delay breaks up synchronized fire across a row.
                 if (state.Target != Entity.Null && state.NextShot == 0)
                     state.NextShot = now + (em.GetComponentData<UnitId>(unit).Value * 7 % 19) * state.Interval / 24;
-                if (state.Target != Entity.Null && now >= state.NextShot)
+                bool readyToFire = !state.Titan || CannonReady(unit,ref pose,ref state,heavy,now,SystemAPI.Time.DeltaTime);
+                if (readyToFire && state.Target != Entity.Null && now >= state.NextShot)
                 {
                     // Validate again on the actual damage tick, including a retained target.
                     if (Visible(pose, state, state.Target, out var from, out var to))
@@ -517,7 +533,7 @@ namespace ProjectLegion.Gameplay
                         var shot = new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
                             CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
                             ShooterId = em.GetComponentData<UnitId>(unit).Value, Rank = state.Rank,
-                            Hostile = state.Hostile, Melee = state.Melee, Air = state.Air, Damage = state.Damage };
+                            Hostile = state.Hostile, Melee = state.Melee, Air = state.Air, Titan = state.Titan, Damage = state.Damage };
                         if (state.Tank) Launch(ref shot,tank,flights);
                         events.Add(shot);
                         // Each round is a real hit. The interval runs from the first round.
@@ -569,7 +585,7 @@ namespace ProjectLegion.Gameplay
                 // event, but never apply a promotion to a destroyed or recycled entity.
                 if (!em.HasComponent<Combatant>(killer)) continue;
                 var state = em.GetComponentData<Combatant>(killer);
-                var table = state.Air ? air.Ranks : state.Tank ? tank.Ranks : state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
+                var table = state.Titan ? heavy.Ranks : state.Air ? air.Ranks : state.Tank ? tank.Ranks : state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
                 table.Apply(ref state, state.Kills + 1, now);
                 em.SetComponentData(killer, state);
             }
@@ -583,6 +599,12 @@ namespace ProjectLegion.Gameplay
                 else if (state.Target != Entity.Null && !em.HasComponent<Combatant>(state.Target))
                     state.Target = Entity.Null;
                 else continue;
+                if (state.Titan && state.Target==Entity.Null)
+                {
+                    var walker=em.GetComponentData<TitanWalker>(unit);
+                    walker.Charging=Entity.Null;
+                    em.SetComponentData(unit,walker);
+                }
                 em.SetComponentData(unit, state);
             }
         }

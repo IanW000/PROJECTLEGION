@@ -141,8 +141,10 @@ namespace ProjectLegion.Gameplay
 
             bool useOccupancy = navigationEnabled && hasGrid;
             var applyInput = useOccupancy ? JobHandle.CombineDependencies(Dependency, snapshot.Build) : Dependency;
+            SystemAPI.TryGetSingleton<TitanWalker>(out var heavy);
             var apply = new MoveUnitsJob
             {
+                Heavy = heavy,
                 Grid = useOccupancy ? snapshot.Grid : new SpatialGrid(_emptyGrid.AsReadOnly(), 1f),
                 HasGrid = useOccupancy,
                 Diameter = 2f * _avoidance.CollisionRadius,
@@ -326,6 +328,7 @@ namespace ProjectLegion.Gameplay
 
             public SpatialGrid Grid;
             public bool HasGrid;
+            public TitanWalker Heavy;
             public float Diameter;
             public ComponentTypeHandle<UnitMoveTarget> Targets;
             public ComponentTypeHandle<LocalTransform> Transforms;
@@ -418,6 +421,7 @@ namespace ProjectLegion.Gameplay
                         if (math.any(appliedRecovery != float2.zero))
                         {
                             Turn(ref transform, appliedRecovery);
+                            if (Heavy.Reject(transform.Position.xz,transform.Position.xz+appliedRecovery,Diameter)) continue;
                             transform.Position.xz += appliedRecovery;
                             transforms[index] = transform;
                         }
@@ -527,6 +531,8 @@ namespace ProjectLegion.Gameplay
                         if (candidate.Outcome is FinalApproachOutcome.Held or FinalApproachOutcome.Invalid)
                             continue;
 
+                        if (Heavy.Reject(transform.Position.xz,candidate.FirstEndpoint,Diameter) ||
+                            (candidate.HasSecondWrite && Heavy.Reject(candidate.FirstEndpoint,candidate.LastEndpoint,Diameter))) continue;
                         if (math.any(candidate.TurnDirection != float2.zero))
                             Turn(ref transform, candidate.TurnDirection);
                         transform.Position.xz = candidate.FirstEndpoint;
@@ -563,6 +569,7 @@ namespace ProjectLegion.Gameplay
                         if (math.any(displacement != float2.zero))
                         {
                             Turn(ref transform, displacement);
+                            if (Heavy.Reject(transform.Position.xz,transform.Position.xz+displacement,Diameter)) continue;
                             transform.Position.xz += displacement;
                             transforms[index] = transform;
                         }
@@ -583,6 +590,7 @@ namespace ProjectLegion.Gameplay
                             step, navigation.Constraint, finalStep, out _, out _);
                         float2 displacement = next - transform.Position.xz;
                         if (math.any(displacement != float2.zero)) Turn(ref transform, displacement);
+                        if (Heavy.Reject(transform.Position.xz,next,Diameter)) continue;
                         transform.Position.xz = next;
                         transforms[index] = transform;
                         if (!finalStep || !next.Equals(destination)) continue;
@@ -592,11 +600,13 @@ namespace ProjectLegion.Gameplay
 
                     if (distance <= step)
                     {
+                        if (Heavy.Reject(transform.Position.xz,destination,Diameter)) continue;
                         transform.Position.xz = destination;
                         CompleteMove(chunk, index, hasAvoidance, avoidance, hasArrival, arrival);
                     }
                     else if (step > 0f)
                     {
+                        if (Heavy.Reject(transform.Position.xz,transform.Position.xz+offset*(step/distance),Diameter)) continue;
                         transform.Position.xz += offset * (step / distance);
                     }
                     else

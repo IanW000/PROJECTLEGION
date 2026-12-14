@@ -27,6 +27,7 @@ namespace ProjectLegion.Showcase.Editor
             var em = world.EntityManager;
             var ranks = em.GetComponentData<DroneRanks>(battle.Stream);
             var unit = em.GetComponentData<Combatant>(hud.Primary);
+            if (unit.Titan) ranks = em.GetComponentData<TitanStats>(battle.Stream).Ranks;
             if (unit.Air) ranks = em.GetComponentData<AirStats>(battle.Stream).Ranks;
             if (unit.Tank) ranks = em.GetComponentData<TankStats>(battle.Stream).Ranks;
             if (unit.Melee) ranks = em.GetComponentData<AssaultRanks>(battle.Stream).Table;

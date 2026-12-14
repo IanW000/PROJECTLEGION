@@ -75,6 +75,9 @@ namespace ProjectLegion.Gameplay
                 if (EntityManager.HasComponent<Combatant>(entity) && EntityManager.GetComponentData<Combatant>(entity).Tank)
                     bounds = new Bounds((Vector3)EntityManager.GetComponentData<LocalTransform>(entity).Position +
                         Vector3.up*.32f, new Vector3(.92f,.64f,.92f));
+                if (EntityManager.HasComponent<TitanWalker>(entity))
+                    bounds = new Bounds((Vector3)EntityManager.GetComponentData<LocalTransform>(entity).Position +
+                        Vector3.up*1.38f,new Vector3(2.18f,2.76f,1.9f));
                 if (EntityManager.HasComponent<GunshipFlight>(entity))
                     bounds = new Bounds(EntityManager.GetComponentData<LocalTransform>(entity).Position,new Vector3(1.72f,1,2.2f));
                 if (!bounds.IntersectRay(ray, out float distance) || distance > nearestDistance ||

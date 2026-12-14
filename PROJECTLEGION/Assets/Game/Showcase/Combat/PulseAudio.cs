@@ -5,8 +5,8 @@ namespace ProjectLegion.Showcase
     // One voice per cue. Dense volleys share the leading transient.
     internal sealed class PulseAudio
     {
-        private readonly AudioSource[] _voices = new AudioSource[4];
-        private readonly double[] _next = new double[4];
+        private readonly AudioSource[] _voices = new AudioSource[6];
+        private readonly double[] _next = new double[6];
 
         private readonly AudioSource _promotion;
         private readonly AudioClip[] _chimes = new AudioClip[3];
@@ -36,6 +36,15 @@ namespace ProjectLegion.Showcase
             _next[cue] = now + (cue == 3 ? .28 : .12);
             voice.volume = gain;
             voice.Play();
+        }
+
+        private bool _charging;
+        internal void Charge(bool active,float volume)
+        {
+            if (_charging==active) return;
+            _charging=active;
+            if(active) Trigger(4,Time.unscaledTimeAsDouble,volume);
+            else _voices[4].Stop();
         }
 
         internal void Promote(int rank, double now, float volume)
@@ -78,14 +87,21 @@ namespace ProjectLegion.Showcase
         private static AudioClip Synthesize(int cue)
         {
             const int rate = 24000;
-            bool burst = cue == 3, hit = cue == 2;
-            var samples = new float[burst ? 9600 : hit ? 1104 : 2352];
+            bool burst = cue == 3 || cue==5, hit = cue == 2;
+            var samples = new float[cue==4 ? rate : burst ? 9600 : hit ? 1104 : 2352];
             var noise = new System.Random(711 + cue);
             float phase = 0, filtered = 0;
             float pitch = burst ? 175 : hit ? 510 : cue == 0 ? 1160 : 790;
             for (int i = 0; i < samples.Length; i++)
             {
                 float t = (float)i / samples.Length;
+                if(cue==4)
+                {
+                    phase+=2*Mathf.PI*(125+510*t*t)/rate;
+                    samples[i]=.28f*Mathf.Sin(phase)*Mathf.Sin(t*Mathf.PI);
+                    continue;
+                }
+                if(cue==5) pitch=105;
                 phase += 2 * Mathf.PI * pitch * Mathf.Exp(-1.65f*t) / rate;
                 filtered = Mathf.Lerp(filtered, (float)noise.NextDouble()*2-1, burst ? .17f : .65f);
                 float envelope = Mathf.Min(1, i/48f) * (1-t)*(1-t);
