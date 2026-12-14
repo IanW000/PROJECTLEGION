@@ -167,9 +167,18 @@ namespace ProjectLegion.Gameplay
             Strip(_panel,544,52,556,9,Plate);
             _bar=Strip(_panel,544,52,556,9,Green);
             _stats=Label(544,13,580,18,"",Steel);
-            Label(1170,106,400,16,"03    /    FIELD CONTROLS",Steel);
-            _action=Label(1170,61,420,21,"",Color.white);
-            _alternate=Label(1170,20,420,21,"",Green);
+            Label(1157,109,234,15,"03    /    FIELD CONTROLS",Steel);
+            _action=Label(1157,77,239,16,"",Color.white);
+            _alternate=Label(1157,50,239,16,"",Green);
+            Strip(_panel,1157,42,222,1,Plate);
+            Label(1157,12,242,14,"MAP    LMB Pan    /    RMB Move",Steel);
+
+            Strip(_panel,1399,5,182,139,Steel);
+            var field=Place(_panel,"Tactical map",1401,7,178,135);
+            var backdrop=field.gameObject.AddComponent<RawImage>();
+            backdrop.raycastTarget=false;
+            field.gameObject.AddComponent<RectMask2D>();
+            Place(field,"Live contacts",0,0,178,135).gameObject.AddComponent<TacticalMap>().Bind(world,units);
         }
 
         private void OnDestroy()
@@ -269,9 +278,9 @@ namespace ProjectLegion.Gameplay
                 _name.text=active ? (c.Titan ? "TITAN HEAVY WALKER" : c.Air ? "AERIAL GUNSHIP" : c.Tank ? "MISSILE TANK" : c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
                 _stats.text=active ? $"DAMAGE   {c.Damage}      /      RANGE   {c.Range:0.#} m      /      {(c.Titan ? "COOLDOWN" : "INTERVAL")}   {c.Interval:0.##} s" :
                     "Select a unit to inspect its systems";
-                _action.text=hostile ? "LMB    /    Inspect another unit" : count>0 ? "RMB    /    Ground     Move" : "LMB    /    Inspect unit";
+                _action.text=hostile ? "LMB    /    Inspect unit" : count>0 ? "RMB    /    Ground     Move" : "LMB    /    Inspect unit";
                 _alternate.color=hostile ? Red : Green;
-                _alternate.text=hostile ? "HOSTILE    /    INSPECT ONLY" : count>0 ? "RMB    /    Hostile     Focus fire" : "DRAG    /    Select squad";
+                _alternate.text=hostile ? "HOSTILE    /    INSPECT ONLY" : count>0 ? "RMB    /    Hostile     Focus fire" : "DRAG   /   Select squad";
             }
             if (_lastHealth != c.Health)
             {

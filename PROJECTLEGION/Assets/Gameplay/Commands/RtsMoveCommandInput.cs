@@ -22,7 +22,7 @@ namespace ProjectLegion.Gameplay
         private Camera _camera;
         private InputAction _move;
         private Vector2 _pointer;
-        private bool _pending;
+        private bool _pending, _fromMap;
         private bool _avoidanceSettingsDirty = true;
         private World _configuredWorld;
         private bool _gridBuildAttempted;
@@ -97,7 +97,9 @@ namespace ProjectLegion.Gameplay
                 context.control?.device is Mouse mouse)
             {
                 _pointer = mouse.position.ReadValue();
-                _pending = _camera.pixelRect.Contains(_pointer) && !PrototypeInputGate.PointerBlocked(_pointer);
+                var map=PrototypeInputGate.Map;
+                _fromMap=map && !map.Dragging && map.ContainsPoint(_pointer);
+                _pending = _fromMap || (_camera.pixelRect.Contains(_pointer) && !PrototypeInputGate.PointerBlocked(_pointer));
             }
         }
 
@@ -126,9 +128,17 @@ namespace ProjectLegion.Gameplay
                 return;
 
             _pending = false;
-            if (!Application.isFocused || PrototypeInputGate.PointerBlocked(_pointer) || world is not { IsCreated: true } ||
+            if (!Application.isFocused || PrototypeInputGate.ResetPending ||
+                (!_fromMap && PrototypeInputGate.PointerBlocked(_pointer)) || world is not { IsCreated: true } ||
                 (_navigationEnabled && world.GetExistingSystemManaged<UnitNavigationSystem>() is not { GridReady: true }))
                 return;
+
+            if (_fromMap)
+            {
+                var map=PrototypeInputGate.Map;
+                if (map && !map.Dragging && map.ContainsPoint(_pointer)) MoveFromMap(world,map.WorldXZ(_pointer));
+                return;
+            }
 
             Ray ray = _camera.ScreenPointToRay(_pointer);
             float maxDistance = (_camera.farClipPlane - _camera.nearClipPlane) /
@@ -148,6 +158,17 @@ namespace ProjectLegion.Gameplay
             {
                 Submit(world.GetExistingSystemManaged<UnitMoveCommandSystem>(), destination);
             }
+        }
+
+        internal void MoveFromMap(World world, Vector2 xz)
+        {
+            var commands=world.GetExistingSystemManaged<UnitMoveCommandSystem>();
+            if (commands==null || !commands.CombatActive || !commands.HasRecipients || !_ground) return;
+            // Same terrain/slope rejection and order path as a ground click. Never pick an enemy.
+            var bounds=_ground.GetComponent<Renderer>().bounds;
+            var ray=new Ray(new Vector3(xz.x,bounds.max.y+1,xz.y),Vector3.down);
+            if (TryGetGroundPoint(_ground,ray,bounds.size.y+2,out var destination))
+                Submit(commands,destination);
         }
 
         internal void Submit(UnitMoveCommandSystem commands, Vector3 destination)

@@ -82,6 +82,11 @@ namespace ProjectLegion.Gameplay
                 return;
 
             Vector2 position = mouse.position.ReadValue();
+            if (PrototypeInputGate.Map && PrototypeInputGate.Map.BeginPan(position))
+            {
+                CancelGesture();
+                return;
+            }
             if (!_camera.pixelRect.Contains(position) || PrototypeInputGate.PointerBlocked(position))
                 return;
 

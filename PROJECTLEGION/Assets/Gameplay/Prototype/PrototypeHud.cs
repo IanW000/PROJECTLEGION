@@ -14,7 +14,8 @@ namespace ProjectLegion.Gameplay
         internal static RectTransform Panel, Launcher, CombatPanel;
         internal static bool ResetPending;
         internal static bool PointerHeldByUI;
-        internal static bool PointerBlocked(Vector2 position) => ResetPending || PointerHeldByUI ||
+        internal static TacticalMap Map;
+        internal static bool PointerBlocked(Vector2 position) => ResetPending || PointerHeldByUI || (Map && Map.Dragging) ||
             IsOver(CombatPanel, position) || IsOver(Panel, position) || IsOver(Launcher, position);
         internal static bool KeyboardBlocked => ResetPending ||
             (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null);

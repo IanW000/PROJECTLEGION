@@ -53,6 +53,11 @@ namespace ProjectLegion.Gameplay
             ApplyPose();
         }
 
+        internal void FocusMap(Vector2 xz)
+        {
+            _targetPosition=ClampToMap(new Vector3(xz.x,transform.position.y,xz.y));
+        }
+
         private void LateUpdate()
         {
             _input.Read(out Vector2 move, out float yaw, out float zoom, out bool accelerate);
