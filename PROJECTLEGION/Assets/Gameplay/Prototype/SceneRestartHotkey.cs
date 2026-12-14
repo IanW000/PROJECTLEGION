@@ -45,6 +45,7 @@ namespace ProjectLegion.Gameplay
                 ("Assets/Game/Scenes/FrontierOutpost.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Showcase.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Combat.unity" or
+                 "Assets/Game/Scenes/FrontierOutpost_AirSupport.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_CombinedArms.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Mixed.unity")) return null;
 

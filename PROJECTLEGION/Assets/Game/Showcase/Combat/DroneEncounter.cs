@@ -29,6 +29,11 @@ namespace ProjectLegion.Showcase
         public Material tankHull;
         private TankView _tanks;
 
+        [Header("Optional air support")]
+        public GunshipConfig gunshipConfig;
+        public GameObject gunshipPrefab;
+        private GunshipView _gunships;
+
         [Header("Combat presentation")]
         [Min(.05f)] public float tracerTime = .18f, burstTime = .65f;
         [Tooltip("Mesh-local offset in half-extents from the Beacon centre. +Z is forward.")]
@@ -86,6 +91,8 @@ namespace ProjectLegion.Showcase
                 return;
             }
             var ranks = combatConfig.Snapshot();
+            var airStats = gunshipConfig ? gunshipConfig.FlightSnapshot() : default;
+            if (gunshipConfig) _gunships = new GunshipView(gunshipPrefab,tankHull);
             var tankStats = tankConfig ? tankConfig.TankSnapshot() : default;
             if (tankConfig) _tanks = new TankView(tankPrefab,tankHull);
             var assault = assaultConfig ? assaultConfig.Snapshot() : default;
@@ -114,7 +121,9 @@ namespace ProjectLegion.Showcase
                     (label == "Flat_Rock_01" && box.bounds.size.y >= .45f))
                     cover.Add(box);
             }
-            world.GetExistingSystemManaged<DroneCombatSystem>().Cover = cover.ToArray();
+            var combat = world.GetExistingSystemManaged<DroneCombatSystem>();
+            combat.Cover = cover.ToArray();
+            if (gunshipConfig) combat.CacheAirCover();
             _audio = new PulseAudio(gameObject);
             var em = world.EntityManager;
             _mesh = new Mesh { name = "Pulse and status batch" };
@@ -142,7 +151,8 @@ namespace ProjectLegion.Showcase
                 int row = i - friends.Length;
                 bool tank = tankConfig && (i==0 || i==3 || row==6);
                 bool melee = assaultConfig && (row >= (tankConfig ? -3 : -4) && row < 0 || row == 0 || row == 3);
-                var table = tank ? tankStats.Ranks : melee ? assault : ranks;
+                bool airborne = gunshipConfig && (i==4 || i==7);
+                var table = airborne ? airStats.Ranks : tank ? tankStats.Ranks : melee ? assault : ranks;
                 var recruit = table.Recruit;
                 var core = (float3)bounds.center;
                 if (melee)
@@ -158,13 +168,20 @@ namespace ProjectLegion.Showcase
                     port = new float3(.132f,.54f,.22f)/scale;
                     _tanks.Add(em,unit);
                 }
-                em.AddComponentData(unit, new Combatant { Hostile = row >= 0, Melee = melee, Tank = tank,
+                if (airborne)
+                {
+                    _gunships.Add(em,unit,airStats);
+                    core = float3.zero;
+                    port = new float3(.28f,-.10f,.58f)/em.GetComponentData<LocalTransform>(unit).Scale;
+                }
+                em.AddComponentData(unit, new Combatant { Hostile = row >= 0, Melee = melee, Tank = tank, Air = airborne,
                     CoreLocal = core, MuzzleLocal = port,
                     Health = recruit.hp, Maximum = recruit.hp, Damage = recruit.damage, Range = table.Range,
                     Interval = recruit.interval, SearchInterval = table.SearchInterval,
                     NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * table.SearchInterval / Units.Length });
             }
             Stream = em.CreateEntity();
+            if (gunshipConfig) em.AddComponentData(Stream,airStats);
             if (assaultConfig) em.AddComponentData(Stream,new AssaultRanks { Table = assault });
             if (tankConfig)
             {
@@ -180,6 +197,7 @@ namespace ProjectLegion.Showcase
 
         private void LateUpdate()
         {
+            if (_gunships != null && _world.IsCreated) _gunships.Draw(_world.EntityManager,(float)_world.Time.ElapsedTime);
             if (_tanks != null && _world.IsCreated) _tanks.Draw(_world.EntityManager);
             if (_robots != null && _world.IsCreated) _robots.Update(_world.EntityManager,_world.Time.ElapsedTime);
         }
@@ -187,6 +205,7 @@ namespace ProjectLegion.Showcase
         private void OnDestroy()
         {
             _robots?.Release();
+            _gunships?.Release();
             _tanks?.Release();
             _audio?.Release();
             if (_mesh) Destroy(_mesh);
@@ -211,6 +230,7 @@ namespace ProjectLegion.Showcase
                     if (hit.Destroyed) _audio.Trigger(3,now,burstVolume);
                     else if (hit.Phase==MissilePhase.Burst) _audio.Trigger(3,now,burstVolume*.7f);
                     else if (hit.Phase==MissilePhase.Launch) _audio.Trigger(1,now,fireVolume);
+                    else if (hit.Air) _audio.Trigger(2,now,impactVolume*1.4f);
                     else if (hit.Melee)
                     {
                         _robots?.Strike(hit.Source,now);
@@ -250,6 +270,20 @@ namespace ProjectLegion.Showcase
                     // Use the rank at emission even if this hit promotes or outlives its source.
                     float power = 1 + .18f*hit.Rank;
                     tint = Color.Lerp(tint, Color.white, .055f*hit.Rank);
+                    if (hit.Air)
+                    {
+                        // The visual tracer follows a resolved ECS hit, never a second damage timer.
+                        var hot = Color.Lerp(new Color(1,.42f,.06f),new Color(1,.94f,.25f),hit.Rank/3f);
+                        var tip = Vector3.Lerp(a,b,Mathf.Min(1,t*1.55f));
+                        var tracerRear = Vector3.Lerp(a,b,Mathf.Max(0,t*1.55f-.23f));
+                        Line(tracerRear,tip,.073f*power,hot);
+                        Line(tracerRear,tip,.029f*power,Color.white);
+                        if (t<.45f) Star(a,.29f*power*(1-t/.45f),hot);
+                        if (t>.5f) Star(b,.66f*power*fade,hot);
+                        if (hit.Rank>=2) Star(tip,.14f*power,Color.white);
+                        if (hit.Rank==3 && t>.55f) Star(b,.88f*fade,Color.white);
+                        continue;
+                    }
                     if (hit.Melee)
                     {
                         var side = Vector3.Cross(Vector3.up,b-a).normalized;
@@ -314,7 +348,7 @@ namespace ProjectLegion.Showcase
             CollectFocus(em);
             SelectedCount = InspectedCount = FlashCount = Footprints = 0;
             foreach (var enemy in _selection.Inspection)
-                _inspected[InspectedCount++] = SelectionRing(em.GetComponentData<LocalTransform>(enemy).Position);
+                _inspected[InspectedCount++] = SelectionRing(em.GetComponentData<LocalTransform>(enemy).Position,em.HasComponent<GunshipFlight>(enemy));
             foreach (var unit in Units)
             {
                 if (!em.HasComponent<Combatant>(unit))
@@ -330,10 +364,18 @@ namespace ProjectLegion.Showcase
                 Vector3 core = pose.TransformPoint(c.CoreLocal);
                 float depth = Vector3.Dot(core-camera.transform.position,_forward);
                 if (depth <= 0) continue;
-                Ring(pose.Position, _movement.CollisionRadius, c.Hostile ? HostileLine : FriendlyLine);
+                if (c.Air)
+                {
+                    var projected = new Vector3(core.x,BasinSurface.Height(pose.Position.xz),core.z);
+                    var team = c.Hostile ? HostileLine : FriendlyLine;
+                    Ring(projected,.42f,new Color(.015f,.016f,.02f,.52f));
+                    Line(projected+Vector3.up*.08f,core-Vector3.up*.38f,.016f,new Color(team.r,team.g,team.b,.45f));
+                    Ring(core-Vector3.up*.36f,.79f,team,true);
+                }
+                else Ring(pose.Position, _movement.CollisionRadius, c.Hostile ? HostileLine : FriendlyLine);
                 Footprints++;
                 if (!c.Hostile && em.IsComponentEnabled<UnitSelected>(unit))
-                    _selected[SelectedCount++] = SelectionRing(pose.Position);
+                    _selected[SelectedCount++] = SelectionRing(pose.Position,c.Air);
                 if (c.Hostile && Marked(unit)) Brackets(core);
                 if (_flashUntil.TryGetValue(unit, out double until))
                 {
@@ -346,7 +388,7 @@ namespace ProjectLegion.Showcase
                     Ring(pose.Position,.76f+.34f*(1-remaining),new Color(1,.82f,.27f,remaining));
                 }
                 float scale = Mathf.Clamp(depth/25f,.72f,1.55f);
-                Vector3 p = core + _up*((c.Melee ? 1.08f : .65f)+.16f*scale);
+                Vector3 p = core + _up*((c.Melee || c.Air ? 1.08f : .65f)+.16f*scale);
                 if (c.Rank > 0)
                 {
                     float age = (float)(now - c.PromotedAt);
@@ -400,14 +442,15 @@ namespace ProjectLegion.Showcase
             }
         }
 
-        private static Matrix4x4 SelectionRing(Vector3 p) =>
+        private static Matrix4x4 SelectionRing(Vector3 p,bool air) =>
+            air ? Matrix4x4.TRS(p-Vector3.up*.305f,Quaternion.identity,Vector3.one*1.22f) :
             Matrix4x4.TRS(p + Vector3.up*.055f, BasinSurface.Tilt(p), Vector3.one*.68f);
 
-        private void Ring(Vector3 center, float radius, Color tint)
+        private void Ring(Vector3 center, float radius, Color tint, bool air=false)
         {
             int start = _vertices.Count;
             center.y += .055f;
-            var slope = BasinSurface.Tilt(center);
+            var slope = air ? Quaternion.identity : BasinSurface.Tilt(center);
             for (int i=0; i<Circle.Length; i++)
             {
                 Vector3 axis = slope*Circle[i];

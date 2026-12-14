@@ -191,8 +191,22 @@ namespace ProjectLegion.Gameplay
                 _bufferDependency.Complete();
                 _units.Clear();
                 var combat = World.GetExistingSystemManaged<DroneCombatSystem>();
+                Entity left = Entity.Null;
+                int aircraft = 0;
                 foreach (var e in _ordered)
                 {
+                    if (!EntityManager.HasComponent<GunshipFlight>(e)) continue;
+                    aircraft++;
+                    if (left==Entity.Null || EntityManager.GetComponentData<LocalTransform>(e).Position.x <
+                        EntityManager.GetComponentData<LocalTransform>(left).Position.x) left=e;
+                }
+                foreach (var e in _ordered)
+                {
+                    if (EntityManager.HasComponent<GunshipFlight>(e))
+                    {
+                        combat.OrderAircraft(e,_focus,_click.xz,aircraft==1 ? 0 : e==left ? -1.65f : 1.65f);
+                        continue;
+                    }
                     if (!combat.SetOrder(e, _focus)) continue;
                     _units.Add(new FormationSlotAssignment.Unit
                     {

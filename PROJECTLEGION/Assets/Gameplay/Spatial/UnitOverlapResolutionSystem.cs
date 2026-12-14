@@ -64,7 +64,8 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnCreate()
         {
-            _units = GetEntityQuery(ComponentType.ReadOnly<UnitTag>(), ComponentType.ReadOnly<LocalTransform>());
+            _units = new EntityQueryBuilder(Allocator.Temp).WithAll<UnitTag, LocalTransform>()
+                .WithNone<GunshipFlight>().Build(this);
             _correctable = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<UnitTag, LocalTransform, UnitStats, UnitMoveTarget>()
                 .WithAllRW<UnitOverlapCorrection>().Build(this);

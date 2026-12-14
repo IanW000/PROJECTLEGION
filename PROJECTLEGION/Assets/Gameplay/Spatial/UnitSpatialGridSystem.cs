@@ -76,7 +76,8 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnCreate()
         {
-            _units = GetEntityQuery(ComponentType.ReadOnly<UnitTag>(), ComponentType.ReadOnly<LocalTransform>());
+            _units = new EntityQueryBuilder(Allocator.Temp).WithAll<UnitTag, LocalTransform>()
+                .WithNone<GunshipFlight>().Build(this);
             _entries = new NativeParallelMultiHashMap<int2, SpatialGridEntry>(SpatialGridBuild.InitialCapacity, Allocator.Persistent);
         }
 

@@ -65,7 +65,8 @@ namespace ProjectLegion.Gameplay
         public Entity Target, Focus;
         public double ApproachUntil, ProgressAt;
         public float2 ProgressPoint;
-        public bool FocusBlocked, Melee, Automatic, Tank;
+        public bool FocusBlocked, Melee, Automatic, Tank, Air;
+        public byte BurstIndex;
         public byte Attempts;
         public double RetryAt;
     }
@@ -88,7 +89,7 @@ namespace ProjectLegion.Gameplay
         public Entity Source, Target;
         public float3 From, To;
         public float CenterDistance;
-        public bool Hostile, Destroyed, Melee;
+        public bool Hostile, Destroyed, Melee, Air;
         public int Damage;
     }
 
@@ -196,6 +197,13 @@ namespace ProjectLegion.Gameplay
         private void Halt(Entity unit)
         {
             // Navigation releases pending requests and route ownership on a disabled target.
+            if (EntityManager.HasComponent<GunshipFlight>(unit))
+            {
+                var flight = EntityManager.GetComponentData<GunshipFlight>(unit);
+                flight.Moving = false;
+                flight.Speed = 0;
+                EntityManager.SetComponentData(unit,flight);
+            }
             EntityManager.SetComponentEnabled<UnitMoveTarget>(unit, false);
             EntityManager.SetComponentData(unit, default(UnitArrivalState));
         }
@@ -219,7 +227,8 @@ namespace ProjectLegion.Gameplay
             state.RetryAt = 0;
             if (focus != Entity.Null)
             {
-                if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile)
+                if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile ||
+                    ((state.Melee || state.Air) && em.HasComponent<GunshipFlight>(focus)))
                     return false;
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 move = !Valid(focus,state,pose.Position) || !Visible(pose,state,focus,out _,out _);
@@ -368,6 +377,7 @@ namespace ProjectLegion.Gameplay
         protected override void OnCreate()
         {
             RequireForUpdate<PulseEvent>();
+            _aircraft = GetEntityQuery(typeof(GunshipFlight), typeof(Combatant));
             _units = GetEntityQuery(typeof(Combatant), typeof(LocalTransform), typeof(UnitId));
         }
 
@@ -380,6 +390,9 @@ namespace ProjectLegion.Gameplay
             var snapshot = World.GetExistingSystemManaged<UnitSpatialGridSystem>().GetSnapshot();
             using var units = _units.ToEntityArray(Allocator.Temp);
             var stream = SystemAPI.GetSingletonEntity<DroneRanks>();
+            using var wing = _aircraft.IsEmptyIgnoreFilter ? default(NativeArray<Entity>) : _aircraft.ToEntityArray(Allocator.Temp);
+            var air = em.HasComponent<AirStats>(stream) ? em.GetComponentData<AirStats>(stream) : default;
+            if (wing.Length>0) FlyWing(wing,air,now,SystemAPI.Time.DeltaTime);
             DynamicBuffer<MissileFlight> flights = default;
             TankStats tank = default;
             if (em.HasBuffer<MissileFlight>(stream))
@@ -424,6 +437,12 @@ namespace ProjectLegion.Gameplay
                                 if (em.IsComponentEnabled<UnitMoveTarget>(unit) && now >= state.ApproachUntil)
                                     Halt(unit);
                             }
+                            else if (state.Air)
+                            {
+                                var flight = em.GetComponentData<GunshipFlight>(unit);
+                                if (!flight.Moving || flight.Blocked || now>=state.ApproachUntil)
+                                    BlockApproach(unit,ref state);
+                            }
                             else if (state.Melee)
                             {
                                 if (!ready) { snapshot.Build.Complete(); ready = true; }
@@ -448,14 +467,18 @@ namespace ProjectLegion.Gameplay
                     float search = state.Melee && !state.FocusBlocked && !em.IsComponentEnabled<UnitMoveTarget>(unit)
                         ? math.max(6f, state.Range) : state.Range;
                     if (snapshot.Grid.TryQuery(origin.xz, search + 1, unit, out var neighbors))
-                    while (neighbors.MoveNext(out var entry))
+                        while (neighbors.MoveNext(out var entry)) Consider(entry.Entity);
+                    // Only ranged ground units can target the separate airborne layer.
+                    if (!state.Melee && !state.Air)
+                        for (int i=0; i<wing.Length; i++) Consider(wing[i]);
+
+                    void Consider(Entity e)
                     {
-                        var e = entry.Entity;
-                        if (!em.HasComponent<Combatant>(e) || em.GetComponentData<Combatant>(e).Hostile == state.Hostile) continue;
+                        if (!em.HasComponent<Combatant>(e) || em.GetComponentData<Combatant>(e).Hostile == state.Hostile) return;
                         float d = math.distancesq(origin, em.GetComponentData<LocalTransform>(e).Position);
                         ulong candidate = em.GetComponentData<UnitId>(e).Value;
-                        if (d > search * search || d > best || (d == best && candidate >= id)) continue;
-                        if (!Visible(pose, state, e, out _, out _)) continue;
+                        if (d > search * search || d > best || (d == best && candidate >= id)) return;
+                        if (!Visible(pose, state, e, out _, out _)) return;
                         if (!fallback) state.FocusBlocked = false;
                         best = d;
                         id = candidate;
@@ -494,10 +517,18 @@ namespace ProjectLegion.Gameplay
                         var shot = new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
                             CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
                             ShooterId = em.GetComponentData<UnitId>(unit).Value, Rank = state.Rank,
-                            Hostile = state.Hostile, Melee = state.Melee, Damage = state.Damage };
+                            Hostile = state.Hostile, Melee = state.Melee, Air = state.Air, Damage = state.Damage };
                         if (state.Tank) Launch(ref shot,tank,flights);
                         events.Add(shot);
-                        state.NextShot = now + state.Interval;
+                        // Each round is a real hit. The interval runs from the first round.
+                        if (state.Air && ++state.BurstIndex < 3)
+                            state.NextShot = now + air.RoundSpacing;
+                        else
+                        {
+                            state.NextShot = now + math.max(.05f,state.Interval -
+                                (state.Air ? 2*air.RoundSpacing : 0));
+                            state.BurstIndex = 0;
+                        }
                     }
                     else
                     {
@@ -538,7 +569,7 @@ namespace ProjectLegion.Gameplay
                 // event, but never apply a promotion to a destroyed or recycled entity.
                 if (!em.HasComponent<Combatant>(killer)) continue;
                 var state = em.GetComponentData<Combatant>(killer);
-                var table = state.Tank ? tank.Ranks : state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
+                var table = state.Air ? air.Ranks : state.Tank ? tank.Ranks : state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
                 table.Apply(ref state, state.Kills + 1, now);
                 em.SetComponentData(killer, state);
             }
@@ -559,6 +590,7 @@ namespace ProjectLegion.Gameplay
         private bool Valid(Entity e, Combatant self, float3 origin) =>
             EntityManager.HasComponent<Combatant>(e) &&
             EntityManager.GetComponentData<Combatant>(e).Hostile != self.Hostile &&
+            (!(self.Melee || self.Air) || !EntityManager.HasComponent<GunshipFlight>(e)) &&
             math.distancesq(origin, EntityManager.GetComponentData<LocalTransform>(e).Position) <= self.Range * self.Range;
     }
 }
