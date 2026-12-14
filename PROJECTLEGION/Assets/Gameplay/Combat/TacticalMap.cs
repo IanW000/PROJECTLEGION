@@ -18,8 +18,7 @@ namespace ProjectLegion.Gameplay
         private Rect _field;
         private Texture2D _terrain;
         private float _refresh;
-        private readonly Plane[] _planes = new Plane[6];
-        private Vector2[] _outline = new Vector2[16], _scratch = new Vector2[16];
+        private readonly Vector2[] _outline = new Vector2[4];
         private readonly UIVertex[] _quad = new UIVertex[4];
         private static readonly Color32 Friendly = new(112,255,135,255);
         private static readonly Color32 Hostile = new(255,79,60,255);
@@ -149,46 +148,38 @@ namespace ProjectLegion.Gameplay
 
         private void Pan(Vector2 screen) => _rig.FocusMap(WorldXZ(screen));
 
-        // Clip the field against the camera frustum at the rig's reference elevation.
-        // Half-plane clipping also works for rays pointing above the horizon.
+        // Use the screen centre and near half of the unobstructed view. The far
+        // perspective corners exaggerate the size of a conventional map rectangle.
         internal int ViewPolygon()
         {
-            GeometryUtility.CalculateFrustumPlanes(_camera,_planes);
-            // The bottom HUD hides the lower strip of the gameplay viewport.
+            float bottom=0;
             if (PrototypeInputGate.CombatPanel)
             {
-                float top=PrototypeInputGate.CombatPanel.TransformPoint(0,PrototypeInputGate.CombatPanel.rect.height,0).y;
-                float v=Mathf.Clamp01((top-_camera.pixelRect.yMin)/_camera.pixelHeight);
-                var left=_camera.ViewportToWorldPoint(new Vector3(0,v,1));
-                var right=_camera.ViewportToWorldPoint(new Vector3(1,v,1));
-                var far=_camera.ViewportToWorldPoint(new Vector3(0,v,2));
-                _planes[2]=new Plane(left,far,right);
+                var panel=PrototypeInputGate.CombatPanel;
+                float top=panel.TransformPoint(0,panel.rect.height,0).y;
+                bottom=Mathf.Clamp01((top-_camera.pixelRect.yMin)/_camera.pixelHeight);
             }
-            float elevation=_rig ? _rig.transform.position.y : 0;
-            _outline[0]=_field.min;
-            _outline[1]=new Vector2(_field.xMin,_field.yMax);
-            _outline[2]=_field.max;
-            _outline[3]=new Vector2(_field.xMax,_field.yMin);
-            int count=4;
-            foreach(var plane in _planes)
-            {
-                if(count==0) break;
-                int next=0;
-                Vector2 a=_outline[count-1];
-                float da=plane.GetDistanceToPoint(new Vector3(a.x,elevation,a.y));
-                for(int i=0;i<count;i++)
-                {
-                    var b=_outline[i];
-                    float db=plane.GetDistanceToPoint(new Vector3(b.x,elevation,b.y));
-                    if ((da>=0)!=(db>=0)) _scratch[next++]=Vector2.Lerp(a,b,da/(da-db));
-                    if(db>=0) _scratch[next++]=b;
-                    a=b;
-                    da=db;
-                }
-                (_outline,_scratch)=(_scratch,_outline);
-                count=next;
-            }
-            return count;
+            float mid=(1+bottom)*.5f;
+            var plane=new Plane(Vector3.up,Vector3.up*(_rig ? _rig.transform.position.y : 0));
+            var centerRay=_camera.ViewportPointToRay(new Vector3(.5f,mid));
+            var sideRay=_camera.ViewportPointToRay(new Vector3(1,mid));
+            var nearRay=_camera.ViewportPointToRay(new Vector3(.5f,bottom));
+            if (!plane.Raycast(centerRay,out float d) || !plane.Raycast(sideRay,out float s) ||
+                !plane.Raycast(nearRay,out float n)) return 0;
+
+            var hit=centerRay.GetPoint(d);
+            var center=new Vector2(hit.x,hit.z);
+            // Camera-local distances are invariant under yaw. Clip only after sizing.
+            var half=new Vector2(Vector3.Distance(hit,sideRay.GetPoint(s)),
+                Vector3.Distance(hit,nearRay.GetPoint(n)));
+            var lo=Vector2.Max(_field.min,center-half);
+            var hi=Vector2.Min(_field.max,center+half);
+            if (hi.x<=lo.x || hi.y<=lo.y) return 0;
+            _outline[0]=lo;
+            _outline[1]=new Vector2(lo.x,hi.y);
+            _outline[2]=hi;
+            _outline[3]=new Vector2(hi.x,lo.y);
+            return 4;
         }
 
         private void Quad(VertexHelper vh,Vector2 p,Vector2 x,Vector2 y,Color32 tint)
