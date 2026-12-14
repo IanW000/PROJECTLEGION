@@ -5,6 +5,38 @@ using UnityEngine.InputSystem;
 
 namespace ProjectLegion.Gameplay
 {
+    // One UI mesh per slot, independent of font glyph coverage.
+    internal sealed class RankStars : MaskableGraphic
+    {
+        private int _rank;
+        internal void Show(int rank)
+        {
+            if (_rank == rank) return;
+            _rank = rank;
+            SetVerticesDirty();
+        }
+
+        protected override void OnPopulateMesh(VertexHelper vh)
+        {
+            vh.Clear();
+            var r = rectTransform.rect;
+            float radius = r.height*.5f;
+            for (int i=0; i<_rank; i++)
+            {
+                Vector2 center = r.center + Vector2.right*((i-(_rank-1)*.5f)*radius*2.2f);
+                int start = vh.currentVertCount;
+                vh.AddVert(center,color,Vector2.zero);
+                for (int j=0; j<10; j++)
+                {
+                    float angle = j*Mathf.PI*.2f;
+                    float size = j%2==0 ? radius : radius*.45f;
+                    vh.AddVert(center+new Vector2(Mathf.Sin(angle),Mathf.Cos(angle))*size,color,Vector2.zero);
+                    vh.AddTriangle(start,start+1+j,start+1+(j+1)%10);
+                }
+            }
+        }
+    }
+
     // Created only by the combat encounter. The roster is fixed, selection is read directly from ECS.
     internal sealed class CombatHud : MonoBehaviour
     {
@@ -26,6 +58,20 @@ namespace ProjectLegion.Gameplay
         private Text _group;
         private readonly Image[] _frames = new Image[12];
         private readonly Entity[] _members = new Entity[12];
+        private readonly RankStars[] _ranks = new RankStars[12];
+        private RankStars _primaryStars;
+        private Text _rankLabel;
+        private int _shownKills = -1;
+        private static readonly string[] Titles = { "RECRUIT", "VETERAN", "ELITE", "ACE" };
+
+        private RankStars Stars(float x,float y,float width,float height)
+        {
+            var stars = Place(_panel,"Rank",x,y,width,height).gameObject.AddComponent<RankStars>();
+            stars.raycastTarget = false;
+            stars.color = Gold;
+            return stars;
+        }
+
         private Entity _choice;
         private Entity _shown;
         internal Entity Primary => _shown;
@@ -94,10 +140,11 @@ namespace ProjectLegion.Gameplay
                 int x=28+i%6*53, y=58-i/6*41;
                 _frames[i]=Strip(_panel,x-2,y-2,51,40,Ink);
                 Strip(_panel,x,y,47,36,Plate);
-                _slots[i]=Strip(_panel,x+17,y+12,13,13,Steel);
+                _slots[i]=Strip(_panel,x+17,y+16,13,13,Steel);
                 _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,45);
-                Strip(_panel,x+7,y+15,5,6,Steel);
-                Strip(_panel,x+35,y+15,5,6,Steel);
+                Strip(_panel,x+7,y+19,5,6,Steel);
+                Strip(_panel,x+35,y+19,5,6,Steel);
+                _ranks[i]=Stars(x,y+1,47,12);
             }
 
             // Static drone insignia. Keep the portrait inside a single replaceable frame.
@@ -111,9 +158,11 @@ namespace ProjectLegion.Gameplay
             _portrait[4]=Strip(face,41,43,36,36,Green);
             _portrait[4].rectTransform.localRotation=Quaternion.Euler(0,0,45);
             Strip(face,53,55,12,12,Ink);
-            _heading=Label(544,106,338,16,"",Steel);
+            _heading=Label(544,106,200,15,"",Steel);
+            _rankLabel=Label(739,106,190,15,"",Gold);
+            _primaryStars=Stars(783,78,76,21);
             _name=Label(544,68,332,28,"",Color.white);
-            _status=Label(879,103,245,18,"",Green);
+            _status=Label(930,103,205,17,"",Green);
             _hp=Label(879,69,240,23,"",Color.white);
             Strip(_panel,544,52,556,9,Plate);
             _bar=Strip(_panel,544,52,556,9,Green);
@@ -141,6 +190,7 @@ namespace ProjectLegion.Gameplay
             var em = _world.EntityManager;
             int count=0;
             ulong lowest=ulong.MaxValue;
+            int bestRank=-1, bestKills=-1;
             Entity primary=Entity.Null;
             var inspected = _selection.Inspection;
             bool hostile = inspected.Count > 0;
@@ -162,11 +212,20 @@ namespace ProjectLegion.Gameplay
                 _members[count++] = e;
                 kept |= e == _choice;
                 ulong id=em.GetComponentData<UnitId>(e).Value;
-                if (id >= lowest) continue;
+                var candidate=em.GetComponentData<Combatant>(e);
+                _ranks[count-1].Show(candidate.Rank);
+                if (candidate.Rank < bestRank || (candidate.Rank == bestRank &&
+                    (candidate.Kills < bestKills || (candidate.Kills == bestKills && id >= lowest)))) continue;
+                bestRank=candidate.Rank;
+                bestKills=candidate.Kills;
                 primary=e;
                 lowest=id;
             }
-            for (int i=count; i<_lastCount; i++) _members[i]=Entity.Null;
+            for (int i=count; i<_lastCount; i++)
+            {
+                _members[i]=Entity.Null;
+                _ranks[i].Show(0);
+            }
             if (!kept) _choice = Entity.Null;
             if (Pulse != _choice || Time.unscaledTime >= PulseUntil) Pulse = Entity.Null;
             var mouse = Mouse.current;
@@ -184,8 +243,11 @@ namespace ProjectLegion.Gameplay
             bool active = em.HasComponent<Combatant>(primary);
             var c = active ? em.GetComponentData<Combatant>(primary) : default;
             var tint = !active ? Steel : c.Hostile ? Red : Green;
-            if (changed || count != _lastCount || primary != _shown)
+            if (changed || count != _lastCount || primary != _shown || _shownKills != c.Kills)
             {
+                _shownKills=c.Kills;
+                _rankLabel.text=active ? $"{Titles[c.Rank]}   /   {c.Kills} KILLS" : "";
+                _primaryStars.Show(c.Rank);
                 _lastCount=count;
                 _shown=primary;
                 _lastHealth=-1;

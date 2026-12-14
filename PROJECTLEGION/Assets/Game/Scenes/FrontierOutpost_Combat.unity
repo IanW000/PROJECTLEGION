@@ -3388,11 +3388,7 @@ MonoBehaviour:
   enemyHull: {fileID: 2100000, guid: 7f8454a61c6b96046a9c9fc5f1c5a1b6, type: 2}
   enemySignal: {fileID: 2100000, guid: 2337c804b3de2124f80e0bedc17515b0, type: 2}
   pulse: {fileID: 2100000, guid: c6646aaf44f829845a983906348b8199, type: 2}
-  health: 135
-  damage: 5
-  range: 10.5
-  interval: 1.1
-  searchInterval: 0.15
+  combatConfig: {fileID: 11400000, guid: fbbf804080aa481591e5245cde6b2374, type: 2}
   tracerTime: 0.18
   burstTime: 0.65
 --- !u!114 &147674325

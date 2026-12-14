@@ -14,13 +14,15 @@ namespace ProjectLegion.Showcase
     public sealed class DroneEncounter : MonoBehaviour
     {
         public Material enemyHull, enemySignal, pulse;
-        [Min(1)] public int health = 135, damage = 5;
-        [Range(1,20)] public float range = 10.5f;
-        [Min(.1f)] public float interval = 1.1f, searchInterval = .15f;
+        [Tooltip("Edit the asset in Edit Mode. Changes apply at the next deployment.")]
+        public DroneCombatConfig combatConfig;
+
+        [Header("Combat presentation")]
         [Min(.05f)] public float tracerTime = .18f, burstTime = .65f;
         [Tooltip("Mesh-local offset in half-extents from the Beacon centre. +Z is forward.")]
         public Vector3 muzzle = new(0, .05f, .88f);
         [Range(0, .5f)] public float fireVolume = .09f, impactVolume = .045f, burstVolume = .19f;
+        [Range(0,.5f)] public float promotionVolume = .16f;
         [Range(.1f,.6f)] public float firingSeconds = .30f;
         private const int SignalSubmesh = 1; // BeaconDrone prefab: Squad, Signals.
         private static readonly Color Friendly = new Color32(112,255,135,255);
@@ -65,6 +67,14 @@ namespace ProjectLegion.Showcase
 
         internal void Deploy(World world, Entity[] friends)
         {
+            if (!combatConfig)
+            {
+                Debug.LogError("Assign a DroneCombatConfig before deploying this encounter.", this);
+                GetComponent<ShowcaseStage>().enabled = false;
+                return;
+            }
+            var ranks = combatConfig.Snapshot();
+            var recruit = ranks.Recruit;
             _world = world;
             var stage = _stage = GetComponent<ShowcaseStage>();
             _selection = world.GetOrCreateSystemManaged<UnitSelectionSystem>();
@@ -110,10 +120,11 @@ namespace ProjectLegion.Showcase
             for (int i = 0; i < Units.Length; i++)
                 em.AddComponentData(Units[i], new Combatant { Hostile = i >= friends.Length,
                     CoreLocal = bounds.center, MuzzleLocal = bounds.center + Vector3.Scale(bounds.extents,muzzle),
-                    Health = health, Maximum = health, Damage = damage, Range = range,
-                    Interval = interval, SearchInterval = searchInterval,
-                    NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * searchInterval / Units.Length });
+                    Health = recruit.hp, Maximum = recruit.hp, Damage = recruit.damage, Range = ranks.Range,
+                    Interval = recruit.interval, SearchInterval = ranks.SearchInterval,
+                    NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * ranks.SearchInterval / Units.Length });
             Stream = em.CreateEntity();
+            em.AddComponentData(Stream, ranks);
             em.AddBuffer<PulseEvent>(Stream);
             _movement = world.GetExistingSystemManaged<UnitMovementSystem>();
             _hud = gameObject.AddComponent<CombatHud>();
@@ -135,6 +146,7 @@ namespace ProjectLegion.Showcase
         {
             var em = _world.EntityManager;
             double now = _world.Time.ElapsedTime;
+            double previous = _last;
             if (now != _last)
             {
                 foreach (var hit in em.GetBuffer<PulseEvent>(Stream, true))
@@ -168,11 +180,34 @@ namespace ProjectLegion.Showcase
                 {
                     float fade = 1-t;
                     Vector3 tail = Vector3.Lerp(a,b,t*t);
-                    Line(tail,b,.105f,new Color(tint.r,tint.g,tint.b,.32f*fade));
-                    Line(tail,b,.041f*fade,tint);
-                    Line(Vector3.Lerp(tail,b,.55f),b,.018f*fade,Color.white);
-                    if (t < .4f) Star(a,.24f*(1-2.5f*t),tint);
-                    Star(b,.34f*fade,tint);
+                    // Use the rank at emission even if this hit promotes or outlives its source.
+                    float power = 1 + .18f*hit.Rank;
+                    tint = Color.Lerp(tint, Color.white, .055f*hit.Rank);
+                    if (hit.Rank >= 2)
+                    {
+                        Vector3 side = Vector3.Cross(_forward,b-a).normalized;
+                        Line(tail,b,.16f,new Color(tint.r,tint.g,tint.b,.20f*fade));
+                        Line(tail,b,.026f*fade,Color.white);
+                        Star(a,.37f*fade*fade,Color.white);
+                        if (hit.Rank == 3)
+                        {
+                            // Twin converging rails around a hot central pulse.
+                            Vector3 mid = (tail+b)*.5f;
+                            for (int sign=-1; sign<=1; sign+=2)
+                            {
+                                Vector3 bend = mid+side*(sign*.17f*fade);
+                                Line(tail,bend,.026f*fade,tint);
+                                Line(bend,b,.026f*fade,tint);
+                                Star(Vector3.Lerp(tail,bend,t),.12f*fade,Color.white);
+                            }
+                            Star(b,.64f*fade,new Color(1,.64f,.10f));
+                        }
+                    }
+                    Line(tail,b,.105f*power,new Color(tint.r,tint.g,tint.b,.32f*fade));
+                    Line(tail,b,.041f*power*fade,tint);
+                    Line(Vector3.Lerp(tail,b,.55f),b,.018f*power*power*fade,Color.white);
+                    if (t < .4f) Star(a,.24f*power*(1-2.5f*t),tint);
+                    Star(b,.34f*power*fade,tint);
                     Star(b,.18f*fade,Color.white);
                     continue;
                 }
@@ -192,6 +227,7 @@ namespace ProjectLegion.Showcase
                     Line(b+axis*t, b+axis*(t+.24f), .065f*(1-t), new Color(1,.28f+.17f*(j%4),.02f,1-t));
                 }
             }
+            int highestPromotion = 0;
             CollectFocus(em);
             SelectedCount = InspectedCount = FlashCount = Footprints = 0;
             foreach (var enemy in _selection.Inspection)
@@ -204,6 +240,9 @@ namespace ProjectLegion.Showcase
                     continue;
                 }
                 var c = em.GetComponentData<Combatant>(unit);
+                // Zero denotes deployment or Editor seeding. Consume once across camera renders.
+                if (c.PromotedAt > 0 && c.PromotedAt > previous)
+                    highestPromotion = Mathf.Max(highestPromotion, c.Rank);
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 Vector3 core = pose.TransformPoint(c.CoreLocal);
                 float depth = Vector3.Dot(core-camera.transform.position,_forward);
@@ -225,11 +264,24 @@ namespace ProjectLegion.Showcase
                 }
                 float scale = Mathf.Clamp(depth/25f,.72f,1.55f);
                 Vector3 p = core + _up*(.65f+.16f*scale);
+                if (c.Rank > 0)
+                {
+                    float age = (float)(now - c.PromotedAt);
+                    if (c.PromotedAt > 0 && age < .85f)
+                    {
+                        float fade = 1-age/.85f;
+                        Ring(pose.Position,.72f+(1-fade)*(.55f+.14f*c.Rank),new Color(1,.71f,.08f,fade));
+                        Star(core+_up*(1-fade),.56f*fade,new Color(1,.82f,.25f,fade));
+                    }
+                    for (int j=0; j<c.Rank; j++)
+                        RankStar(p+(_up*.265f+_right*((j-(c.Rank-1)*.5f)*.32f))*scale,.15f*scale);
+                }
                 Line(p-_right*(.57f*scale),p+_right*(.57f*scale),.083f*scale,new Color(.01f,.012f,.02f,.9f));
                 var left = p-_right*(.53f*scale);
                 Line(left,left+_right*(1.06f*scale*c.Health/c.Maximum),.047f*scale,
                     c.Hostile ? new Color(1,.04f,.01f) : new Color(.16f,1,.24f));
             }
+            if (highestPromotion > 0) _audio.Promote(highestPromotion,now,promotionVolume);
             _mesh.Clear();
             _mesh.SetVertices(_vertices);
             _mesh.SetColors(_colors);
@@ -282,6 +334,22 @@ namespace ProjectLegion.Showcase
                 _indices.Add(a); _indices.Add(b); _indices.Add(b+1);
                 _indices.Add(a); _indices.Add(b+1); _indices.Add(a+1);
             }
+        }
+
+        private void RankStar(Vector3 p, float radius)
+        {
+            int start = _vertices.Count;
+            for (int j=0; j<10; j++)
+            {
+                float angle = j*Mathf.PI*.2f;
+                _vertices.Add(p+(_up*Mathf.Cos(angle)+_right*Mathf.Sin(angle))*(j%2==0 ? radius : radius*.45f));
+                _colors.Add(new Color(1,.71f,.08f));
+                _indices.Add(start+10);
+                _indices.Add(start+j);
+                _indices.Add(start+(j+1)%10);
+            }
+            _vertices.Add(p);
+            _colors.Add(Color.white);
         }
 
         private void Star(Vector3 p, float radius, Color tint)

@@ -8,6 +8,10 @@ namespace ProjectLegion.Showcase
         private readonly AudioSource[] _voices = new AudioSource[4];
         private readonly double[] _next = new double[4];
 
+        private readonly AudioSource _promotion;
+        private readonly AudioClip[] _chimes = new AudioClip[3];
+        private double _nextChime;
+
         internal PulseAudio(GameObject owner)
         {
             for (int i = 0; i < _voices.Length; i++)
@@ -17,6 +21,12 @@ namespace ProjectLegion.Showcase
                 voice.spatialBlend = 0;
                 voice.clip = Synthesize(i);
             }
+            _promotion = owner.AddComponent<AudioSource>();
+            _promotion.playOnAwake = false;
+            _promotion.spatialBlend = 0;
+            _chimes[0] = Chime("Veteran", .095f, .18f, 523.25f, 659.25f);
+            _chimes[1] = Chime("Elite", .085f, .24f, 659.25f, 830.61f, 987.77f);
+            _chimes[2] = Chime("Ace", .076f, .32f, 783.99f, 987.77f, 1174.66f, 1567.98f);
         }
 
         internal void Trigger(int cue, double now, float gain)
@@ -26,6 +36,43 @@ namespace ProjectLegion.Showcase
             _next[cue] = now + (cue == 3 ? .28 : .12);
             voice.volume = gain;
             voice.Play();
+        }
+
+        internal void Promote(int rank, double now, float volume)
+        {
+            if (volume <= 0 || now < _nextChime) return;
+            var clip = _chimes[rank-1];
+            _nextChime = now + clip.length;
+            _promotion.clip = clip;
+            _promotion.volume = volume;
+            _promotion.Play();
+        }
+
+        private static AudioClip Chime(string name, float spacing, float tail, params float[] notes)
+        {
+            const int rate = 24000;
+            int last = notes.Length-1;
+            var samples = new float[Mathf.CeilToInt((spacing*last+tail)*rate)];
+            for (int n=0; n<=last; n++)
+            {
+                int start = Mathf.RoundToInt(n*spacing*rate);
+                float duration = n==last ? tail : spacing*1.45f;
+                float gain = n==last ? .68f : .48f;
+                for (int i=start; i<samples.Length; i++)
+                {
+                    float t = (float)(i-start)/rate;
+                    if (t>=duration) break;
+                    float phase = 2*Mathf.PI*notes[n]*t;
+                    float decay = 1-t/duration;
+                    float env = Mathf.Min(1,t/.005f)*decay*decay;
+                    float tone = Mathf.Sin(phase) + .09f*last*Mathf.Sin(phase*2);
+                    if (last==3 && n==last) tone += .24f*Mathf.Sin(phase*1.5f);
+                    samples[i] += gain*env*tone;
+                }
+            }
+            var clip = AudioClip.Create("Promotion "+name,samples.Length,1,rate,false);
+            clip.SetData(samples,0);
+            return clip;
         }
 
         private static AudioClip Synthesize(int cue)
@@ -52,6 +99,12 @@ namespace ProjectLegion.Showcase
 
         internal void Release()
         {
+            if (_promotion)
+            {
+                _promotion.Stop();
+                Object.Destroy(_promotion);
+            }
+            foreach (var clip in _chimes) Object.Destroy(clip);
             foreach (var voice in _voices)
             {
                 if (!voice) continue;

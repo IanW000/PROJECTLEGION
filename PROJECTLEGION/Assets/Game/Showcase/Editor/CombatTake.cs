@@ -65,7 +65,14 @@ namespace ProjectLegion.Showcase.Editor
         [MenuItem("PROJECTLEGION/Combat/Check focus orders")]
         public static void CheckFocus() => Start(false,true);
 
-        private static void Start(bool record, bool focus=false)
+        [MenuItem("PROJECTLEGION/Combat/Check veterancy")]
+        public static void CheckRanks() => Start(false,true,true);
+        private static bool TestingRanks => SessionState.GetBool(Key+"Ranks",false);
+        private static readonly Dictionary<Entity,int> Kills = new();
+        private static readonly Dictionary<Entity,double> Ready = new();
+        private static int _rankMask, _promotions;
+
+        private static void Start(bool record, bool focus=false, bool ranks=false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage()!=null)
                 throw new InvalidOperationException("Return to Edit Mode first.");
@@ -79,6 +86,7 @@ namespace ProjectLegion.Showcase.Editor
             SessionState.SetInt(Key+"Code",1);
             SessionState.SetBool(Key+"Record",record);
             SessionState.SetBool(Key+"Focus",focus);
+            SessionState.SetBool(Key+"Ranks",ranks);
             _battle = null;
             _seen = -1;
             Debug.Log("Combat: "+path);
@@ -96,6 +104,8 @@ namespace ProjectLegion.Showcase.Editor
         {
             _frame = _green = _red = _lastDeath = 0;
             Last.Clear(); Health.Clear(); Dead.Clear();
+            Kills.Clear(); Ready.Clear();
+            _rankMask = _promotions = 0;
             _camera = Camera.main;
             Object.FindFirstObjectByType<RtsCameraController>().enabled = false;
             Object.FindFirstObjectByType<RtsCameraInput>().enabled = false;
@@ -109,6 +119,8 @@ namespace ProjectLegion.Showcase.Editor
                         includeAlpha=false, bitRateMode=VideoBitrateMode.High });
             var em = _world.EntityManager;
             var units = _battle.Units;
+            var table = em.GetComponentData<DroneRanks>(_battle.Stream);
+            Require(_battle.combatConfig && table.Equals(_battle.combatConfig.Snapshot()),"Asset snapshot");
             Require(units.Length==20 && _battle.pulse.shader.isSupported,"Roster or shader");
             var selection = _world.GetOrCreateSystemManaged<UnitSelectionSystem>();
             selection.SelectBox(_camera,_camera.pixelRect,false);
@@ -116,9 +128,12 @@ namespace ProjectLegion.Showcase.Editor
             {
                 var e = units[i];
                 var c = em.GetComponentData<Combatant>(e);
-                Require(c.Hostile==(i>=12) && c.Health==_battle.health,"Faction/HP");
+                Require(c.Hostile==(i>=12) && c.Health==table.Recruit.hp && c.Maximum==c.Health &&
+                    c.Damage==table.Recruit.damage && c.Interval==table.Recruit.interval &&
+                    c.Range==table.Range && c.SearchInterval==table.SearchInterval,"Deployment stats");
                 Require(c.Hostile ? !em.HasComponent<UnitSelected>(e) : em.IsComponentEnabled<UnitSelected>(e),"Selection "+i);
                 Health[e] = c.Health;
+                Kills[e] = 0;
             }
             Log("12 selected / 8 hostile excluded");
             if (_movie == null) CheckSight(em, units[0]);
@@ -156,6 +171,43 @@ namespace ProjectLegion.Showcase.Editor
 
         private static void Move(Vector3 goal) => Object.FindFirstObjectByType<RtsMoveCommandInput>().Submit(
             _world.GetExistingSystemManaged<UnitMoveCommandSystem>(),goal);
+
+        private static void SeedRanks(EntityManager em, Entity[] units)
+        {
+            var ranks = em.GetComponentData<DroneRanks>(_battle.Stream);
+            Require(ranks.For(0)==0,"Initial rank");
+            for (byte i=1; i<=3; i++)
+            {
+                int threshold = ranks.Stats(i).kills;
+                Require(ranks.For(threshold-1)==i-1 && ranks.For(threshold)==i,"Threshold "+i);
+            }
+            // Exercise a damaged copy only, leaving the actual deployment unchanged.
+            var probe = em.GetComponentData<Combatant>(units[0]);
+            probe.Health=Math.Max(1,probe.Health/2);
+            probe.NextShot=42;
+            for (byte rank=0; rank<=3; rank++)
+            {
+                var step = ranks.Stats(rank);
+                int expectedHP = Math.Max(1,step.hp-(probe.Maximum-probe.Health));
+                ranks.Apply(ref probe,step.kills,1);
+                ranks.Apply(ref probe,step.kills,2);
+                Require(probe.Maximum==step.hp && probe.Damage==step.damage &&
+                    probe.Interval==step.interval && probe.NextShot==42 &&
+                    probe.Health==expectedHP && probe.PromotedAt==(rank==0 ? 0 : 1),"Rank stats "+rank);
+                Log($"Rank {rank}: {probe.Health}/{probe.Maximum} damage={probe.Damage} interval={probe.Interval}");
+            }
+            int[] seeds = {ranks.Veteran.kills-1,ranks.Elite.kills-1,ranks.Ace.kills-1};
+            for (int i=0;i<units.Length;i++)
+            {
+                var e = units[i];
+                var state = em.GetComponentData<Combatant>(e);
+                Kills[e] = i<12 ? seeds[i%3] : i==13 ? ranks.Ace.kills : 0;
+                ranks.Apply(ref state,Kills[e],0);
+                em.SetComponentData(e,state);
+                Health[e] = state.Health;
+            }
+            Log($"Editor test only: friendly starting kills {string.Join("/",seeds)}, enemy #14 Ace");
+        }
 
         private static void CheckOrders()
         {
@@ -212,6 +264,18 @@ namespace ProjectLegion.Showcase.Editor
                 commands.Focus(select.Pick(RayAt(units[13]),500),1.65f);
                 select.Clear();
             }
+            if (TestingRanks && _frame==6) SeedRanks(em,units);
+            if (TestingRanks && _frame==9)
+            {
+                Require(hud.Primary==units[2],"Automatic veteran priority");
+                hud.Choose(0);
+            }
+            if (TestingRanks && _frame==11) Require(hud.Primary==units[0],"Manual priority");
+            if (TestingRanks && _frame==16)
+            {
+                Require(hud.Primary==units[13],"Hostile veteran priority");
+                hud.Choose(0);
+            }
             if (_frame==8)
             {
                 Require(AllFocus(units[13]),"Selection changed orders");
@@ -259,7 +323,17 @@ namespace ProjectLegion.Showcase.Editor
                 _battle.InspectedCount==_world.GetExistingSystemManaged<UnitSelectionSystem>().Inspection.Count,
                 "Ground indicators");
             Require(_battle.FlashCount==firing, "Signal lifetime");
-            if (_frame==1 || _frame==4 || _frame==90)
+            if (TestingRanks && (_frame==17 || _frame==779))
+            {
+                var cue = _battle.GetComponents<AudioSource>().FirstOrDefault(s=>s.clip && s.clip.name.StartsWith("Promotion "));
+                if (_frame==17) Require(!cue,"Unexpected preview chime");
+                else if (_battle.promotionVolume>0)
+                {
+                    Require(cue && cue.clip.samples>0,"Missing promotion cue");
+                    Log("Last promotion cue: "+cue.clip.name);
+                }
+            }
+            if (!TestingRanks && (_frame==1 || _frame==4 || _frame==90))
             {
                 var old = _camera.targetTexture;
                 try { _camera.targetTexture=_rt; _camera.Render(); }
@@ -272,11 +346,23 @@ namespace ProjectLegion.Showcase.Editor
         {
             var em = _world.EntityManager;
             double now = _world.Time.ElapsedTime;
+            var ranks = em.GetComponentData<DroneRanks>(_battle.Stream);
+            ulong previous = 0;
+            var lethal = new Dictionary<Entity,Entity>();
             foreach (var hit in em.GetBuffer<PulseEvent>(_battle.Stream,true))
             {
                 if (hit.Destroyed)
                 {
                     Require(Dead.Add(hit.Target) && Health[hit.Target]==0,"Duplicate/early death");
+                    Require(lethal[hit.Target]==hit.Source,"Last hit attribution");
+                    byte before = ranks.For(Kills[hit.Source]);
+                    byte after = ranks.For(++Kills[hit.Source]);
+                    if (after != before && Health[hit.Source]>0)
+                    {
+                        Health[hit.Source] = Math.Max(1, Health[hit.Source] + ranks.Stats(after).hp - ranks.Stats(before).hp);
+                        _promotions++;
+                        Log($"Promotion frame={_frame} shooter={hit.ShooterId} rank={after} kills={Kills[hit.Source]}");
+                    }
                     Log($"frame={_frame} death={hit.Target.Index} hostile={!hit.Hostile}");
                     _lastDeath = _frame;
                     continue;
@@ -285,10 +371,17 @@ namespace ProjectLegion.Showcase.Editor
                     Require(hit.Target==_battle.Units[12],"Automatic fire overrode focus");
                 Require(!Dead.Contains(hit.Target) && !Dead.Contains(hit.Source),"Stale target");
                 Require(Array.IndexOf(_battle.Units,hit.Target)>=12 != hit.Hostile,"Friendly fire");
-                Require(hit.CenterDistance<=_battle.range+.0001f,"Range");
-                Require(!Last.TryGetValue(hit.Source,out double last) || now-last>=_battle.interval-.0001,"Cooldown");
+                Require(hit.CenterDistance<=ranks.Range+.0001f,"Range");
+                Require(hit.ShooterId>previous,"Shot order");
+                previous=hit.ShooterId;
+                var stats = ranks.Stats(hit.Rank);
+                Require(hit.Rank==ranks.For(Kills[hit.Source]) && hit.Damage==stats.damage,"Shot stats");
+                _rankMask |= 1<<hit.Rank;
+                Require(!Ready.TryGetValue(hit.Source,out double deadline) || now>=deadline-.0001,"Cooldown");
+                Ready[hit.Source]=now+stats.interval;
                 Last[hit.Source]=now;
-                Health[hit.Target]=Math.Max(0,Health[hit.Target]-_battle.damage);
+                if (Health[hit.Target]>0 && Health[hit.Target]<=hit.Damage) lethal.Add(hit.Target,hit.Source);
+                Health[hit.Target]=Math.Max(0,Health[hit.Target]-hit.Damage);
                 if (hit.Hostile) _red++; else _green++;
             }
             foreach (var e in _battle.Units)
@@ -296,7 +389,14 @@ namespace ProjectLegion.Showcase.Editor
                 if (Dead.Contains(e))
                     Require(!em.HasComponent<UnitTag>(e) && !em.HasComponent<LocalTransform>(e) &&
                         !em.HasComponent<Combatant>(e),"Dead blocker");
-                else Require(em.GetComponentData<Combatant>(e).Health==Health[e],"Damage ledger");
+                else
+                {
+                    var c = em.GetComponentData<Combatant>(e);
+                    var stats = ranks.Stats(c.Rank);
+                    Require(c.Health==Health[e] && c.Maximum==stats.hp,"Damage ledger");
+                    Require(c.Kills==Kills[e] && c.Rank==ranks.For(Kills[e]) &&
+                        c.Interval==stats.interval && c.Damage==stats.damage,"Veterancy ledger");
+                }
             }
         }
 
@@ -333,6 +433,8 @@ namespace ProjectLegion.Showcase.Editor
                 if (_frame==780)
                 {
                     Log($"green={_green} red={_red} deaths={Dead.Count} last={_lastDeath} participants={Last.Count}");
+                    Log($"promotions={_promotions} firingRankMask={_rankMask}");
+                    if (TestingRanks) Require(_promotions>0 && _rankMask==15,"Rank coverage");
                     Require(_red>0 && _green>0 && Dead.Count>0,"Incomplete exchange");
                     Move(new Vector3(2,0,0));
                 }

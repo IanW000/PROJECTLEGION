@@ -7,9 +7,52 @@ using UnityEngine;
 
 namespace ProjectLegion.Gameplay
 {
+    [System.Serializable]
+    public struct RankStep
+    {
+        [Min(0), InspectorName("Required Kills"), Tooltip("Cumulative kills. Thresholds must increase with rank.")]
+        public int kills;
+        [Min(1), InspectorName("Maximum HP")] public int hp;
+        [Min(1), InspectorName("Attack Damage")] public int damage;
+        [Min(.1f), InspectorName("Attack Interval (s)")] public float interval;
+    }
+
+    internal struct DroneRanks : IComponentData
+    {
+        public RankStep Recruit, Veteran, Elite, Ace;
+        public float Range, SearchInterval;
+
+        internal byte For(int kills) => (byte)(kills >= Ace.kills ? 3 : kills >= Elite.kills ? 2 :
+            kills >= Veteran.kills ? 1 : 0);
+
+        internal RankStep Stats(byte rank) => rank switch
+        {
+            3 => Ace, 2 => Elite, 1 => Veteran, _ => Recruit
+        };
+
+        internal void Apply(ref Combatant unit, int kills, double now)
+        {
+            unit.Kills = kills;
+            byte rank = For(kills);
+            if (rank == unit.Rank) return;
+            var stats = Stats(rank);
+            // Preserve missing HP and the deadline for the shot already on cooldown.
+            if (unit.Health > 0)
+                unit.Health = math.clamp(unit.Health + stats.hp - unit.Maximum, 1, stats.hp);
+            unit.Maximum = stats.hp;
+            unit.Damage = stats.damage;
+            unit.Interval = stats.interval;
+            unit.Rank = rank;
+            unit.PromotedAt = now;
+        }
+    }
+
     internal struct Combatant : IComponentData
     {
         public bool Hostile;
+        public byte Rank;
+        public int Kills;
+        public double PromotedAt;
         public int Health, Maximum, Damage;
         public float Range, Interval, SearchInterval;
         public float3 MuzzleLocal, CoreLocal;
@@ -19,8 +62,11 @@ namespace ProjectLegion.Gameplay
         public bool FocusBlocked;
     }
 
-    internal struct PulseEvent : IBufferElementData
+    internal struct PulseEvent : IBufferElementData, System.IComparable<PulseEvent>
     {
+        public ulong ShooterId;
+        public byte Rank;
+        public int CompareTo(PulseEvent other) => ShooterId.CompareTo(other.ShooterId);
         public Entity Source, Target;
         public float3 From, To;
         public float CenterDistance;
@@ -204,6 +250,7 @@ namespace ProjectLegion.Gameplay
                     {
                         events.Add(new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
                             CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
+                            ShooterId = em.GetComponentData<UnitId>(unit).Value, Rank = state.Rank,
                             Hostile = state.Hostile, Damage = state.Damage });
                         state.NextShot = now + state.Interval;
                     }
@@ -219,11 +266,13 @@ namespace ProjectLegion.Gameplay
             // Simultaneous volley. Defer structural changes until all buffer reads finish.
             using var deaths = new NativeList<Entity>(Allocator.Temp);
             int shots = events.Length;
+            // One shot per shooter per tick. Stable IDs define simultaneous last-hit order.
+            if (shots > 1) events.AsNativeArray().Sort();
             for (int i = 0; i < shots; i++)
             {
                 var hit = events[i];
                 var victim = em.GetComponentData<Combatant>(hit.Target);
-                if (victim.Health == 0) continue;
+                if (victim.Health == 0 || victim.Hostile == hit.Hostile) continue;
                 victim.Health = math.max(0, victim.Health - hit.Damage);
                 victim.ShowUntil = now + 2;
                 em.SetComponentData(hit.Target, victim);
@@ -232,8 +281,18 @@ namespace ProjectLegion.Gameplay
                 hit.Destroyed = true;
                 events.Add(hit);
             }
-            foreach (var dead in deaths) em.DestroyEntity(dead);
             if (deaths.Length == 0) return;
+            var ranks = SystemAPI.GetSingleton<DroneRanks>();
+            // Only the first lethal transition appends a death. A mutual kill earns credit
+            // before cleanup, but a dead shooter cannot gain HP or return to play.
+            for (int i = shots; i < events.Length; i++)
+            {
+                var killer = events[i].Source;
+                var state = em.GetComponentData<Combatant>(killer);
+                ranks.Apply(ref state, state.Kills + 1, now);
+                em.SetComponentData(killer, state);
+            }
+            foreach (var dead in deaths) em.DestroyEntity(dead);
             foreach (var unit in units)
             {
                 if (!em.HasComponent<Combatant>(unit)) continue;
