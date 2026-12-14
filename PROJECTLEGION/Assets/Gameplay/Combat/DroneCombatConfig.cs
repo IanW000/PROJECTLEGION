@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ProjectLegion.Gameplay
 {
     // Duplicate an existing asset for a new preset. Runtime systems only see the value snapshot.
-    public sealed class DroneCombatConfig : ScriptableObject
+    public class DroneCombatConfig : ScriptableObject
     {
         [Header("Shared engagement settings")]
         [SerializeField, Range(1,20), Tooltip("Attack range in metres for all ranks.")]
@@ -44,7 +44,7 @@ namespace ProjectLegion.Gameplay
             return table;
         }
 
-        private void OnValidate()
+        protected void OnValidate()
         {
             var table = Snapshot();
             attackRange = table.Range;

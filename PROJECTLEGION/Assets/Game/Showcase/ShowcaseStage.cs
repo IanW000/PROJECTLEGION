@@ -107,7 +107,7 @@ namespace ProjectLegion.Showcase
                 foreach (var unit in _stage.Roster)
                 {
                     if (!em.HasComponent<LocalToWorld>(unit) ||
-                        (em.HasComponent<Combatant>(unit) && em.GetComponentData<Combatant>(unit).Melee)) continue;
+                        (em.HasComponent<Combatant>(unit) && em.GetComponentData<Combatant>(unit) is { Melee: true } or { Tank: true })) continue;
                     var transform = em.GetComponentData<LocalToWorld>(unit);
                     _drones[_count++] = transform.Value;
                     if (_stage._encounter || !em.IsComponentEnabled<UnitSelected>(unit)) continue;

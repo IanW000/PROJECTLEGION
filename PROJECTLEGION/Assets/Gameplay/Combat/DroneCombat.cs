@@ -65,7 +65,7 @@ namespace ProjectLegion.Gameplay
         public Entity Target, Focus;
         public double ApproachUntil, ProgressAt;
         public float2 ProgressPoint;
-        public bool FocusBlocked, Melee, Automatic;
+        public bool FocusBlocked, Melee, Automatic, Tank;
         public byte Attempts;
         public double RetryAt;
     }
@@ -74,7 +74,17 @@ namespace ProjectLegion.Gameplay
     {
         public ulong ShooterId;
         public byte Rank;
-        public int CompareTo(PulseEvent other) => ShooterId.CompareTo(other.ShooterId);
+        public MissilePhase Phase;
+        public uint LaunchId;
+        public ulong VictimId;
+        public float Radius;
+
+        public int CompareTo(PulseEvent other)
+        {
+            int order = ShooterId.CompareTo(other.ShooterId);
+            if (order==0) order = LaunchId.CompareTo(other.LaunchId);
+            return order!=0 ? order : VictimId.CompareTo(other.VictimId);
+        }
         public Entity Source, Target;
         public float3 From, To;
         public float CenterDistance;
@@ -129,21 +139,37 @@ namespace ProjectLegion.Gameplay
         internal BoxCollider[] Cover = System.Array.Empty<BoxCollider>();
 
         // Combat uses the basin's physical surface, not inflated navigation footprints.
-        internal bool Clear(float3 from, float3 to)
+        internal bool Clear(float3 from, float3 to) => ClearSegment(from,to,out _);
+
+        private bool ClearSegment(float3 from, float3 to, out float3 end)
         {
+            end = to;
             float length = math.distance(from, to);
             if (length < .0001f) return true;
             var ray = new Ray(from, (to - from) / length);
             var basin = BasinSurface.Active;
-            if (basin && basin.Ground && basin.Ground.Raycast(ray, out _, length)) return false;
+            bool blocked = false;
+            if (basin && basin.Ground && basin.Ground.Raycast(ray, out var terrain, length))
+            {
+                length = terrain.distance;
+                end = terrain.point;
+                blocked = true;
+            }
             foreach (var box in Cover)
             {
                 if (!box || !box.enabled || !box.gameObject.activeInHierarchy) continue;
                 // Physics rays alone miss a source already inside a collider.
-                if (box.bounds.Contains(from) && box.ClosestPoint(from) == (Vector3)from) return false;
-                if (box.Raycast(ray, out _, length)) return false;
+                if (box.bounds.Contains(from) && box.ClosestPoint(from) == (Vector3)from)
+                {
+                    end = from;
+                    return false;
+                }
+                if (!box.Raycast(ray, out var hit, length)) continue;
+                length = hit.distance;
+                end = hit.point;
+                blocked = true;
             }
-            return true;
+            return !blocked;
         }
 
         internal bool Visible(LocalTransform pose, Combatant state, Entity target, out float3 from, out float3 to)
@@ -162,6 +188,8 @@ namespace ProjectLegion.Gameplay
         internal bool SightLine(LocalTransform pose, Combatant state, float3 core, out float3 from, out float3 to)
         {
             from = pose.TransformPoint(state.MuzzleLocal);
+            if (state.Tank)
+                from = pose.Position + (float3)(BasinSurface.Tilt(pose.Position)*(Vector3)(from-pose.Position));
             to = core;
             return Clear(pose.TransformPoint(state.CoreLocal), from) && Clear(from, to);
         }
@@ -351,6 +379,15 @@ namespace ProjectLegion.Gameplay
             double now = SystemAPI.Time.ElapsedTime;
             var snapshot = World.GetExistingSystemManaged<UnitSpatialGridSystem>().GetSnapshot();
             using var units = _units.ToEntityArray(Allocator.Temp);
+            var stream = SystemAPI.GetSingletonEntity<DroneRanks>();
+            DynamicBuffer<MissileFlight> flights = default;
+            TankStats tank = default;
+            if (em.HasBuffer<MissileFlight>(stream))
+            {
+                flights = em.GetBuffer<MissileFlight>(stream);
+                tank = em.GetComponentData<TankStats>(stream);
+                Fly(flights, events, units, SystemAPI.Time.DeltaTime);
+            }
             bool ready = false;
             foreach (var unit in units)
             {
@@ -454,10 +491,12 @@ namespace ProjectLegion.Gameplay
                     // Validate again on the actual damage tick, including a retained target.
                     if (Visible(pose, state, state.Target, out var from, out var to))
                     {
-                        events.Add(new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
+                        var shot = new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
                             CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
                             ShooterId = em.GetComponentData<UnitId>(unit).Value, Rank = state.Rank,
-                            Hostile = state.Hostile, Melee = state.Melee, Damage = state.Damage });
+                            Hostile = state.Hostile, Melee = state.Melee, Damage = state.Damage };
+                        if (state.Tank) Launch(ref shot,tank,flights);
+                        events.Add(shot);
                         state.NextShot = now + state.Interval;
                     }
                     else
@@ -472,11 +511,12 @@ namespace ProjectLegion.Gameplay
             // Simultaneous volley. Defer structural changes until all buffer reads finish.
             using var deaths = new NativeList<Entity>(Allocator.Temp);
             int shots = events.Length;
-            // One shot per shooter per tick. Stable IDs define simultaneous last-hit order.
+            // Stable shooter, launch and victim IDs order simultaneous impacts.
             if (shots > 1) events.AsNativeArray().Sort();
             for (int i = 0; i < shots; i++)
             {
                 var hit = events[i];
+                if (hit.Phase is MissilePhase.Launch or MissilePhase.Burst) continue;
                 var victim = em.GetComponentData<Combatant>(hit.Target);
                 if (victim.Health == 0 || victim.Hostile == hit.Hostile) continue;
                 victim.Health = math.max(0, victim.Health - hit.Damage);
@@ -494,8 +534,11 @@ namespace ProjectLegion.Gameplay
             for (int i = shots; i < events.Length; i++)
             {
                 var killer = events[i].Source;
+                // A projectile may outlive its owner. Keep attribution on the death
+                // event, but never apply a promotion to a destroyed or recycled entity.
+                if (!em.HasComponent<Combatant>(killer)) continue;
                 var state = em.GetComponentData<Combatant>(killer);
-                var table = state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
+                var table = state.Tank ? tank.Ranks : state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
                 table.Apply(ref state, state.Kills + 1, now);
                 em.SetComponentData(killer, state);
             }

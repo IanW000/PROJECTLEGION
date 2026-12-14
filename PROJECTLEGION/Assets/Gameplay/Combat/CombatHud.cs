@@ -258,14 +258,15 @@ namespace ProjectLegion.Gameplay
                 {
                     _frames[i].color=i<count && _members[i]==primary ? Gold : Ink;
                     _slots[i].color=i<count ? tint : Ink;
-                    bool melee = i<count && em.GetComponentData<Combatant>(_members[i]).Melee;
-                    _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,melee ? 0 : 45);
+                    var unit = i<count ? em.GetComponentData<Combatant>(_members[i]) : default;
+                    _slots[i].rectTransform.sizeDelta=unit.Tank ? new Vector2(21,11) : new Vector2(13,13);
+                    _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,unit.Melee || unit.Tank ? 0 : 45);
                 }
                 foreach (var mark in _portrait) mark.color=tint;
                 _heading.text=!active ? "02    /    INSPECTOR" :
                     $"02    /    {(c.Hostile ? "HOSTILE" : "FRIENDLY")}    •    {em.GetComponentData<UnitId>(primary).Value:00}";
                 _heading.color=_status.color=_bar.color=_accent.color=tint;
-                _name.text=active ? (c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
+                _name.text=active ? (c.Tank ? "MISSILE TANK" : c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
                 _stats.text=active ? $"DAMAGE   {c.Damage}      /      RANGE   {c.Range:0.#} m      /      INTERVAL   {c.Interval:0.##} s" :
                     "Select a unit to inspect its systems";
                 _action.text=hostile ? "LMB    /    Inspect another unit" : count>0 ? "RMB    /    Ground     Move" : "LMB    /    Inspect unit";

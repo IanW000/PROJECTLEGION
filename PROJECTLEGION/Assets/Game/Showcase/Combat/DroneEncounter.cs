@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 namespace ProjectLegion.Showcase
 {
     [RequireComponent(typeof(ShowcaseStage))]
-    public sealed class DroneEncounter : MonoBehaviour
+    public sealed partial class DroneEncounter : MonoBehaviour
     {
         public Material enemyHull, enemySignal, pulse;
         [Tooltip("Edit the asset in Edit Mode. Changes apply at the next deployment.")]
@@ -22,6 +22,12 @@ namespace ProjectLegion.Showcase
         public GameObject robotModel;
         public Material robotMaterial;
         private AssaultView _robots;
+
+        [Header("Optional combined arms")]
+        public MissileTankConfig tankConfig;
+        public GameObject tankPrefab;
+        public Material tankHull;
+        private TankView _tanks;
 
         [Header("Combat presentation")]
         [Min(.05f)] public float tracerTime = .18f, burstTime = .65f;
@@ -80,6 +86,8 @@ namespace ProjectLegion.Showcase
                 return;
             }
             var ranks = combatConfig.Snapshot();
+            var tankStats = tankConfig ? tankConfig.TankSnapshot() : default;
+            if (tankConfig) _tanks = new TankView(tankPrefab,tankHull);
             var assault = assaultConfig ? assaultConfig.Snapshot() : default;
             if (assaultConfig)
             {
@@ -132,8 +140,9 @@ namespace ProjectLegion.Showcase
             {
                 var unit = Units[i];
                 int row = i - friends.Length;
-                bool melee = assaultConfig && (row >= -4 && row < 0 || row == 0 || row == 3);
-                var table = melee ? assault : ranks;
+                bool tank = tankConfig && (i==0 || i==3 || row==6);
+                bool melee = assaultConfig && (row >= (tankConfig ? -3 : -4) && row < 0 || row == 0 || row == 3);
+                var table = tank ? tankStats.Ranks : melee ? assault : ranks;
                 var recruit = table.Recruit;
                 var core = (float3)bounds.center;
                 if (melee)
@@ -141,14 +150,27 @@ namespace ProjectLegion.Showcase
                     core = new float3(0,.95f,0) / em.GetComponentData<LocalTransform>(unit).Scale;
                     _robots.Add(em,unit,row >= 0);
                 }
-                em.AddComponentData(unit, new Combatant { Hostile = row >= 0, Melee = melee,
-                    CoreLocal = core, MuzzleLocal = melee ? core : (float3)(bounds.center + Vector3.Scale(bounds.extents,muzzle)),
+                var port = melee ? core : (float3)(bounds.center + Vector3.Scale(bounds.extents,muzzle));
+                if (tank)
+                {
+                    float scale = em.GetComponentData<LocalTransform>(unit).Scale;
+                    core = new float3(0,.32f,0)/scale;
+                    port = new float3(.132f,.54f,.22f)/scale;
+                    _tanks.Add(em,unit);
+                }
+                em.AddComponentData(unit, new Combatant { Hostile = row >= 0, Melee = melee, Tank = tank,
+                    CoreLocal = core, MuzzleLocal = port,
                     Health = recruit.hp, Maximum = recruit.hp, Damage = recruit.damage, Range = table.Range,
                     Interval = recruit.interval, SearchInterval = table.SearchInterval,
                     NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * table.SearchInterval / Units.Length });
             }
             Stream = em.CreateEntity();
             if (assaultConfig) em.AddComponentData(Stream,new AssaultRanks { Table = assault });
+            if (tankConfig)
+            {
+                em.AddComponentData(Stream,tankStats);
+                em.AddBuffer<MissileFlight>(Stream);
+            }
             em.AddComponentData(Stream, ranks);
             em.AddBuffer<PulseEvent>(Stream);
             _movement = world.GetExistingSystemManaged<UnitMovementSystem>();
@@ -158,12 +180,14 @@ namespace ProjectLegion.Showcase
 
         private void LateUpdate()
         {
+            if (_tanks != null && _world.IsCreated) _tanks.Draw(_world.EntityManager);
             if (_robots != null && _world.IsCreated) _robots.Update(_world.EntityManager,_world.Time.ElapsedTime);
         }
 
         private void OnDestroy()
         {
             _robots?.Release();
+            _tanks?.Release();
             _audio?.Release();
             if (_mesh) Destroy(_mesh);
             if (_friendlyRing) Destroy(_friendlyRing);
@@ -182,8 +206,11 @@ namespace ProjectLegion.Showcase
             {
                 foreach (var hit in em.GetBuffer<PulseEvent>(Stream, true))
                 {
+                    if (hit.Phase==MissilePhase.Splash && !hit.Destroyed) continue;
                     _active.Add((hit, now));
                     if (hit.Destroyed) _audio.Trigger(3,now,burstVolume);
+                    else if (hit.Phase==MissilePhase.Burst) _audio.Trigger(3,now,burstVolume*.7f);
+                    else if (hit.Phase==MissilePhase.Launch) _audio.Trigger(1,now,fireVolume);
                     else if (hit.Melee)
                     {
                         _robots?.Strike(hit.Source,now);
@@ -204,14 +231,18 @@ namespace ProjectLegion.Showcase
             _vertices.Clear();
             _colors.Clear();
             _indices.Clear();
+            if (_tanks!=null)
+                foreach (var flight in em.GetBuffer<MissileFlight>(Stream,true)) DrawFlight(flight);
             for (int i = _active.Count - 1; i >= 0; --i)
             {
                 var (hit, start) = _active[i];
-                float t = (float)(now - start) / (hit.Destroyed ? burstTime : tracerTime);
+                float t = (float)(now - start) / (hit.Destroyed || hit.Phase==MissilePhase.Burst ? burstTime : tracerTime);
                 if (t >= 1) { _active.RemoveAt(i); continue; }
                 Vector3 a = hit.From;
                 Vector3 b = hit.To;
                 Color tint = hit.Hostile ? new Color(1,.085f,.008f) : new Color(.04f,1,.52f);
+                if (hit.Phase==MissilePhase.Launch) { Star(a,.36f*(1-t),Color.white); continue; }
+                if (hit.Phase==MissilePhase.Burst) { DrawBurst(hit,t); continue; }
                 if (!hit.Destroyed)
                 {
                     float fade = 1-t;
