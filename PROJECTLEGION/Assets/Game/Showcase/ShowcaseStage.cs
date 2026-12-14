@@ -51,6 +51,10 @@ namespace ProjectLegion.Showcase
             if (query.CalculateEntityCount() != 12) return;
             using var units = query.ToEntityArray(Allocator.Temp);
             var roster = units.ToArray().OrderBy(e => em.GetComponentData<UnitId>(e).Value).ToList();
+            // UnitSpawnSystem's counter survives a scene reload. Keep this roster's
+            // IDs disjoint from the scenario clones numbered from 13 onwards.
+            for (int i = 0; i < roster.Count; i++)
+                em.SetComponentData(roster[i], new UnitId { Value = (ulong)i + 1 });
             if (TryGetComponent(out _encounter))
             {
                 Roster = roster.ToArray();
@@ -102,7 +106,8 @@ namespace ProjectLegion.Showcase
                 _count = _selected = 0;
                 foreach (var unit in _stage.Roster)
                 {
-                    if (!em.HasComponent<LocalToWorld>(unit)) continue;
+                    if (!em.HasComponent<LocalToWorld>(unit) ||
+                        (em.HasComponent<Combatant>(unit) && em.GetComponentData<Combatant>(unit).Melee)) continue;
                     var transform = em.GetComponentData<LocalToWorld>(unit);
                     _drones[_count++] = transform.Value;
                     if (_stage._encounter || !em.IsComponentEnabled<UnitSelected>(unit)) continue;

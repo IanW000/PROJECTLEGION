@@ -21,12 +21,13 @@ namespace ProjectLegion.Showcase.Editor
             if (!EditorApplication.isPlaying || !hud || !battle || world == null || !world.IsCreated ||
                 !world.EntityManager.HasComponent<Combatant>(hud.Primary))
             {
-                EditorGUILayout.HelpBox("Play the combat scene and select or inspect a drone.",MessageType.Info);
+                EditorGUILayout.HelpBox("Play the combat scene and select or inspect a unit.",MessageType.Info);
                 return;
             }
             var em = world.EntityManager;
             var ranks = em.GetComponentData<DroneRanks>(battle.Stream);
             var unit = em.GetComponentData<Combatant>(hud.Primary);
+            if (unit.Melee) ranks = em.GetComponentData<AssaultRanks>(battle.Stream).Table;
             GUILayout.Label($"HUD primary #{em.GetComponentData<UnitId>(hud.Primary).Value}   /   Play Mode only");
             GUILayout.BeginHorizontal();
             for (byte i=0;i<4;i++)

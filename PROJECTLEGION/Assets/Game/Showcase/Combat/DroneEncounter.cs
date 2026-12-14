@@ -17,6 +17,12 @@ namespace ProjectLegion.Showcase
         [Tooltip("Edit the asset in Edit Mode. Changes apply at the next deployment.")]
         public DroneCombatConfig combatConfig;
 
+        [Header("Optional mixed deployment")]
+        public DroneCombatConfig assaultConfig;
+        public GameObject robotModel;
+        public Material robotMaterial;
+        private AssaultView _robots;
+
         [Header("Combat presentation")]
         [Min(.05f)] public float tracerTime = .18f, burstTime = .65f;
         [Tooltip("Mesh-local offset in half-extents from the Beacon centre. +Z is forward.")]
@@ -74,7 +80,12 @@ namespace ProjectLegion.Showcase
                 return;
             }
             var ranks = combatConfig.Snapshot();
-            var recruit = ranks.Recruit;
+            var assault = assaultConfig ? assaultConfig.Snapshot() : default;
+            if (assaultConfig)
+            {
+                assault.Range = Mathf.Clamp(assault.Range,1,2);
+                _robots = new AssaultView(robotModel,robotMaterial);
+            }
             _world = world;
             var stage = _stage = GetComponent<ShowcaseStage>();
             _selection = world.GetOrCreateSystemManaged<UnitSelectionSystem>();
@@ -118,12 +129,26 @@ namespace ProjectLegion.Showcase
                 DronePaint.Apply(em, e, enemyHull, enemySignal);
             }
             for (int i = 0; i < Units.Length; i++)
-                em.AddComponentData(Units[i], new Combatant { Hostile = i >= friends.Length,
-                    CoreLocal = bounds.center, MuzzleLocal = bounds.center + Vector3.Scale(bounds.extents,muzzle),
-                    Health = recruit.hp, Maximum = recruit.hp, Damage = recruit.damage, Range = ranks.Range,
-                    Interval = recruit.interval, SearchInterval = ranks.SearchInterval,
-                    NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * ranks.SearchInterval / Units.Length });
+            {
+                var unit = Units[i];
+                int row = i - friends.Length;
+                bool melee = assaultConfig && (row >= -4 && row < 0 || row == 0 || row == 3);
+                var table = melee ? assault : ranks;
+                var recruit = table.Recruit;
+                var core = (float3)bounds.center;
+                if (melee)
+                {
+                    core = new float3(0,.95f,0) / em.GetComponentData<LocalTransform>(unit).Scale;
+                    _robots.Add(em,unit,row >= 0);
+                }
+                em.AddComponentData(unit, new Combatant { Hostile = row >= 0, Melee = melee,
+                    CoreLocal = core, MuzzleLocal = melee ? core : (float3)(bounds.center + Vector3.Scale(bounds.extents,muzzle)),
+                    Health = recruit.hp, Maximum = recruit.hp, Damage = recruit.damage, Range = table.Range,
+                    Interval = recruit.interval, SearchInterval = table.SearchInterval,
+                    NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * table.SearchInterval / Units.Length });
+            }
             Stream = em.CreateEntity();
+            if (assaultConfig) em.AddComponentData(Stream,new AssaultRanks { Table = assault });
             em.AddComponentData(Stream, ranks);
             em.AddBuffer<PulseEvent>(Stream);
             _movement = world.GetExistingSystemManaged<UnitMovementSystem>();
@@ -131,8 +156,14 @@ namespace ProjectLegion.Showcase
             _hud.Bind(world, Units);
         }
 
+        private void LateUpdate()
+        {
+            if (_robots != null && _world.IsCreated) _robots.Update(_world.EntityManager,_world.Time.ElapsedTime);
+        }
+
         private void OnDestroy()
         {
+            _robots?.Release();
             _audio?.Release();
             if (_mesh) Destroy(_mesh);
             if (_friendlyRing) Destroy(_friendlyRing);
@@ -153,6 +184,11 @@ namespace ProjectLegion.Showcase
                 {
                     _active.Add((hit, now));
                     if (hit.Destroyed) _audio.Trigger(3,now,burstVolume);
+                    else if (hit.Melee)
+                    {
+                        _robots?.Strike(hit.Source,now);
+                        _audio.Trigger(2,now,impactVolume*1.5f);
+                    }
                     else
                     {
                         _flashUntil[hit.Source] = now + firingSeconds;
@@ -183,6 +219,22 @@ namespace ProjectLegion.Showcase
                     // Use the rank at emission even if this hit promotes or outlives its source.
                     float power = 1 + .18f*hit.Rank;
                     tint = Color.Lerp(tint, Color.white, .055f*hit.Rank);
+                    if (hit.Melee)
+                    {
+                        var side = Vector3.Cross(Vector3.up,b-a).normalized;
+                        var lastPoint = a;
+                        for (int j=1; j<=8; j++)
+                        {
+                            float u = j/8f;
+                            var point = Vector3.Lerp(a,b,u) + Mathf.Sin(u*Mathf.PI) *
+                                (side*(.55f-t) + Vector3.up*.36f);
+                            Line(lastPoint,point,.105f*power*fade,tint);
+                            Line(lastPoint,point,.042f*fade,Color.white);
+                            lastPoint = point;
+                        }
+                        Star(b,.48f*power*fade,Color.white);
+                        continue;
+                    }
                     if (hit.Rank >= 2)
                     {
                         Vector3 side = Vector3.Cross(_forward,b-a).normalized;
@@ -263,7 +315,7 @@ namespace ProjectLegion.Showcase
                     Ring(pose.Position,.76f+.34f*(1-remaining),new Color(1,.82f,.27f,remaining));
                 }
                 float scale = Mathf.Clamp(depth/25f,.72f,1.55f);
-                Vector3 p = core + _up*(.65f+.16f*scale);
+                Vector3 p = core + _up*((c.Melee ? 1.08f : .65f)+.16f*scale);
                 if (c.Rank > 0)
                 {
                     float age = (float)(now - c.PromotedAt);
@@ -295,7 +347,9 @@ namespace ProjectLegion.Showcase
             foreach (var e in Units)
             {
                 if (!em.HasComponent<UnitSelected>(e) || !em.IsComponentEnabled<UnitSelected>(e)) continue;
-                var target = em.GetComponentData<Combatant>(e).Focus;
+                var order = em.GetComponentData<Combatant>(e);
+                if (order.Automatic) continue;
+                var target = order.Focus;
                 if (target != Entity.Null && em.HasComponent<Combatant>(target)) _focused.Add(target);
             }
         }

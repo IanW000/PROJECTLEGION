@@ -72,13 +72,21 @@ namespace ProjectLegion.Showcase.Editor
         private static readonly Dictionary<Entity,double> Ready = new();
         private static int _rankMask, _promotions;
 
-        private static void Start(bool record, bool focus=false, bool ranks=false)
+        [MenuItem("PROJECTLEGION/Combat/Check mixed encounter")]
+        public static void CheckMixed() => Start(false,true,false,true);
+        private static readonly HashSet<Entity> Assault = new();
+        private static readonly HashSet<Entity> Contacts = new();
+        private static int _strikes, _meleePromotions;
+        private static readonly Dictionary<Entity,float3> BeforeReturn = new();
+
+        private static void Start(bool record, bool focus=false, bool ranks=false, bool mixed=false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage()!=null)
                 throw new InvalidOperationException("Return to Edit Mode first.");
             for (int i=0;i<SceneManager.sceneCount;i++)
                 if (SceneManager.GetSceneAt(i).isDirty) throw new InvalidOperationException("Save changes first.");
-            EditorSceneManager.OpenScene("Assets/Game/Scenes/FrontierOutpost_Combat.unity");
+            EditorSceneManager.OpenScene(mixed ? "Assets/Game/Scenes/FrontierOutpost_Mixed.unity" :
+                "Assets/Game/Scenes/FrontierOutpost_Combat.unity");
             var path = Path.GetFullPath("../.utmp/Showcase/V10/"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
             Directory.CreateDirectory(path);
             SessionState.SetString(Key,path);
@@ -104,7 +112,8 @@ namespace ProjectLegion.Showcase.Editor
         {
             _frame = _green = _red = _lastDeath = 0;
             Last.Clear(); Health.Clear(); Dead.Clear();
-            Kills.Clear(); Ready.Clear();
+            Kills.Clear(); Ready.Clear(); Assault.Clear(); Contacts.Clear(); BeforeReturn.Clear();
+            _strikes = _meleePromotions = 0;
             _rankMask = _promotions = 0;
             _camera = Camera.main;
             Object.FindFirstObjectByType<RtsCameraController>().enabled = false;
@@ -128,6 +137,9 @@ namespace ProjectLegion.Showcase.Editor
             {
                 var e = units[i];
                 var c = em.GetComponentData<Combatant>(e);
+                if (c.Melee) Assault.Add(e);
+                table = c.Melee ? em.GetComponentData<AssaultRanks>(_battle.Stream).Table :
+                    em.GetComponentData<DroneRanks>(_battle.Stream);
                 Require(c.Hostile==(i>=12) && c.Health==table.Recruit.hp && c.Maximum==c.Health &&
                     c.Damage==table.Recruit.damage && c.Interval==table.Recruit.interval &&
                     c.Range==table.Range && c.SearchInterval==table.SearchInterval,"Deployment stats");
@@ -135,8 +147,26 @@ namespace ProjectLegion.Showcase.Editor
                 Health[e] = c.Health;
                 Kills[e] = 0;
             }
+            if (_battle.assaultConfig)
+            {
+                Log(_battle.robotModel && _battle.robotMaterial ? "Robert references resolved" :
+                    "Simulation only: Robert render assets missing");
+                Require(Assault.Count==6 && units.Take(12).Count(Assault.Contains)==4,"Robot deployment");
+            }
             Log("12 selected / 8 hostile excluded");
             if (_movie == null) CheckSight(em, units[0]);
+        }
+
+        private static void SeedMelee(EntityManager em)
+        {
+            // Test-only starting progress. Damage and promotion still require real attacks.
+            foreach (var e in Assault)
+            {
+                var state = em.GetComponentData<Combatant>(e);
+                if (state.Hostile) continue;
+                state.Kills = Kills[e] = em.GetComponentData<AssaultRanks>(_battle.Stream).Table.Veteran.kills-1;
+                em.SetComponentData(e,state);
+            }
         }
 
         private static void CheckSight(EntityManager em, Entity unit)
@@ -297,10 +327,15 @@ namespace ProjectLegion.Showcase.Editor
                 commands.Focus(units[12],1.65f);
                 InspectRow();
             }
-            if (_frame==17) Require(AllFocus(units[12]),"Focus lost");
+            if (_frame==17)
+            {
+                Require(AllFocus(units[12]),"Focus lost");
+                if (Assault.Count>0) SeedMelee(em);
+            }
             if (Dead.Contains(units[12]) && !commands.HasRecipients && hud.Primary!=units[12])
             {
-                Require(AllFocus(Entity.Null),"Dead focus");
+                Require(units.Take(12).Where(e=>em.HasComponent<Combatant>(e)).All(e=>
+                    em.GetComponentData<Combatant>(e).Automatic || em.GetComponentData<Combatant>(e).Focus==Entity.Null),"Dead focus");
                 Require(hud.Count==7 && hud.Primary==units[13] && select.Inspection.Count==7,"Primary fallback");
                 Log($"Inspected focus destroyed and orders cleared at {_frame}");
                 select.SelectBox(_camera,_camera.pixelRect,false);
@@ -317,7 +352,7 @@ namespace ProjectLegion.Showcase.Editor
                 if (Dead.Contains(e)) continue;
                 living++;
                 if (em.HasComponent<UnitSelected>(e) && em.IsComponentEnabled<UnitSelected>(e)) selected++;
-                if (Last.TryGetValue(e,out double shot) && now < shot + _battle.firingSeconds) firing++;
+                if (!Assault.Contains(e) && Last.TryGetValue(e,out double shot) && now < shot + _battle.firingSeconds) firing++;
             }
             Require(_battle.Footprints==living && _battle.SelectedCount==selected &&
                 _battle.InspectedCount==_world.GetExistingSystemManaged<UnitSelectionSystem>().Inspection.Count,
@@ -351,6 +386,9 @@ namespace ProjectLegion.Showcase.Editor
             var lethal = new Dictionary<Entity,Entity>();
             foreach (var hit in em.GetBuffer<PulseEvent>(_battle.Stream,true))
             {
+                Require(Assault.Contains(hit.Source)==hit.Melee,"Attack type");
+                ranks = hit.Melee ? em.GetComponentData<AssaultRanks>(_battle.Stream).Table :
+                    em.GetComponentData<DroneRanks>(_battle.Stream);
                 if (hit.Destroyed)
                 {
                     Require(Dead.Add(hit.Target) && Health[hit.Target]==0,"Duplicate/early death");
@@ -361,6 +399,7 @@ namespace ProjectLegion.Showcase.Editor
                     {
                         Health[hit.Source] = Math.Max(1, Health[hit.Source] + ranks.Stats(after).hp - ranks.Stats(before).hp);
                         _promotions++;
+                        if (hit.Melee) _meleePromotions++;
                         Log($"Promotion frame={_frame} shooter={hit.ShooterId} rank={after} kills={Kills[hit.Source]}");
                     }
                     Log($"frame={_frame} death={hit.Target.Index} hostile={!hit.Hostile}");
@@ -372,6 +411,12 @@ namespace ProjectLegion.Showcase.Editor
                 Require(!Dead.Contains(hit.Target) && !Dead.Contains(hit.Source),"Stale target");
                 Require(Array.IndexOf(_battle.Units,hit.Target)>=12 != hit.Hostile,"Friendly fire");
                 Require(hit.CenterDistance<=ranks.Range+.0001f,"Range");
+                if (hit.Melee)
+                {
+                    _strikes++;
+                    if (hit.Target==_battle.Units[12] && Contacts.Add(hit.Source))
+                        Log($"Contact #{hit.ShooterId} frame={_frame} distance={hit.CenterDistance:F2}");
+                }
                 Require(hit.ShooterId>previous,"Shot order");
                 previous=hit.ShooterId;
                 var stats = ranks.Stats(hit.Rank);
@@ -392,6 +437,8 @@ namespace ProjectLegion.Showcase.Editor
                 else
                 {
                     var c = em.GetComponentData<Combatant>(e);
+                    ranks = c.Melee ? em.GetComponentData<AssaultRanks>(_battle.Stream).Table :
+                        em.GetComponentData<DroneRanks>(_battle.Stream);
                     var stats = ranks.Stats(c.Rank);
                     Require(c.Health==Health[e] && c.Maximum==stats.hp,"Damage ledger");
                     Require(c.Kills==Kills[e] && c.Rank==ranks.For(Kills[e]) &&
@@ -420,7 +467,17 @@ namespace ProjectLegion.Showcase.Editor
                 if (_frame<Approach.Frames) Approach.Pose(_camera,(float)_frame/Approach.Frames);
                 else Exchange.Pose(_camera,(float)(_frame-Approach.Frames)/Exchange.Frames);
                 if (SessionState.GetBool(Key+"Focus",false)) CheckOrders();
-                else if (_frame==18) Move(Approach.Goal);
+                if (_frame==40 && Assault.Count>0)
+                {
+                    var manager = _world.EntityManager;
+                    var slots = Assault.Where(e=>!manager.GetComponentData<Combatant>(e).Hostile)
+                        .Select(e=>manager.GetComponentData<UnitMoveTarget>(e).DestinationXZ).ToArray();
+                    float diameter = 2*_world.GetExistingSystemManaged<UnitMovementSystem>().CollisionRadius;
+                    for (int i=0;i<slots.Length;i++)
+                        for (int j=0;j<i;j++)
+                            Require(math.distance(slots[i],slots[j])>=diameter,"Overlapping approach slots");
+                }
+                if (_frame==18 && !SessionState.GetBool(Key+"Focus",false)) Move(Approach.Goal);
                 if (_frame==65)
                 {
                     Require(_battle.Units.Take(12).All(e=>_world.EntityManager.GetComponentData<LocalTransform>(e).Position.z>0),"Approach");
@@ -434,6 +491,14 @@ namespace ProjectLegion.Showcase.Editor
                 {
                     Log($"green={_green} red={_red} deaths={Dead.Count} last={_lastDeath} participants={Last.Count}");
                     Log($"promotions={_promotions} firingRankMask={_rankMask}");
+                    if (_battle.assaultConfig)
+                    {
+                        Log($"Melee hits={_strikes} focus attackers={Contacts.Count} promotions={_meleePromotions}");
+                        foreach (var unit in Assault)
+                            if (!Dead.Contains(unit) && !_world.EntityManager.GetComponentData<Combatant>(unit).Hostile)
+                                BeforeReturn[unit]=_world.EntityManager.GetComponentData<LocalTransform>(unit).Position;
+                        Require(Contacts.Count>=2 && _meleePromotions>0 && _green+_red>_strikes,"Mixed engagement");
+                    }
                     if (TestingRanks) Require(_promotions>0 && _rankMask==15,"Rank coverage");
                     Require(_red>0 && _green>0 && Dead.Count>0,"Incomplete exchange");
                     Move(new Vector3(2,0,0));
@@ -444,6 +509,13 @@ namespace ProjectLegion.Showcase.Editor
                 int returned=survivors.Count(e=>em.GetComponentData<LocalTransform>(e).Position.z<4);
                 Log($"returned={returned}/{survivors.Length} enemies={20-Dead.Count-survivors.Length}");
                 Require(returned>0,"Survivor command");
+                if (BeforeReturn.Count>0)
+                {
+                    int moved=BeforeReturn.Count(pair=>em.HasComponent<Combatant>(pair.Key) &&
+                        em.GetComponentData<LocalTransform>(pair.Key).Position.z < pair.Value.z-.5f);
+                    Log($"Robots moving back={moved}/{BeforeReturn.Count}");
+                    Require(moved>0,"Robot return order");
+                }
                 Log("PASS");
                 SessionState.SetInt(Key+"Code",0);
                 EditorApplication.ExitPlaymode();

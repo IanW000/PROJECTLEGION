@@ -69,6 +69,9 @@ namespace ProjectLegion.Gameplay
                     !EntityManager.HasComponent<Combatant>(entity)) continue;
                 var aabb = renderBounds.ValueRO.Value;
                 var bounds = new Bounds(aabb.Center, aabb.Size);
+                if (EntityManager.HasComponent<Combatant>(entity) && EntityManager.GetComponentData<Combatant>(entity).Melee)
+                    bounds = new Bounds((Vector3)EntityManager.GetComponentData<LocalTransform>(entity).Position +
+                        Vector3.up*.9f, new Vector3(.92f,1.8f,.92f));
                 if (!bounds.IntersectRay(ray, out float distance) || distance > nearestDistance ||
                     (distance == nearestDistance && id.ValueRO.Value >= nearestId))
                     continue;

@@ -47,6 +47,11 @@ namespace ProjectLegion.Gameplay
         }
     }
 
+    internal struct AssaultRanks : IComponentData
+    {
+        public DroneRanks Table;
+    }
+
     internal struct Combatant : IComponentData
     {
         public bool Hostile;
@@ -58,8 +63,11 @@ namespace ProjectLegion.Gameplay
         public float3 MuzzleLocal, CoreLocal;
         public double NextShot, NextSearch, ShowUntil;
         public Entity Target, Focus;
-        public double ApproachUntil;
-        public bool FocusBlocked;
+        public double ApproachUntil, ProgressAt;
+        public float2 ProgressPoint;
+        public bool FocusBlocked, Melee, Automatic;
+        public byte Attempts;
+        public double RetryAt;
     }
 
     internal struct PulseEvent : IBufferElementData, System.IComparable<PulseEvent>
@@ -70,12 +78,28 @@ namespace ProjectLegion.Gameplay
         public Entity Source, Target;
         public float3 From, To;
         public float CenterDistance;
-        public bool Hostile, Destroyed;
+        public bool Hostile, Destroyed, Melee;
         public int Damage;
     }
 
     internal static class DronePaint
     {
+        internal static void HideBeacon(EntityManager em, Entity root)
+        {
+            if (em.HasBuffer<LinkedEntityGroup>(root))
+            {
+                using var group = em.GetBuffer<LinkedEntityGroup>(root).ToNativeArray(Allocator.Temp);
+                foreach (var item in group) Hide(item.Value);
+            }
+            else Hide(root);
+
+            void Hide(Entity part)
+            {
+                if (em.HasComponent<MaterialMeshInfo>(part))
+                    em.SetComponentEnabled<MaterialMeshInfo>(part,false);
+            }
+        }
+
         // Preserve baked multi-material ranges and mesh indices. Clone only the reference table.
         internal static void Apply(EntityManager em, Entity root, Material hull, Material signal)
         {
@@ -125,6 +149,12 @@ namespace ProjectLegion.Gameplay
         internal bool Visible(LocalTransform pose, Combatant state, Entity target, out float3 from, out float3 to)
         {
             var other = EntityManager.GetComponentData<LocalTransform>(target);
+            if (state.Melee && math.distance(pose.Position,other.Position) <= state.Range &&
+                !ContactClear(pose.Position.xz, other.Position.xz))
+            {
+                from = to = default;
+                return false;
+            }
             return SightLine(pose, state, other.TransformPoint(EntityManager.GetComponentData<Combatant>(target).CoreLocal),
                 out from, out to);
         }
@@ -156,14 +186,21 @@ namespace ProjectLegion.Gameplay
                 state.NextSearch = 0;
             }
             state.Focus = focus;
+            state.Automatic = false;
+            state.Attempts = 0;
+            state.RetryAt = 0;
             if (focus != Entity.Null)
             {
                 if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile)
                     return false;
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 move = !Valid(focus,state,pose.Position) || !Visible(pose,state,focus,out _,out _);
+                // A melee focus reserves a contact slot instead of joining the ranged formation.
+                if (state.Melee) move = false;
                 if (!move) Halt(unit);
-                state.ApproachUntil = World.Time.ElapsedTime + 30;
+                state.ProgressPoint = pose.Position.xz;
+                state.ProgressAt = World.Time.ElapsedTime;
+                state.ApproachUntil = state.ProgressAt + 30;
             }
             em.SetComponentData(unit,state);
             return move;
@@ -174,7 +211,130 @@ namespace ProjectLegion.Gameplay
             Halt(unit);
             state.Focus = state.Target = Entity.Null;
             state.FocusBlocked = blocked;
+            state.Automatic = false;
             state.NextSearch = 0;
+        }
+
+        private void BlockApproach(Entity unit, ref Combatant state)
+        {
+            if (state.Automatic)
+            {
+                ReleaseFocus(unit, ref state, true);
+                return;
+            }
+            Halt(unit);
+            state.FocusBlocked = true;
+        }
+
+        // Sample only at the configured target-search cadence. A normal detour
+        // counts as progress even when it initially moves away from the enemy.
+        private void CheckProgress(Entity unit, ref Combatant state, float2 position, double now)
+        {
+            if (state.Automatic || !EntityManager.IsComponentEnabled<UnitMoveTarget>(unit)) return;
+            if (math.distancesq(state.ProgressPoint,position) >= .5f*.5f)
+            {
+                state.ProgressAt = now;
+                state.ProgressPoint = position;
+                state.ApproachUntil = now + 30;
+                return;
+            }
+            double stalled = now - state.ProgressAt;
+            if (stalled < 4) return;
+            var nav = EntityManager.GetComponentData<UnitNavigationState>(unit);
+            var detector = World.GetExistingSystemManaged<UnitStuckDetectionSystem>();
+            bool waiting = detector != null &&
+                StuckProbe.IsWaiting(EntityManager.GetComponentData<UnitMovementProgress>(unit),detector.Epoch);
+            // Let pending recovery finish while the unit defends itself in place.
+            if (waiting || nav.Recovery.Phase == NavigationRecoveryPhase.Cooldown || stalled >= 8)
+                state.FocusBlocked = true;
+        }
+
+        // A clear chest-height ray alone could cross a short impassable ledge.
+        private bool ContactClear(float2 from, float2 to)
+        {
+            var nav = World.GetExistingSystemManaged<UnitNavigationSystem>();
+            if (nav == null || !nav.GridReady) return false;
+            var grid = nav.RecoveryGrid;
+            int steps = math.max(1, (int)math.ceil(math.distance(from,to) / grid.CellSize));
+            var previous = from;
+            for (int i = 1; i <= steps; i++)
+            {
+                var point = math.lerp(from,to,(float)i/steps);
+                if (!grid.TryWorldToCell(previous,out var a) || !grid.TryWorldToCell(point,out var b) ||
+                    !NavigationMovementConstraint.Create(grid,a,b).Allows(previous,point)) return false;
+                previous = point;
+            }
+            return true;
+        }
+
+        private ulong _contactCommand = 1UL << 63;
+
+        private void Approach(Entity unit, ref Combatant state, float3 origin, double now,
+            SpatialGrid occupancy, NativeArray<Entity> units)
+        {
+            var em = EntityManager;
+            var target = em.GetComponentData<LocalTransform>(state.Focus).Position;
+            var nav = World.GetExistingSystemManaged<UnitNavigationSystem>();
+            bool moving = em.IsComponentEnabled<UnitMoveTarget>(unit);
+            if (now >= state.ApproachUntil || nav == null || !nav.GridReady)
+            {
+                BlockApproach(unit, ref state);
+                return;
+            }
+            if (now < state.RetryAt) return;
+            var old = em.GetComponentData<UnitNavigationState>(unit);
+            if (moving && !old.Failed &&
+                math.distance(em.GetComponentData<UnitMoveTarget>(unit).DestinationXZ,target.xz) < state.Range)
+                return;
+            if (state.Attempts >= 5)
+            {
+                BlockApproach(unit, ref state);
+                return;
+            }
+            state.RetryAt = now + .8;
+            var grid = nav.RecoveryGrid;
+            float diameter = World.GetExistingSystemManaged<UnitMovementSystem>().CollisionRadius * 2;
+            float radius = math.max(diameter+.03f, state.Range-.32f);
+            float2 outward = math.normalizesafe(origin.xz-target.xz, new float2(0,-1));
+            int attempt = state.Attempts++;
+            for (int i = 0; i < 16; i++)
+            {
+                // Fan out from the near side, alternating left/right. Rotate failed retries.
+                int offset = (i+1)/2 * (i%2 == 0 ? 1 : -1) + attempt;
+                var slot = target.xz + math.mul(float2x2.Rotate(offset * math.PI/8), outward) * radius;
+                if (!grid.TryWorldToCell(slot,out var cell) || !grid.TryGetNode(cell,out var node) ||
+                    !node.Walkable || !occupancy.IsUnitPositionClear(unit,slot,diameter) ||
+                    !ContactClear(slot,target.xz)) continue;
+                bool taken = false;
+                foreach (var other in units)
+                    // Ranged focus slots are transit goals. Drones halt at weapon range.
+                    if (other != unit && em.IsComponentEnabled<UnitMoveTarget>(other) &&
+                        em.GetComponentData<Combatant>(other).Melee &&
+                        math.distance(em.GetComponentData<UnitMoveTarget>(other).DestinationXZ,slot) < diameter+.04f)
+                    {
+                        taken = true;
+                        break;
+                    }
+                if (taken) continue;
+                var goal = new float3(slot.x,BasinSurface.Height(slot),slot.y);
+                if (math.distance(goal,target) > state.Range) continue;
+                em.SetComponentData(unit, new UnitMoveTarget { DestinationXZ = slot });
+                em.SetComponentEnabled<UnitMoveTarget>(unit,true);
+                em.SetComponentData(unit, new UnitNavigationState
+                {
+                    Command = ++_contactCommand, CommandClick = goal, PreferredSlot = slot,
+                    FormationForward = -outward, FormationCount = 1, FormationSpacing = diameter,
+                    HasHeightHint = true, ModeVersion = nav.ModeVersion, TargetVersion = old.TargetVersion
+                });
+                em.SetComponentData(unit,new UnitArrivalState
+                {
+                    OriginalSlot = slot, FormationForward = -outward, Spacing = diameter,
+                    CommandVersion = em.GetComponentData<UnitArrivalState>(unit).CommandVersion + 1
+                });
+                em.SetComponentData(unit,UnitArrivalSystem.ResetProgress(em.GetComponentData<UnitMovementProgress>(unit)));
+                return;
+            }
+            Halt(unit);
         }
 
         protected override void OnCreate()
@@ -197,47 +357,93 @@ namespace ProjectLegion.Gameplay
                 var state = em.GetComponentData<Combatant>(unit);
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 var origin = pose.Position;
+                if (state.Target != Entity.Null && !Valid(state.Target, state, origin))
+                    state.Target = Entity.Null;
+                bool searchDue = now >= state.NextSearch;
                 if (state.Focus != Entity.Null)
                 {
                     var focus = state.Focus;
-                    if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile)
+                    if (!em.HasComponent<Combatant>(focus) || em.GetComponentData<Combatant>(focus).Hostile == state.Hostile)
                         ReleaseFocus(unit,ref state,false);
-                    else if (state.Target == Entity.Null && now >= state.NextSearch)
+                    else if (state.Target != focus && (searchDue || (state.Target != Entity.Null && now >= state.NextShot)))
                     {
+                        // A pending fallback hit must yield to a clear commanded shot.
+                        state.NextSearch = now + state.SearchInterval;
                         if (Valid(focus,state,origin) && Visible(pose,state,focus,out _,out _))
                         {
                             Halt(unit);
                             state.Target = focus;
+                            state.FocusBlocked = false;
+                            state.ProgressPoint = origin.xz;
+                            state.ProgressAt = now;
                         }
-                        else if (!em.IsComponentEnabled<UnitMoveTarget>(unit) || now >= state.ApproachUntil ||
-                            em.GetComponentData<UnitNavigationState>(unit).Status is NavigationMoveStatus.Unreachable
-                                or NavigationMoveStatus.InvalidEndpoint or NavigationMoveStatus.AttachmentFailed)
-                            ReleaseFocus(unit,ref state,true);
-                        else state.NextSearch = now + state.SearchInterval;
+                        else
+                        {
+                            if (state.Target != Entity.Null && !Visible(pose,state,state.Target,out _,out _))
+                                state.Target = Entity.Null;
+                            CheckProgress(unit,ref state,origin.xz,now);
+                            if (state.FocusBlocked)
+                            {
+                                if (em.IsComponentEnabled<UnitMoveTarget>(unit) && now >= state.ApproachUntil)
+                                    Halt(unit);
+                            }
+                            else if (state.Melee)
+                            {
+                                if (!ready) { snapshot.Build.Complete(); ready = true; }
+                                Approach(unit, ref state, origin, now, snapshot.Grid, units);
+                            }
+                            else if (!em.IsComponentEnabled<UnitMoveTarget>(unit) ||
+                                     em.GetComponentData<UnitNavigationState>(unit).Failed)
+                                BlockApproach(unit,ref state);
+                        }
                     }
                 }
-                if (state.Target != Entity.Null && !Valid(state.Target, state, origin))
-                    state.Target = Entity.Null;
-                if (state.Focus == Entity.Null && state.Target == Entity.Null && now >= state.NextSearch)
+                bool fallback = state.Focus != Entity.Null && state.FocusBlocked;
+                bool acquire = fallback ? searchDue : state.Focus == Entity.Null && now >= state.NextSearch;
+                if (state.Target == Entity.Null && acquire)
                 {
                     state.NextSearch = now + state.SearchInterval;
                     if (!ready) { snapshot.Build.Complete(); ready = true; }
                     // Grid precedes movement. Pad broad phase, then check current 3D range.
                     float best = float.MaxValue;
                     ulong id = ulong.MaxValue;
-                    if (snapshot.Grid.TryQuery(origin.xz, state.Range + 1, unit, out var neighbors))
+                    // Never interrupt a player ground move to pursue a nearby enemy.
+                    float search = state.Melee && !state.FocusBlocked && !em.IsComponentEnabled<UnitMoveTarget>(unit)
+                        ? math.max(6f, state.Range) : state.Range;
+                    if (snapshot.Grid.TryQuery(origin.xz, search + 1, unit, out var neighbors))
                     while (neighbors.MoveNext(out var entry))
                     {
                         var e = entry.Entity;
-                        if (!Valid(e, state, origin)) continue;
+                        if (!em.HasComponent<Combatant>(e) || em.GetComponentData<Combatant>(e).Hostile == state.Hostile) continue;
                         float d = math.distancesq(origin, em.GetComponentData<LocalTransform>(e).Position);
                         ulong candidate = em.GetComponentData<UnitId>(e).Value;
-                        if (d > best || (d == best && candidate >= id)) continue;
+                        if (d > search * search || d > best || (d == best && candidate >= id)) continue;
                         if (!Visible(pose, state, e, out _, out _)) continue;
-                        state.FocusBlocked = false;
+                        if (!fallback) state.FocusBlocked = false;
                         best = d;
                         id = candidate;
                         state.Target = e;
+                    }
+                    if (state.Target != Entity.Null && best > state.Range * state.Range)
+                    {
+                        state.Focus = state.Target;
+                        state.Target = Entity.Null;
+                        state.Automatic = true;
+                        state.Attempts = 0;
+                        state.RetryAt = 0;
+                        state.ApproachUntil = now + 12;
+                    }
+                }
+                // Movement owns travel turns. Keep the last combat yaw in ECS
+                // between strikes and after death/cancellation of the target.
+                if (state.Melee && state.Target != Entity.Null &&
+                    (!em.IsComponentEnabled<UnitMoveTarget>(unit) || state.FocusBlocked || now >= state.NextShot))
+                {
+                    float2 aim = em.GetComponentData<LocalTransform>(state.Target).Position.xz - origin.xz;
+                    if (math.lengthsq(aim) > .0001f)
+                    {
+                        pose.Rotation = quaternion.RotateY(math.atan2(aim.x,aim.y));
+                        em.SetComponentData(unit,pose);
                     }
                 }
                 // Stable first-contact delay breaks up synchronized fire across a row.
@@ -251,7 +457,7 @@ namespace ProjectLegion.Gameplay
                         events.Add(new PulseEvent { Source = unit, Target = state.Target, From = from, To = to,
                             CenterDistance = math.distance(origin, em.GetComponentData<LocalTransform>(state.Target).Position),
                             ShooterId = em.GetComponentData<UnitId>(unit).Value, Rank = state.Rank,
-                            Hostile = state.Hostile, Damage = state.Damage });
+                            Hostile = state.Hostile, Melee = state.Melee, Damage = state.Damage });
                         state.NextShot = now + state.Interval;
                     }
                     else
@@ -289,7 +495,8 @@ namespace ProjectLegion.Gameplay
             {
                 var killer = events[i].Source;
                 var state = em.GetComponentData<Combatant>(killer);
-                ranks.Apply(ref state, state.Kills + 1, now);
+                var table = state.Melee ? SystemAPI.GetSingleton<AssaultRanks>().Table : ranks;
+                table.Apply(ref state, state.Kills + 1, now);
                 em.SetComponentData(killer, state);
             }
             foreach (var dead in deaths) em.DestroyEntity(dead);

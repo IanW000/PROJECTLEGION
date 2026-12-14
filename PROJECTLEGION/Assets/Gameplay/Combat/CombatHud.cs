@@ -258,14 +258,16 @@ namespace ProjectLegion.Gameplay
                 {
                     _frames[i].color=i<count && _members[i]==primary ? Gold : Ink;
                     _slots[i].color=i<count ? tint : Ink;
+                    bool melee = i<count && em.GetComponentData<Combatant>(_members[i]).Melee;
+                    _slots[i].rectTransform.localRotation=Quaternion.Euler(0,0,melee ? 0 : 45);
                 }
                 foreach (var mark in _portrait) mark.color=tint;
                 _heading.text=!active ? "02    /    INSPECTOR" :
                     $"02    /    {(c.Hostile ? "HOSTILE" : "FRIENDLY")}    •    {em.GetComponentData<UnitId>(primary).Value:00}";
                 _heading.color=_status.color=_bar.color=_accent.color=tint;
-                _name.text=active ? "BEACON DRONE" : "NO UNIT SELECTED";
+                _name.text=active ? (c.Melee ? "ASSAULT ROBOT" : "BEACON DRONE") : "NO UNIT SELECTED";
                 _stats.text=active ? $"DAMAGE   {c.Damage}      /      RANGE   {c.Range:0.#} m      /      INTERVAL   {c.Interval:0.##} s" :
-                    "Select a drone to inspect its systems";
+                    "Select a unit to inspect its systems";
                 _action.text=hostile ? "LMB    /    Inspect another unit" : count>0 ? "RMB    /    Ground     Move" : "LMB    /    Inspect unit";
                 _alternate.color=hostile ? Red : Green;
                 _alternate.text=hostile ? "HOSTILE    /    INSPECT ONLY" : count>0 ? "RMB    /    Hostile     Focus fire" : "DRAG    /    Select squad";
@@ -277,7 +279,8 @@ namespace ProjectLegion.Gameplay
                 _bar.rectTransform.sizeDelta=new Vector2(active ? 556f*c.Health/c.Maximum : 0,9);
             }
             string status=!active ? "" : c.Hostile ? "INSPECT ONLY" :
-                c.Focus != Entity.Null ? (c.Target==c.Focus ? "FOCUS FIRE" : "APPROACHING") :
+                c.Focus != Entity.Null && c.FocusBlocked ? (c.Target != Entity.Null ? "FALLBACK" : "FOCUS BLOCKED") :
+                c.Focus != Entity.Null ? (c.Target==c.Focus ? (c.Automatic ? "ENGAGING" : "FOCUS FIRE") : "APPROACHING") :
                 c.FocusBlocked ? "FOCUS BLOCKED" : c.Target!=Entity.Null ? "ENGAGING" :
                 em.IsComponentEnabled<UnitMoveTarget>(primary) ? "MOVING" : "STANDBY";
             if (_status.text!=status) _status.text=status;
