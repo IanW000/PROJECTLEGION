@@ -15,9 +15,11 @@ namespace ProjectLegion.Gameplay
         internal static bool ResetPending;
         internal static bool PointerHeldByUI;
         internal static TacticalMap Map;
-        internal static bool PointerBlocked(Vector2 position) => ResetPending || PointerHeldByUI || (Map && Map.Dragging) ||
+        internal static MissionHud Mission;
+        internal static bool MissionLocked => Mission && Mission.Modal;
+        internal static bool PointerBlocked(Vector2 position) => MissionLocked || (Mission && IsOver(Mission.Tracker,position)) || ResetPending || PointerHeldByUI || (Map && Map.Dragging) ||
             IsOver(CombatPanel, position) || IsOver(Panel, position) || IsOver(Launcher, position);
-        internal static bool KeyboardBlocked => ResetPending ||
+        internal static bool KeyboardBlocked => MissionLocked || ResetPending ||
             (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null);
         private static bool IsOver(RectTransform rect, Vector2 position) =>
             rect != null && rect.gameObject.activeInHierarchy &&

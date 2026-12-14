@@ -54,7 +54,7 @@ namespace ProjectLegion.Gameplay
         {
             if (!Dragging) return;
             var mouse=Mouse.current;
-            if (mouse==null || !mouse.leftButton.isPressed || !Application.isFocused ||
+            if (PrototypeInputGate.MissionLocked || mouse==null || !mouse.leftButton.isPressed || !Application.isFocused ||
                 PrototypeInputGate.ResetPending || Cursor.lockState==CursorLockMode.Locked || !_rig)
             {
                 Dragging=false;
@@ -141,7 +141,7 @@ namespace ProjectLegion.Gameplay
 
         internal bool BeginPan(Vector2 screen)
         {
-            if (!ContainsPoint(screen) || !_rig || !_rig.isActiveAndEnabled || PrototypeInputGate.ResetPending) return false;
+            if (PrototypeInputGate.MissionLocked || !ContainsPoint(screen) || !_rig || !_rig.isActiveAndEnabled || PrototypeInputGate.ResetPending) return false;
             Dragging=true;
             Pan(screen);
             return true;

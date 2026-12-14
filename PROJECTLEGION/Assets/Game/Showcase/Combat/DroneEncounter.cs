@@ -36,12 +36,15 @@ namespace ProjectLegion.Showcase
 
         [Header("Optional heavy walker")]
         public TitanConfig titanConfig;
+        [SerializeField] private bool kestrelMission;
+        private MissionHud _mission;
         private TitanView _walker;
         private TitanStats _heavy;
         private readonly List<BoxCollider> _gate = new(2);
 
         private void Awake()
         {
+            if (kestrelMission) _mission=gameObject.AddComponent<MissionHud>();
             if (!titanConfig) return;
             // A 2.2 m service lane aligned with the 1 m grid. Keep the middle cell free.
             for (int side=-1;side<=1;side+=2)
@@ -236,6 +239,7 @@ namespace ProjectLegion.Showcase
             _movement = world.GetExistingSystemManaged<UnitMovementSystem>();
             _hud = gameObject.AddComponent<CombatHud>();
             _hud.Bind(world, Units);
+            if (_mission) _mission.Deploy(world,Stream,Units);
         }
 
         private void LateUpdate()

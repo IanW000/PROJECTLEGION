@@ -80,7 +80,7 @@ namespace ProjectLegion.Gameplay
         internal float PulseUntil { get; private set; }
         private int _lastCount = -1, _lastHealth = -1;
 
-        private static RectTransform Place(Transform parent, string label, float x, float y, float w, float h)
+        internal static RectTransform Place(Transform parent, string label, float x, float y, float w, float h)
         {
             var rect = new GameObject(label, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.SetParent(parent,false);
@@ -90,7 +90,7 @@ namespace ProjectLegion.Gameplay
             return rect;
         }
 
-        private static Image Strip(Transform parent, float x, float y, float w, float h, Color color)
+        internal static Image Strip(Transform parent, float x, float y, float w, float h, Color color)
         {
             var image = Place(parent,"Plate",x,y,w,h).gameObject.AddComponent<Image>();
             image.raycastTarget = false;
@@ -238,7 +238,7 @@ namespace ProjectLegion.Gameplay
             if (!kept) _choice = Entity.Null;
             if (Pulse != _choice || Time.unscaledTime >= PulseUntil) Pulse = Entity.Null;
             var mouse = Mouse.current;
-            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (!PrototypeInputGate.MissionLocked && mouse != null && mouse.leftButton.wasPressedThisFrame)
             {
                 Vector2 point = mouse.position.ReadValue();
                 for (int i=0; i<count; i++)

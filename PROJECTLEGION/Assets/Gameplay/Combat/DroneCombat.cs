@@ -392,12 +392,36 @@ namespace ProjectLegion.Gameplay
         protected override void OnUpdate()
         {
             var em = EntityManager;
+            var stream = SystemAPI.GetSingletonEntity<DroneRanks>();
             var events = SystemAPI.GetSingletonBuffer<PulseEvent>();
             events.Clear();
+            bool mission=em.HasComponent<MissionProgress>(stream);
+            var match=mission ? em.GetComponentData<MissionProgress>(stream) : default;
+            if (mission && match.Phase!=MissionPhase.Active) return;
+
+            Simulate(stream,events);
+            if (!mission) return;
+            match.Resolve(em,stream,SystemAPI.Time.ElapsedTime);
+            em.SetComponentData(stream,match);
+            if (match.Phase==MissionPhase.Active) return;
+
+            World.GetExistingSystemManaged<UnitMoveCommandSystem>()?.CancelPending();
+            if (em.HasBuffer<MissileFlight>(stream)) em.GetBuffer<MissileFlight>(stream).Clear();
+            foreach (var member in em.GetBuffer<MissionMember>(stream,true))
+            {
+                if (!em.HasComponent<Combatant>(member.Unit)) continue;
+                var state=em.GetComponentData<Combatant>(member.Unit);
+                ReleaseFocus(member.Unit,ref state,false);
+                em.SetComponentData(member.Unit,state);
+            }
+        }
+
+        private void Simulate(Entity stream, DynamicBuffer<PulseEvent> events)
+        {
+            var em=EntityManager;
             double now = SystemAPI.Time.ElapsedTime;
             var snapshot = World.GetExistingSystemManaged<UnitSpatialGridSystem>().GetSnapshot();
             using var units = _units.ToEntityArray(Allocator.Temp);
-            var stream = SystemAPI.GetSingletonEntity<DroneRanks>();
             using var wing = _aircraft.IsEmptyIgnoreFilter ? default(NativeArray<Entity>) : _aircraft.ToEntityArray(Allocator.Temp);
             var heavy = em.HasComponent<TitanStats>(stream) ? em.GetComponentData<TitanStats>(stream) : default;
             var air = em.HasComponent<AirStats>(stream) ? em.GetComponentData<AirStats>(stream) : default;

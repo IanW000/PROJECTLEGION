@@ -45,6 +45,7 @@ namespace ProjectLegion.Gameplay
                 ("Assets/Game/Scenes/FrontierOutpost.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Showcase.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Combat.unity" or
+                 "Assets/Game/Scenes/FrontierOutpost_Mission.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_Titan.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_AirSupport.unity" or
                  "Assets/Game/Scenes/FrontierOutpost_CombinedArms.unity" or
@@ -57,7 +58,7 @@ namespace ProjectLegion.Gameplay
         }
 
         [MenuItem("PROJECTLEGION/Restart Play Mode (Full)")]
-        private static void RestartPlayMode()
+        internal static void RestartPlayMode()
         {
             if (!EditorApplication.isPlaying || Busy) return;
             SessionState.SetBool(Pending, true);

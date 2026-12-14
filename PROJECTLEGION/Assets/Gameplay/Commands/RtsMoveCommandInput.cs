@@ -93,7 +93,7 @@ namespace ProjectLegion.Gameplay
 
         private void OnMovePressed(InputAction.CallbackContext context)
         {
-            if (Application.isFocused && Cursor.lockState != CursorLockMode.Locked &&
+            if (!PrototypeInputGate.MissionLocked && Application.isFocused && Cursor.lockState != CursorLockMode.Locked &&
                 context.control?.device is Mouse mouse)
             {
                 _pointer = mouse.position.ReadValue();
@@ -128,7 +128,7 @@ namespace ProjectLegion.Gameplay
                 return;
 
             _pending = false;
-            if (!Application.isFocused || PrototypeInputGate.ResetPending ||
+            if (PrototypeInputGate.MissionLocked || !Application.isFocused || PrototypeInputGate.ResetPending ||
                 (!_fromMap && PrototypeInputGate.PointerBlocked(_pointer)) || world is not { IsCreated: true } ||
                 (_navigationEnabled && world.GetExistingSystemManaged<UnitNavigationSystem>() is not { GridReady: true }))
                 return;

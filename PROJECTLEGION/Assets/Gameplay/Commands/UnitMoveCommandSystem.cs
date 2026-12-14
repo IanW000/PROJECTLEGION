@@ -36,6 +36,9 @@ namespace ProjectLegion.Gameplay
         private Entity _focus;
         private bool _combatOrder;
         internal bool CombatActive => !_battle.IsEmptyIgnoreFilter;
+        private bool MissionLocked => CombatActive &&
+            EntityManager.HasComponent<MissionProgress>(_battle.GetSingletonEntity()) &&
+            EntityManager.GetComponentData<MissionProgress>(_battle.GetSingletonEntity()).Phase!=MissionPhase.Active;
         private FormationNavigationHints _hints, _analysisHints;
         private NativeReference<RectangularFormation> _preparedFormation;
         private NativeArray<int> _mapping;
@@ -112,7 +115,7 @@ namespace ProjectLegion.Gameplay
         internal void Focus(Entity target, float spacing)
         {
             var em = EntityManager;
-            if (!CombatActive || !HasRecipients || !em.HasComponent<Combatant>(target) ||
+            if (!CombatActive || MissionLocked || !HasRecipients || !em.HasComponent<Combatant>(target) ||
                 !em.GetComponentData<Combatant>(target).Hostile) return;
             QueueMove(em.GetComponentData<LocalTransform>(target).Position, spacing, true);
             _focus = target;
@@ -120,6 +123,7 @@ namespace ProjectLegion.Gameplay
 
         private void QueueMove(float3 click, float spacing, bool hasHeightHint)
         {
+            if (MissionLocked) return;
             _focus = Entity.Null;
             _combatOrder = CombatActive;
             if (_combatOrder)
