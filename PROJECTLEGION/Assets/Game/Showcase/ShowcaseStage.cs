@@ -105,7 +105,7 @@ namespace ProjectLegion.Showcase
                     if (!em.HasComponent<LocalToWorld>(unit)) continue;
                     var transform = em.GetComponentData<LocalToWorld>(unit);
                     _drones[_count++] = transform.Value;
-                    if (!em.IsComponentEnabled<UnitSelected>(unit)) continue;
+                    if (_stage._encounter || !em.IsComponentEnabled<UnitSelected>(unit)) continue;
                     Vector3 p = transform.Position;
                     _rings[_selected++] = Matrix4x4.TRS(p + Vector3.up * .055f,
                         BasinSurface.Tilt(p), Vector3.one * .68f);
@@ -141,7 +141,7 @@ namespace ProjectLegion.Showcase
             private void Draw(RasterCommandBuffer cmd)
             {
                 if (_count > 0) DrawFriends(cmd);
-                _stage._encounter?.Draw(cmd);
+                _stage._encounter?.Draw(cmd, _stage._selection.IndicatorMesh);
             }
 
             private void DrawFriends(RasterCommandBuffer cmd)

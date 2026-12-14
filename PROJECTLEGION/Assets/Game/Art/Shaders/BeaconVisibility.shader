@@ -67,5 +67,20 @@ Shader "ProjectLegion/Beacon Visibility"
             #pragma fragment Ring
             ENDHLSL
         }
+        Pass
+        {
+            Name "FiringSignal"
+            ZWrite Off ZTest LEqual Offset -1, -1
+            HLSLPROGRAM
+            #pragma multi_compile_instancing
+            #pragma vertex Vert
+            #pragma fragment Flash
+            half4 Flash() : SV_Target
+            {
+                // #FFD15A in the project's linear color space.
+                return half4(1.0h, 0.6383h, 0.1022h, 1.0h);
+            }
+            ENDHLSL
+        }
     }
 }

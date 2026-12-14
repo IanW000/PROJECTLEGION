@@ -14,7 +14,9 @@ namespace ProjectLegion.Gameplay
         public float Range, Interval, SearchInterval;
         public float3 MuzzleLocal, CoreLocal;
         public double NextShot, NextSearch, ShowUntil;
-        public Entity Target;
+        public Entity Target, Focus;
+        public double ApproachUntil;
+        public bool FocusBlocked;
     }
 
     internal struct PulseEvent : IBufferElementData
@@ -87,6 +89,48 @@ namespace ProjectLegion.Gameplay
             to = core;
             return Clear(pose.TransformPoint(state.CoreLocal), from) && Clear(from, to);
         }
+        private void Halt(Entity unit)
+        {
+            // Navigation releases pending requests and route ownership on a disabled target.
+            EntityManager.SetComponentEnabled<UnitMoveTarget>(unit, false);
+            EntityManager.SetComponentData(unit, default(UnitArrivalState));
+        }
+
+        internal bool SetOrder(Entity unit, Entity focus)
+        {
+            var em = EntityManager;
+            if (!em.HasComponent<Combatant>(unit)) return false;
+            var state = em.GetComponentData<Combatant>(unit);
+            if (state.Hostile) return false;
+            bool move = true;
+            state.FocusBlocked = false;
+            if (state.Focus != Entity.Null || focus != Entity.Null)
+            {
+                state.Target = Entity.Null;
+                state.NextSearch = 0;
+            }
+            state.Focus = focus;
+            if (focus != Entity.Null)
+            {
+                if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile)
+                    return false;
+                var pose = em.GetComponentData<LocalTransform>(unit);
+                move = !Valid(focus,state,pose.Position) || !Visible(pose,state,focus,out _,out _);
+                if (!move) Halt(unit);
+                state.ApproachUntil = World.Time.ElapsedTime + 30;
+            }
+            em.SetComponentData(unit,state);
+            return move;
+        }
+
+        private void ReleaseFocus(Entity unit, ref Combatant state, bool blocked)
+        {
+            Halt(unit);
+            state.Focus = state.Target = Entity.Null;
+            state.FocusBlocked = blocked;
+            state.NextSearch = 0;
+        }
+
         protected override void OnCreate()
         {
             RequireForUpdate<PulseEvent>();
@@ -107,9 +151,28 @@ namespace ProjectLegion.Gameplay
                 var state = em.GetComponentData<Combatant>(unit);
                 var pose = em.GetComponentData<LocalTransform>(unit);
                 var origin = pose.Position;
+                if (state.Focus != Entity.Null)
+                {
+                    var focus = state.Focus;
+                    if (!em.HasComponent<Combatant>(focus) || !em.GetComponentData<Combatant>(focus).Hostile)
+                        ReleaseFocus(unit,ref state,false);
+                    else if (state.Target == Entity.Null && now >= state.NextSearch)
+                    {
+                        if (Valid(focus,state,origin) && Visible(pose,state,focus,out _,out _))
+                        {
+                            Halt(unit);
+                            state.Target = focus;
+                        }
+                        else if (!em.IsComponentEnabled<UnitMoveTarget>(unit) || now >= state.ApproachUntil ||
+                            em.GetComponentData<UnitNavigationState>(unit).Status is NavigationMoveStatus.Unreachable
+                                or NavigationMoveStatus.InvalidEndpoint or NavigationMoveStatus.AttachmentFailed)
+                            ReleaseFocus(unit,ref state,true);
+                        else state.NextSearch = now + state.SearchInterval;
+                    }
+                }
                 if (state.Target != Entity.Null && !Valid(state.Target, state, origin))
                     state.Target = Entity.Null;
-                if (state.Target == Entity.Null && now >= state.NextSearch)
+                if (state.Focus == Entity.Null && state.Target == Entity.Null && now >= state.NextSearch)
                 {
                     state.NextSearch = now + state.SearchInterval;
                     if (!ready) { snapshot.Build.Complete(); ready = true; }
@@ -125,6 +188,7 @@ namespace ProjectLegion.Gameplay
                         ulong candidate = em.GetComponentData<UnitId>(e).Value;
                         if (d > best || (d == best && candidate >= id)) continue;
                         if (!Visible(pose, state, e, out _, out _)) continue;
+                        state.FocusBlocked = false;
                         best = d;
                         id = candidate;
                         state.Target = e;
@@ -174,8 +238,11 @@ namespace ProjectLegion.Gameplay
             {
                 if (!em.HasComponent<Combatant>(unit)) continue;
                 var state = em.GetComponentData<Combatant>(unit);
-                if (state.Target == Entity.Null || em.HasComponent<Combatant>(state.Target)) continue;
-                state.Target = Entity.Null;
+                if (state.Focus != Entity.Null && !em.HasComponent<Combatant>(state.Focus))
+                    ReleaseFocus(unit, ref state, false);
+                else if (state.Target != Entity.Null && !em.HasComponent<Combatant>(state.Target))
+                    state.Target = Entity.Null;
+                else continue;
                 em.SetComponentData(unit, state);
             }
         }

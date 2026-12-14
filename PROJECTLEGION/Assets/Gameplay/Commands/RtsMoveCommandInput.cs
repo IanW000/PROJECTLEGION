@@ -133,6 +133,17 @@ namespace ProjectLegion.Gameplay
             Ray ray = _camera.ScreenPointToRay(_pointer);
             float maxDistance = (_camera.farClipPlane - _camera.nearClipPlane) /
                 Vector3.Dot(ray.direction, _camera.transform.forward);
+            var commands = world.GetExistingSystemManaged<UnitMoveCommandSystem>();
+            if (commands != null && commands.CombatActive)
+            {
+                if (!commands.HasRecipients) return;
+                var picked = world.GetOrCreateSystemManaged<UnitSelectionSystem>().Pick(ray, maxDistance);
+                if (picked != Entity.Null)
+                {
+                    commands.Focus(picked, _formationSpacing);
+                    return;
+                }
+            }
             if (TryGetGroundPoint(_ground, ray, maxDistance, out Vector3 destination))
             {
                 Submit(world.GetExistingSystemManaged<UnitMoveCommandSystem>(), destination);

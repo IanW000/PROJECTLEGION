@@ -11,11 +11,11 @@ namespace ProjectLegion.Gameplay
 {
     internal static class PrototypeInputGate
     {
-        internal static RectTransform Panel, Launcher;
+        internal static RectTransform Panel, Launcher, CombatPanel;
         internal static bool ResetPending;
         internal static bool PointerHeldByUI;
         internal static bool PointerBlocked(Vector2 position) => ResetPending || PointerHeldByUI ||
-            IsOver(Panel, position) || IsOver(Launcher, position);
+            IsOver(CombatPanel, position) || IsOver(Panel, position) || IsOver(Launcher, position);
         internal static bool KeyboardBlocked => ResetPending ||
             (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null);
         private static bool IsOver(RectTransform rect, Vector2 position) =>

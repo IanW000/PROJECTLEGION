@@ -6,6 +6,8 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ProjectLegion.Showcase.Editor")]
+
 namespace ProjectLegion.Showcase
 {
     [RequireComponent(typeof(ShowcaseStage))]
@@ -19,11 +21,41 @@ namespace ProjectLegion.Showcase
         [Tooltip("Mesh-local offset in half-extents from the Beacon centre. +Z is forward.")]
         public Vector3 muzzle = new(0, .05f, .88f);
         [Range(0, .5f)] public float fireVolume = .09f, impactVolume = .045f, burstVolume = .19f;
+        [Range(.1f,.6f)] public float firingSeconds = .30f;
+        private const int SignalSubmesh = 1; // BeaconDrone prefab: Squad, Signals.
+        private static readonly Color Friendly = new Color32(112,255,135,255);
+        private static readonly Color Hostile = new Color32(255,60,30,255);
+        private static readonly Color FriendlyLine = Friendly.linear * new Color(1,1,1,.82f);
+        private static readonly Color HostileLine = Hostile.linear * new Color(1,1,1,.82f);
+        private Material _friendlyRing, _hostileRing;
+        private ShowcaseStage _stage;
+        private UnitSelectionSystem _selection;
+        private Matrix4x4[] _selected, _inspected, _shooters;
+        private readonly Dictionary<Entity,double> _flashUntil = new(20);
+        internal int SelectedCount { get; private set; }
+        internal int InspectedCount { get; private set; }
+        internal int FlashCount { get; private set; }
+        internal int Footprints { get; private set; }
         private PulseAudio _audio;
         public Entity[] Units { get; private set; }
         public Entity Stream { get; private set; }
         private World _world;
         private Mesh _mesh;
+        private CombatHud _hud;
+        private UnitMovementSystem _movement;
+        private readonly HashSet<Entity> _focused = new(12);
+        private static readonly Vector3[] Circle = BuildCircle();
+
+        private static Vector3[] BuildCircle()
+        {
+            var points = new Vector3[32];
+            for (int i=0; i<points.Length; i++)
+            {
+                float angle = 2*Mathf.PI*i/points.Length;
+                points[i] = new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+            }
+            return points;
+        }
         private double _last = -1;
         private readonly List<(PulseEvent hit, double start)> _active = new(48);
         private readonly List<Vector3> _vertices = new(2048);
@@ -34,7 +66,12 @@ namespace ProjectLegion.Showcase
         internal void Deploy(World world, Entity[] friends)
         {
             _world = world;
-            var stage = GetComponent<ShowcaseStage>();
+            var stage = _stage = GetComponent<ShowcaseStage>();
+            _selection = world.GetOrCreateSystemManaged<UnitSelectionSystem>();
+            _friendlyRing = new Material(stage.visibility);
+            _friendlyRing.SetColor("_Ring", Friendly);
+            _hostileRing = new Material(stage.visibility);
+            _hostileRing.SetColor("_Ring", Hostile);
             var bounds = stage.drone.bounds;
             var cover = new List<BoxCollider>();
             // The existing visibility list also contains trim, lights, cargo and scree.
@@ -54,6 +91,9 @@ namespace ProjectLegion.Showcase
             _mesh = new Mesh { name = "Pulse and status batch" };
             _mesh.MarkDynamic();
             Units = new Entity[friends.Length + 8];
+            _selected = new Matrix4x4[friends.Length];
+            _inspected = new Matrix4x4[Units.Length - friends.Length];
+            _shooters = new Matrix4x4[Units.Length];
             friends.CopyTo(Units, 0);
             for (int i = 0; i < 8; i++)
             {
@@ -75,12 +115,17 @@ namespace ProjectLegion.Showcase
                     NextSearch = world.Time.ElapsedTime + (i * 7 % Units.Length) * searchInterval / Units.Length });
             Stream = em.CreateEntity();
             em.AddBuffer<PulseEvent>(Stream);
+            _movement = world.GetExistingSystemManaged<UnitMovementSystem>();
+            _hud = gameObject.AddComponent<CombatHud>();
+            _hud.Bind(world, Units);
         }
 
         private void OnDestroy()
         {
             _audio?.Release();
             if (_mesh) Destroy(_mesh);
+            if (_friendlyRing) Destroy(_friendlyRing);
+            if (_hostileRing) Destroy(_hostileRing);
             if (_world == null || !_world.IsCreated) return;
             var em = _world.EntityManager;
             if (em.Exists(Stream)) em.DestroyEntity(Stream);
@@ -98,6 +143,7 @@ namespace ProjectLegion.Showcase
                     if (hit.Destroyed) _audio.Trigger(3,now,burstVolume);
                     else
                     {
+                        _flashUntil[hit.Source] = now + firingSeconds;
                         _audio.Trigger(hit.Hostile ? 1 : 0,now,fireVolume);
                         _audio.Trigger(2,now,impactVolume);
                     }
@@ -146,14 +192,37 @@ namespace ProjectLegion.Showcase
                     Line(b+axis*t, b+axis*(t+.24f), .065f*(1-t), new Color(1,.28f+.17f*(j%4),.02f,1-t));
                 }
             }
+            CollectFocus(em);
+            SelectedCount = InspectedCount = FlashCount = Footprints = 0;
+            foreach (var enemy in _selection.Inspection)
+                _inspected[InspectedCount++] = SelectionRing(em.GetComponentData<LocalTransform>(enemy).Position);
             foreach (var unit in Units)
             {
-                if (!em.HasComponent<Combatant>(unit)) continue;
+                if (!em.HasComponent<Combatant>(unit))
+                {
+                    _flashUntil.Remove(unit);
+                    continue;
+                }
                 var c = em.GetComponentData<Combatant>(unit);
-                if (now > c.ShowUntil && (c.Hostile || !em.IsComponentEnabled<UnitSelected>(unit))) continue;
-                Vector3 core = em.GetComponentData<LocalTransform>(unit).TransformPoint(c.CoreLocal);
+                var pose = em.GetComponentData<LocalTransform>(unit);
+                Vector3 core = pose.TransformPoint(c.CoreLocal);
                 float depth = Vector3.Dot(core-camera.transform.position,_forward);
                 if (depth <= 0) continue;
+                Ring(pose.Position, _movement.CollisionRadius, c.Hostile ? HostileLine : FriendlyLine);
+                Footprints++;
+                if (!c.Hostile && em.IsComponentEnabled<UnitSelected>(unit))
+                    _selected[SelectedCount++] = SelectionRing(pose.Position);
+                if (c.Hostile && Marked(unit)) Brackets(core);
+                if (_flashUntil.TryGetValue(unit, out double until))
+                {
+                    if (until > now) _shooters[FlashCount++] = em.GetComponentData<LocalToWorld>(unit).Value;
+                    else _flashUntil.Remove(unit);
+                }
+                if (_hud.Pulse == unit)
+                {
+                    float remaining = Mathf.Clamp01((_hud.PulseUntil-Time.unscaledTime)/.55f);
+                    Ring(pose.Position,.76f+.34f*(1-remaining),new Color(1,.82f,.27f,remaining));
+                }
                 float scale = Mathf.Clamp(depth/25f,.72f,1.55f);
                 Vector3 p = core + _up*(.65f+.16f*scale);
                 Line(p-_right*(.57f*scale),p+_right*(.57f*scale),.083f*scale,new Color(.01f,.012f,.02f,.9f));
@@ -165,6 +234,54 @@ namespace ProjectLegion.Showcase
             _mesh.SetVertices(_vertices);
             _mesh.SetColors(_colors);
             _mesh.SetTriangles(_indices,0);
+        }
+
+        // One marker per distinct live order among the currently selected friendlies.
+        internal void CollectFocus(EntityManager em)
+        {
+            _focused.Clear();
+            foreach (var e in Units)
+            {
+                if (!em.HasComponent<UnitSelected>(e) || !em.IsComponentEnabled<UnitSelected>(e)) continue;
+                var target = em.GetComponentData<Combatant>(e).Focus;
+                if (target != Entity.Null && em.HasComponent<Combatant>(target)) _focused.Add(target);
+            }
+        }
+
+        internal bool Marked(Entity e) => _focused.Contains(e);
+
+        private void Brackets(Vector3 core)
+        {
+            var gold = new Color(1,.69f,.045f);
+            for (int i=0; i<4; i++)
+            {
+                Vector3 x = (i%2==0 ? _right : -_right);
+                Vector3 y = (i<2 ? _up : -_up);
+                Vector3 tip = core+x*.73f+y*.57f;
+                Line(tip,tip-x*.27f,.04f,gold);
+                Line(tip,tip-y*.23f,.04f,gold);
+            }
+        }
+
+        private static Matrix4x4 SelectionRing(Vector3 p) =>
+            Matrix4x4.TRS(p + Vector3.up*.055f, BasinSurface.Tilt(p), Vector3.one*.68f);
+
+        private void Ring(Vector3 center, float radius, Color tint)
+        {
+            int start = _vertices.Count;
+            center.y += .055f;
+            var slope = BasinSurface.Tilt(center);
+            for (int i=0; i<Circle.Length; i++)
+            {
+                Vector3 axis = slope*Circle[i];
+                _vertices.Add(center+axis*(radius-.031f));
+                _vertices.Add(center+axis*(radius+.031f));
+                _colors.Add(tint);
+                _colors.Add(tint);
+                int a=start+i*2, b=start+(i+1)%Circle.Length*2;
+                _indices.Add(a); _indices.Add(b); _indices.Add(b+1);
+                _indices.Add(a); _indices.Add(b+1); _indices.Add(a+1);
+            }
         }
 
         private void Star(Vector3 p, float radius, Color tint)
@@ -184,8 +301,15 @@ namespace ProjectLegion.Showcase
             _indices.Add(n); _indices.Add(n+2); _indices.Add(n+3);
         }
 
-        internal void Draw(RasterCommandBuffer cmd)
+        internal void Draw(RasterCommandBuffer cmd, Mesh ring)
         {
+            // Redraw only the illuminated slot of current shooters. The shared ECS materials stay intact.
+            if (FlashCount > 0)
+                cmd.DrawMeshInstanced(_stage.drone, SignalSubmesh, _stage.visibility, 4, _shooters, FlashCount);
+            if (ring && SelectedCount > 0)
+                cmd.DrawMeshInstanced(ring, 0, _friendlyRing, 3, _selected, SelectedCount);
+            if (ring && InspectedCount > 0)
+                cmd.DrawMeshInstanced(ring, 0, _hostileRing, 3, _inspected, InspectedCount);
             if (_indices.Count > 0) cmd.DrawMesh(_mesh,Matrix4x4.identity,pulse,0,0);
         }
     }

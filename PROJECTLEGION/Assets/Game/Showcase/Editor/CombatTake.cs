@@ -62,7 +62,10 @@ namespace ProjectLegion.Showcase.Editor
         [MenuItem("PROJECTLEGION/Combat/Check encounter")]
         public static void Check() => Start(false);
 
-        private static void Start(bool record)
+        [MenuItem("PROJECTLEGION/Combat/Check focus orders")]
+        public static void CheckFocus() => Start(false,true);
+
+        private static void Start(bool record, bool focus=false)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || PrefabStageUtility.GetCurrentPrefabStage()!=null)
                 throw new InvalidOperationException("Return to Edit Mode first.");
@@ -75,6 +78,7 @@ namespace ProjectLegion.Showcase.Editor
             SessionState.SetBool(Key+"Exit",Application.isBatchMode);
             SessionState.SetInt(Key+"Code",1);
             SessionState.SetBool(Key+"Record",record);
+            SessionState.SetBool(Key+"Focus",focus);
             _battle = null;
             _seen = -1;
             Debug.Log("Combat: "+path);
@@ -153,6 +157,117 @@ namespace ProjectLegion.Showcase.Editor
         private static void Move(Vector3 goal) => Object.FindFirstObjectByType<RtsMoveCommandInput>().Submit(
             _world.GetExistingSystemManaged<UnitMoveCommandSystem>(),goal);
 
+        private static void CheckOrders()
+        {
+            var em = _world.EntityManager;
+            var units = _battle.Units;
+            var select = _world.GetExistingSystemManaged<UnitSelectionSystem>();
+            var commands = _world.GetExistingSystemManaged<UnitMoveCommandSystem>();
+            Ray RayAt(Entity e)
+            {
+                Vector3 core = em.GetComponentData<LocalTransform>(e).TransformPoint(em.GetComponentData<Combatant>(e).CoreLocal);
+                return new Ray(_camera.transform.position,(core-_camera.transform.position).normalized);
+            }
+            bool AllFocus(Entity target) => units.Take(12).Where(e=>em.HasComponent<Combatant>(e))
+                .All(e=>em.GetComponentData<Combatant>(e).Focus==target);
+            var hud = _battle.GetComponent<CombatHud>();
+            void InspectRow()
+            {
+                var min = new Vector2(float.MaxValue,float.MaxValue);
+                var max = new Vector2(float.MinValue,float.MinValue);
+                for (int i=12; i<20; i++)
+                {
+                    Vector2 p = _camera.WorldToScreenPoint(em.GetComponentData<LocalTransform>(units[i]).Position);
+                    min = Vector2.Min(min,p);
+                    max = Vector2.Max(max,p);
+                }
+                select.SelectBox(_camera,Rect.MinMaxRect(min.x-2,min.y-2,max.x+2,max.y+2),false);
+            }
+            if (_frame==1)
+            {
+                Require(hud.Count==12 && hud.Primary==units[0] && select.Inspection.Count==0,"Mixed box");
+                hud.Choose(6);
+            }
+            if (_frame==2)
+            {
+                Require(hud.Primary==units[6] && hud.Count==12,"Friendly primary");
+                Require(PrototypeInputGate.PointerBlocked(new Vector2(Screen.width/2f,5)), "HUD gate");
+                select.SelectSingle(RayAt(units[0]),500,false);
+                select.SelectSingle(RayAt(units[1]),500,true);
+                select.SelectSingle(RayAt(units[12]),500,true);
+                Require(units.Take(12).Count(e=>em.IsComponentEnabled<UnitSelected>(e))==2,"Shift");
+                select.SelectSingle(RayAt(units[12]),500,false);
+                Require(select.Inspection.Count==1 && select.Inspection[0]==units[12] && !commands.HasRecipients,"Inspect");
+            }
+            if (_frame==3) InspectRow();
+            if (_frame==4)
+            {
+                Require(hud.Count==8 && hud.Primary==units[12] && !commands.HasRecipients,"Hostile box");
+                hud.Choose(3);
+            }
+            if (_frame==5)
+            {
+                Require(hud.Primary==units[15] && hud.Count==8 && !commands.HasRecipients,"Hostile primary");
+                select.SelectBox(_camera,_camera.pixelRect,false);
+                commands.Focus(select.Pick(RayAt(units[13]),500),1.65f);
+                select.Clear();
+            }
+            if (_frame==8)
+            {
+                Require(AllFocus(units[13]),"Selection changed orders");
+                select.SelectBox(_camera,_camera.pixelRect,false);
+                commands.Focus(units[14],1.65f);
+            }
+            if (_frame==11)
+            {
+                Require(AllFocus(units[14]),"Replace");
+                _battle.CollectFocus(em);
+                Require(_battle.Marked(units[14]) && !_battle.Marked(units[13]),"Retarget marker");
+                Move(Approach.Goal);
+            }
+            if (_frame==14)
+            {
+                Require(AllFocus(Entity.Null),"Cancel");
+                _battle.CollectFocus(em);
+                Require(!_battle.Marked(units[14]),"Cancel marker");
+                commands.Focus(units[12],1.65f);
+                InspectRow();
+            }
+            if (_frame==17) Require(AllFocus(units[12]),"Focus lost");
+            if (Dead.Contains(units[12]) && !commands.HasRecipients && hud.Primary!=units[12])
+            {
+                Require(AllFocus(Entity.Null),"Dead focus");
+                Require(hud.Count==7 && hud.Primary==units[13] && select.Inspection.Count==7,"Primary fallback");
+                Log($"Inspected focus destroyed and orders cleared at {_frame}");
+                select.SelectBox(_camera,_camera.pixelRect,false);
+            }
+            if (_frame==779) Require(Dead.Contains(units[12]) && commands.HasRecipients,"Focus cleanup");
+        }
+
+        private static void CheckIndicators(EntityManager em, double now)
+        {
+            _battle.Gather(_camera);
+            int living=0, selected=0, firing=0;
+            foreach (var e in _battle.Units)
+            {
+                if (Dead.Contains(e)) continue;
+                living++;
+                if (em.HasComponent<UnitSelected>(e) && em.IsComponentEnabled<UnitSelected>(e)) selected++;
+                if (Last.TryGetValue(e,out double shot) && now < shot + _battle.firingSeconds) firing++;
+            }
+            Require(_battle.Footprints==living && _battle.SelectedCount==selected &&
+                _battle.InspectedCount==_world.GetExistingSystemManaged<UnitSelectionSystem>().Inspection.Count,
+                "Ground indicators");
+            Require(_battle.FlashCount==firing, "Signal lifetime");
+            if (_frame==1 || _frame==4 || _frame==90)
+            {
+                var old = _camera.targetTexture;
+                try { _camera.targetTexture=_rt; _camera.Render(); }
+                finally { _camera.targetTexture=old; }
+                Log($"Indicators {_frame}: small={living} selected={selected} inspected={_battle.InspectedCount} firing={firing}");
+            }
+        }
+
         private static void Observe()
         {
             var em = _world.EntityManager;
@@ -166,6 +281,8 @@ namespace ProjectLegion.Showcase.Editor
                     _lastDeath = _frame;
                     continue;
                 }
+                if (SessionState.GetBool(Key+"Focus",false) && !hit.Hostile && !Dead.Contains(_battle.Units[12]))
+                    Require(hit.Target==_battle.Units[12],"Automatic fire overrode focus");
                 Require(!Dead.Contains(hit.Target) && !Dead.Contains(hit.Source),"Stale target");
                 Require(Array.IndexOf(_battle.Units,hit.Target)>=12 != hit.Hostile,"Friendly fire");
                 Require(hit.CenterDistance<=_battle.range+.0001f,"Range");
@@ -202,13 +319,15 @@ namespace ProjectLegion.Showcase.Editor
                 _seen=Time.frameCount;
                 if (_frame<Approach.Frames) Approach.Pose(_camera,(float)_frame/Approach.Frames);
                 else Exchange.Pose(_camera,(float)(_frame-Approach.Frames)/Exchange.Frames);
-                if (_frame==18) Move(Approach.Goal);
+                if (SessionState.GetBool(Key+"Focus",false)) CheckOrders();
+                else if (_frame==18) Move(Approach.Goal);
                 if (_frame==65)
                 {
                     Require(_battle.Units.Take(12).All(e=>_world.EntityManager.GetComponentData<LocalTransform>(e).Position.z>0),"Approach");
                     Log("12/12 advanced");
                 }
                 Observe();
+                if (SessionState.GetBool(Key+"Focus",false)) CheckIndicators(_world.EntityManager,_world.Time.ElapsedTime);
                 if (_movie!=null) Capture();
                 if (++_frame<780) return;
                 if (_frame==780)

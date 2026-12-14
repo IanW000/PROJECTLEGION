@@ -31,7 +31,11 @@ namespace ProjectLegion.Gameplay
         private const int EstimateCapacity = 100;
         private const int ConcurrentEstimates = 2;
         private const float DiagnosticBudgetMaximum = 2000f;
-        private EntityQuery _recipients;
+        private EntityQuery _recipients, _battle;
+        private readonly System.Collections.Generic.List<Entity> _ordered = new();
+        private Entity _focus;
+        private bool _combatOrder;
+        internal bool CombatActive => !_battle.IsEmptyIgnoreFilter;
         private FormationNavigationHints _hints, _analysisHints;
         private NativeReference<RectangularFormation> _preparedFormation;
         private NativeArray<int> _mapping;
@@ -76,6 +80,7 @@ namespace ProjectLegion.Gameplay
 
         protected override void OnCreate()
         {
+            _battle = GetEntityQuery(ComponentType.ReadOnly<PulseEvent>());
             _recipients = new EntityQueryBuilder(Allocator.Temp)
                 .WithAll<UnitTag, UnitSelected, UnitId, LocalTransform>()
                 .WithPresentRW<UnitMoveTarget>().Build(this);
@@ -104,8 +109,26 @@ namespace ProjectLegion.Gameplay
 
         internal void IssueMove(float3 click, float spacing) => QueueMove(click, spacing, true);
 
+        internal void Focus(Entity target, float spacing)
+        {
+            var em = EntityManager;
+            if (!CombatActive || !HasRecipients || !em.HasComponent<Combatant>(target) ||
+                !em.GetComponentData<Combatant>(target).Hostile) return;
+            QueueMove(em.GetComponentData<LocalTransform>(target).Position, spacing, true);
+            _focus = target;
+        }
+
         private void QueueMove(float3 click, float spacing, bool hasHeightHint)
         {
+            _focus = Entity.Null;
+            _combatOrder = CombatActive;
+            if (_combatOrder)
+            {
+                // Capture command ownership before a subsequent selection change.
+                _ordered.Clear();
+                using var selected = _recipients.ToEntityArray(Allocator.Temp);
+                foreach (var e in selected) _ordered.Add(e);
+            }
             _click = click;
             _hasHeightHint = hasHeightHint;
             _command = checked(_command + 1);
@@ -163,6 +186,26 @@ namespace ProjectLegion.Gameplay
             LastFormationRemapped = LastFormationBudgetExpired = false;
             LastEstimateSubmitted = LastEstimateCompleted = 0;
             LastAnalysisMainThreadMilliseconds = LastEstimateCollectionMilliseconds = LastEstimateSchedulerMilliseconds = 0;
+            if (_combatOrder)
+            {
+                _bufferDependency.Complete();
+                _units.Clear();
+                var combat = World.GetExistingSystemManaged<DroneCombatSystem>();
+                foreach (var e in _ordered)
+                {
+                    if (!combat.SetOrder(e, _focus)) continue;
+                    _units.Add(new FormationSlotAssignment.Unit
+                    {
+                        Entity = e, Id = EntityManager.GetComponentData<UnitId>(e).Value,
+                        Position = EntityManager.GetComponentData<LocalTransform>(e).Position.xz
+                    });
+                }
+                _ordered.Clear();
+                _focus = Entity.Null;
+                if (_units.Length > 0)
+                    ScheduleAssignment(Dependency, navigation?.ModeVersion ?? 0, false, false, false);
+                return;
+            }
             bool prepare = navigation is { NavigationEnabled: true, GridReady: true } &&
                 _hints.Applies(_click.xz) && _recipients.CalculateEntityCount() is > 1 and <= EstimateCapacity;
             var cleared = new ClearUnitsJob { Units = _units }
